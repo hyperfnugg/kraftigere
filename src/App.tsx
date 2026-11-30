@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab, OdaOrderLink } from './Meals'
-import { Button, ErrorLine, GlyphButton, MainAction, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
+import { Button, Cart, ErrorLine, GlyphButton, MainAction, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
 import { signInWithGoogle, signOut, useOnline, useUser } from './firebase'
@@ -1269,20 +1269,36 @@ function OdaTab({ entries, ordering, onDishes }: { entries: Entry[]; ordering: b
   }
   return (
     <>
-      {/* What's already in the Basket stays there through the Oda Order. */}
-      {basket === null ? (
-        <StatusLine>Oda: henter handlekurven …</StatusLine>
-      ) : basket === 'error' ? (
-        <ErrorLine>Oda svarer ikke</ErrorLine>
-      ) : (
-        <div className="text-muted">
-          <a href={basket.url} target="_blank" rel="noreferrer">
-            Oda: {varer(basket.items)} i handlekurven
-          </a>
-        </div>
-      )}
       {(filling || settling) && <FillingBasket />}
       <Choosing
+        basketLine={
+          // What's already in the Basket stays there through the Oda Order.
+          // A Glyph Box linking to it on oda.com, with how many items it holds; faint while
+          // it's fetched.
+          basket === 'error' ? (
+            <ErrorLine>Oda svarer ikke</ErrorLine>
+          ) : basket === null ? (
+            <span
+              role="status"
+              aria-label="Oda: henter handlekurven …"
+              className="inline-flex h-11 min-w-11 items-center justify-center border border-faint px-2 text-faint"
+            >
+              <Cart />
+            </span>
+          ) : (
+            <a
+              href={basket.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Oda: ${varer(basket.items)} i handlekurven`}
+              title={`Oda: ${varer(basket.items)} i handlekurven`}
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1 border border-black px-2 text-black no-underline"
+            >
+              <Cart />
+              {basket.items > 0 && <span className="text-lg">({basket.items})</span>}
+            </a>
+          )
+        }
         entries={entries.filter((e) => !e.checked)}
         setFilling={setFilling}
         setUnavailable={setUnavailable}
@@ -1299,11 +1315,13 @@ function OdaTab({ entries, ordering, onDishes }: { entries: Entry[]; ordering: b
 // Basket is filled, and only for ticked Entries. Wares never from Oda wait, folded, at the bottom.
 //
 function Choosing({
+  basketLine,
   entries,
   setFilling,
   setUnavailable,
   onDishes,
 }: {
+  basketLine: ReactNode
   entries: Entry[]
   setFilling: (filling: boolean) => void
   setUnavailable: (ids: string[]) => void
@@ -1426,6 +1444,17 @@ function Choosing({
 
   return (
     <>
+      {/* The Basket and filling it stay in reach however long the choosing is. */}
+      <TopBar className="gap-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{basketLine}</div>
+          <MainAction onClick={fill} disabled={chosen.length === 0}>
+            Fyll handlekurven
+          </MainAction>
+        </div>
+        {tried && lacking.size > 0 && <ErrorLine>Alle varer må ha et Oda-produkt</ErrorLine>}
+        {error && <ErrorLine>{error}</ErrorLine>}
+      </TopBar>
       {section('Nye varer', fresh, suggesting ? 'Finner Oda-produkter …' : undefined)}
       {section('Tidligere kjøpte varer', known)}
       {outside.length > 0 && (
@@ -1458,11 +1487,6 @@ function Choosing({
           )}
         </div>
       )}
-      {tried && lacking.size > 0 && <ErrorLine>Alle varer må ha et Oda-produkt</ErrorLine>}
-      {error && <ErrorLine>{error}</ErrorLine>}
-      <MainAction onClick={fill} disabled={chosen.length === 0} className="self-start">
-        Fyll handlekurven
-      </MainAction>
     </>
   )
 }
@@ -1611,6 +1635,17 @@ function SubstituteStep({
   return (
     <>
       {busy === 'adding' && <FillingBasket />}
+      <TopBar className="gap-2">
+        <div className="flex items-center gap-2">
+          <MainAction onClick={() => finish(picked)} disabled={picked.length === 0 || !!busy}>
+            Legg i handlekurven
+          </MainAction>
+          <Button onClick={() => finish([])} disabled={!!busy}>
+            Hopp over
+          </Button>
+        </div>
+        {error && <ErrorLine>{error}</ErrorLine>}
+      </TopBar>
       <div>Dette er ikke tilgjengelig på Oda. Velg noe annet å bestille, eller hopp over.</div>
       <ul className={listClass}>
         {products.map((needs) => {
@@ -1643,15 +1678,6 @@ function SubstituteStep({
           )
         })}
       </ul>
-      {error && <ErrorLine>{error}</ErrorLine>}
-      <div className="flex items-center gap-2">
-        <MainAction onClick={() => finish(picked)} disabled={picked.length === 0 || !!busy}>
-          Legg i handlekurven
-        </MainAction>
-        <Button onClick={() => finish([])} disabled={!!busy}>
-          Hopp over
-        </Button>
-      </div>
     </>
   )
 }
@@ -1918,8 +1944,9 @@ function OdaOrder({
     if (!(await cancelOda())) setError('Koble til Oda på nytt')
   }
 
+  // Its Top Bar: what to do next, and Bestilt or Avbryt, in reach over the Order Summary.
   return (
-    <div className="flex flex-col gap-3">
+    <TopBar className="gap-3">
       <div className="relative">
         {counting && (
           <div className="absolute">
@@ -1953,6 +1980,6 @@ function OdaOrder({
         />
       )}
       {(error || countError) && <ErrorLine>{error || countError}</ErrorLine>}
-    </div>
+    </TopBar>
   )
 }

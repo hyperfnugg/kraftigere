@@ -69,6 +69,24 @@ export function StatusLine({ children }: { children: ReactNode }) {
   return <div className="text-muted">{children}</div>
 }
 
+// The Oda Basket: a shopping cart, drawn like the Pot, since Unicode has only a colour emoji.
+export function Cart({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`size-7 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d="M2 4 H5 L7.5 15.5 H18.5 L21 7 H5.7 M9 19.5 A1.25 1.25 0 1 0 9 19.49 M17 19.5 A1.25 1.25 0 1 0 17 19.49" />
+    </svg>
+  )
+}
+
 // The dishes an Entry is for: a cooking pot, drawn in the text's colour and size, so it sits
 // in the line like the ⌂ and ↻ glyphs. Unicode has no plain one, only a colour emoji.
 export function Pot() {
