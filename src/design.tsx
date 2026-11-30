@@ -168,17 +168,19 @@ function Specimen() {
         </div>
       </Term>
 
-      <Term name="Add Field · Chip · New Chip · Highlighted">
-        <div className="relative flex">
-          <input placeholder="Hva trenger vi?" aria-label="Hva trenger vi?" defaultValue="mel" className="min-w-0 flex-1 p-2 pr-10 text-base" />
-          <button aria-label="Tøm" className="absolute inset-y-0 right-0 w-10 text-xl leading-none">
-            ×
-          </button>
+      <Term name="Add Field · Chip · Highlighted" note="+ adds what's typed; Chips show once something is.">
+        <div className="flex gap-2">
+          <div className="relative flex flex-1">
+            <input placeholder="Hva trenger vi?" aria-label="Hva trenger vi?" defaultValue="mel" className="min-w-0 flex-1 p-2 pr-10 text-base" />
+            <button aria-label="Tøm" className="absolute inset-y-0 right-0 w-10 text-xl leading-none">
+              ×
+            </button>
+          </div>
+          <Button glyph aria-label="Legg til">
+            +
+          </Button>
         </div>
         <div className="flex flex-wrap gap-2 p-[3px]">
-          <Button small className="bg-subtle">
-            + mel
-          </Button>
           <Button small className="outline-2 outline-offset-1 outline-black">
             mel, hvete
           </Button>

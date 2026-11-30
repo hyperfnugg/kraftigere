@@ -76,16 +76,12 @@ _Avoid_: handle (Handle is a tab)
 **Add Field**:
 The text field on Home for adding an Entry.
 _UI_: "Hva trenger vi?" (its placeholder)
-_Look_: full-width, a 1px black border, square, `text-base`.
+_Look_: a 1px black border, square, `text-base`, filling the line beside its + Glyph Box ("Legg til"), which adds what's typed as it is, or with nothing typed opens the most added Staples. Its Chips show only once something is typed.
 
 **Chip**:
 A pickable suggestion under a field, such as a Staple under the Add Field or a Favourite under a dish name.
 _Look_: a small Button.
 _Avoid_: tag, pill
-
-**New Chip**:
-The first Chip, "+" or "+ text", which adds what's typed as a new Ware instead of picking a suggestion.
-_Look_: a Chip with a `subtle` fill, to set it apart without colour.
 
 **Search Field**:
 A field that searches as you type, such as for an Oda Product.
@@ -117,7 +113,7 @@ _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit 
 _Avoid_: icon, emoji
 
 **Glyph Box**:
-A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, ⚙ ("Føringer") at the end of the week's action line on Middag. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
+A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, ⚙ ("Føringer") at the end of the week's action line on Middag. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
 _Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in at least a 44px square; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
 _Avoid_: icon button
 
@@ -192,7 +188,7 @@ Only the colours in the `@theme` of `src/index.css` exist. Each has one job:
 | `muted` | Secondary text: Details, Status Lines, Empty |
 | `faint` | Disabled text and borders |
 | `line` | Hairlines between Rows and above the Tab Bar |
-| `subtle` | A quiet fill: the New Chip, the Avatar, the slot of a Row being dragged |
+| `subtle` | A quiet fill: the Avatar, the slot of a Row being dragged |
 | `accent` (`-dark`, `-light`, `-pale`) | Notices only |
 | `danger` | Error Lines only, and a Row that blocks the Main Action |
 

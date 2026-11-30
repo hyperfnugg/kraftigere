@@ -298,24 +298,16 @@ function Home({
     .filter((e) => e.ware.includes(filter))
     .toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))
 
-  // "+" to add what's typed as it is, unless it's already suggested or waiting on the List,
-  // then the Staples suggested for it. Adding takes picking one of these. "+" goes first, so
-  // it's never scrolled out of the row.
+  // The Staples suggested for what's typed, none until something is: + beside the field
+  // has the most added. Adding takes picking one, or +.
   const typedWare = wares.find((w) => w.id === wareId(typed))
-  const choices = suggest(wares, typed, entries).map((w) => ({ id: w.id, name: w.name, label: w.name }))
-  // With nothing typed, "+" opens the most added Staples to pick several at once.
-  if (!typed) choices.unshift({ id: '+', name: '', label: '+' })
-  else if (
-    !choices.some((c) => c.id === wareId(typed)) &&
-    !entries.some((e) => e.ware === wareId(typed) && !e.checked)
-  ) {
-    const name = typedWare?.name ?? typed
-    choices.unshift({ id: '+', name, label: `+ ${name}` })
-  }
+  const choices = typed ? suggest(wares, typed, entries).map((w) => ({ id: w.id, name: w.name })) : []
   const [picking, setPicking] = useState(false)
 
-  function choose(c: { name: string }) {
-    if (c.name) add(c.name)
+  // + adds what's typed as it is. With nothing typed, it opens the most added Staples to
+  // pick several at once.
+  function plus() {
+    if (typed) add(typedWare?.name ?? typed)
     else {
       setActive(-1)
       setPicking(true)
@@ -375,7 +367,7 @@ function Home({
   // filter, which on a phone also puts the keyboard away.
   function onEnter(e: FormEvent) {
     e.preventDefault()
-    if (highlighted) choose(highlighted)
+    if (highlighted) add(highlighted.name)
     else if (currentId) focusRow(currentId)
     else addField.current?.blur()
   }
@@ -504,6 +496,9 @@ function Home({
                 </button>
               )}
             </div>
+            <Button glyph type="button" onClick={plus} aria-label="Legg til" title="Legg til">
+              +
+            </Button>
           </form>
         )}
 
@@ -528,12 +523,11 @@ function Home({
                 aria-selected={i === active}
                 aria-hidden={i >= shown || undefined}
                 tabIndex={-1}
-                onClick={() => choose(s)}
-                // A long typed name is cut short rather than pushing past the row. "+" makes a
-                // new Ware rather than picking a Staple, so it looks apart.
-                className={`max-w-full shrink-0 truncate ${s.id === '+' ? 'bg-subtle' : ''} ${i === active ? 'outline-2 outline-offset-1 outline-black' : ''}`}
+                onClick={() => add(s.name)}
+                // A long name is cut short rather than pushing past the row.
+                className={`max-w-full shrink-0 truncate ${i === active ? 'outline-2 outline-offset-1 outline-black' : ''}`}
               >
-                {s.label}
+                {s.name}
               </Button>
             ))}
           </div>
