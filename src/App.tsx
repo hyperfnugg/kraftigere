@@ -113,8 +113,16 @@ function List({ user }: { user: User }) {
   function openRecipe(dish: Dish) {
     setDishesOf(null)
     setRecipeLink(dish)
+    setLinks(links + 1)
     setTab('Meals')
   }
+
+  // Middag stays as it was left, an open Recipe or Iverksett too, while other tabs are open:
+  // once opened it's only hidden. It isn't opened before it's needed, since opening it makes
+  // the week's Menu with the AI. A dish's link opens it afresh, at that Recipe.
+  const [mealsOpened, setMealsOpened] = useState(false)
+  if (tab === 'Meals' && !mealsOpened) setMealsOpened(true)
+  const [links, setLinks] = useState(0)
 
   const hidden = MORE_TABS.find((m) => m.tab === tab)
 
@@ -122,7 +130,11 @@ function List({ user }: { user: User }) {
     <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
       <div className="flex flex-1 flex-col gap-4">
         {tab === 'Home' && <Home entries={entries} ordering={ordering} onOdaOrder={() => setTab('Oda')} onDishes={setDishesOf} />}
-        {tab === 'Meals' && <MealsTab openAt={recipeLink} ordering={ordering} onOdaOrder={() => setTab('Oda')} />}
+        {mealsOpened && (
+          <div className={tab === 'Meals' ? 'contents' : 'hidden'}>
+            <MealsTab key={links} openAt={recipeLink} ordering={ordering} onOdaOrder={() => setTab('Oda')} />
+          </div>
+        )}
         {tab === 'Shop' && <Shop entries={entries} ordering={ordering} onOdaOrder={() => setTab('Oda')} onDishes={setDishesOf} />}
         {tab === 'Oda' && <OdaTab entries={entries} ordering={ordering} onDishes={setDishesOf} />}
       </div>
