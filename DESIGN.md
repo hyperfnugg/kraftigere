@@ -116,6 +116,11 @@ An action shown as a single text glyph instead of words: ✕, ×, ↻, ☆, ‹,
 _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit area of at least 44×44px.
 _Avoid_: icon, emoji
 
+**Glyph Box**:
+A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, ⚙ ("Føringer") at the end of the week's action line on Middag. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
+_Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in at least a 44px square; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
+_Avoid_: icon button
+
 **Text Button**:
 A button that reads as the text around it, such as a dish name that opens its Recipe.
 _Look_: `<TextButton>`: no box, the surrounding font.
@@ -195,7 +200,7 @@ No other colour is added for decoration, grouping or success. If something needs
 
 ### Type
 
-`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for Glyph Buttons. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
+`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for Glyph Buttons, `text-3xl` only for a Glyph Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
 
 ### Space and layout
 

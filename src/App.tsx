@@ -142,9 +142,10 @@ function List({ user }: { user: User }) {
               }}
               aria-pressed={tab === t}
               aria-label={name}
+              glyph={t === 'Home'}
               className="flex-1"
             >
-              {t === 'Home' ? <span className="text-2xl leading-none">{label}</span> : label}
+              {label}
             </Button>
           ))}
           {/* Names the tab behind it while that one is open. */}

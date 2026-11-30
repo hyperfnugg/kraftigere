@@ -31,6 +31,8 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
+  /* The glyph alone in a Glyph Box. */
+  --text-3xl: 1.875rem;
 
   --font-sans: system-ui, sans-serif;
 }

@@ -6,9 +6,20 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
 
 // A square box with a 1px black border; `small` in Rows and Chips, `inverted` for the Main
-// Action and the Current Tab. No fill of its own, so a Chip can take one.
-export function Button({ small, inverted, className = '', ...props }: ButtonProps & { small?: boolean; inverted?: boolean }) {
-  const size = small ? 'min-h-9 px-3 py-1 text-sm' : 'min-h-11 px-4 py-2 text-base'
+// Action and the Current Tab, `glyph` for a Glyph Box: one glyph, large, in at least a 44px
+// square. No fill of its own, so a Chip can take one.
+export function Button({
+  small,
+  inverted,
+  glyph,
+  className = '',
+  ...props
+}: ButtonProps & { small?: boolean; inverted?: boolean; glyph?: boolean }) {
+  const size = glyph
+    ? 'min-h-11 min-w-11 px-2 text-3xl leading-none'
+    : small
+      ? 'min-h-9 px-3 py-1 text-sm'
+      : 'min-h-11 px-4 py-2 text-base'
   const tone = inverted
     ? 'border-black bg-black text-white disabled:border-faint disabled:bg-white disabled:text-faint'
     : 'border-black text-black disabled:border-faint disabled:text-faint'

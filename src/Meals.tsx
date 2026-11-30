@@ -105,7 +105,6 @@ export function MealsTab({
 }) {
   const [weekId, setWeekId] = useState(() => openAt?.week ?? isoWeekId(new Date()))
   const menuWeeks = useMenuWeeks()
-  const [guidelinesOpen, setGuidelinesOpen] = useState(false)
   const guidelines = useGuidelines()
   const week = useWeek(weekId)?.week
   const { recipes } = useRecipes(weekId)
@@ -127,24 +126,6 @@ export function MealsTab({
 
   return (
     <>
-      <Button
-        small
-        onClick={() => setGuidelinesOpen(!guidelinesOpen)}
-        aria-expanded={guidelinesOpen}
-        className="self-start"
-      >
-        Føringer
-      </Button>
-      {guidelinesOpen && (
-        <SavedText
-          label="Føringer"
-          placeholder="Det som gjelder hver uke: hvem som spiser, hva de ikke tåler, hvor lang tid maten kan ta."
-          value={guidelines.text}
-          onSave={setGuidelines}
-          rows={6}
-        />
-      )}
-
       <div className="flex items-center gap-2">
         <GlyphButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke" className="text-2xl">
           ‹
@@ -397,6 +378,7 @@ function MenuSection({
   })
   const [editing, setEditing] = useState<Day | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [guidelinesOpen, setGuidelinesOpen] = useState(false)
   const menu = week.menu
   // After Confirm the Ingredients are bought: the Menu and Day Notes are fixed, only
   // Recipes are edited by hand, with no AI, and nothing is Outdated.
@@ -560,30 +542,55 @@ function MenuSection({
       )}
       {busy && <StatusLine>{busy}</StatusLine>}
       {error && <ErrorLine>{error}</ErrorLine>}
-      {week.confirmedAt ? (
-        <div className="text-muted">Iverksatt · {timeLabel(week.confirmedAt.toDate())}</div>
-      ) : (
-        menu && (
-          <div className="flex gap-2">
-            {/* Stays, disabled once run, so the steps show: Lag oppskrifter, then Iverksett. The
-                next step is the Main Action. */}
-            <Button
-              inverted={!recipesStarted}
-              onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(allCourses, p))}
-              disabled={!!busy || recipesStarted}
-            >
-              Lag oppskrifter
-            </Button>
-            <Button inverted={recipesStarted} onClick={() => setConfirming(true)} disabled={!!busy || !ready || ordering}>
-              Iverksett
-            </Button>
-            {ordering && (
-              <span className="self-center text-muted">
-                <OdaOrderLink onClick={onOdaOrder} />
-              </span>
-            )}
-          </div>
-        )
+      {/* The week's actions, and at the end of the line ⚙ for the Føringer, which hold for
+          every week. */}
+      <div className="flex items-center gap-2">
+        {week.confirmedAt ? (
+          <div className="text-muted">Iverksatt · {timeLabel(week.confirmedAt.toDate())}</div>
+        ) : (
+          menu && (
+            <>
+              {/* Stays, disabled once run, so the steps show: Lag oppskrifter, then Iverksett. The
+                  next step is the Main Action. */}
+              <Button
+                inverted={!recipesStarted}
+                onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(allCourses, p))}
+                disabled={!!busy || recipesStarted}
+              >
+                Lag oppskrifter
+              </Button>
+              <Button inverted={recipesStarted} onClick={() => setConfirming(true)} disabled={!!busy || !ready || ordering}>
+                Iverksett
+              </Button>
+              {ordering && (
+                <span className="text-muted">
+                  <OdaOrderLink onClick={onOdaOrder} />
+                </span>
+              )}
+            </>
+          )
+        )}
+        {/* A Glyph Box, inverted while open. ⚙ with U+FE0E, so phones draw the text glyph,
+            not the emoji. */}
+        <Button
+          glyph
+          inverted={guidelinesOpen}
+          onClick={() => setGuidelinesOpen(!guidelinesOpen)}
+          aria-expanded={guidelinesOpen}
+          aria-label="Føringer"
+          className="ml-auto"
+        >
+          {'\u2699\uFE0E'}
+        </Button>
+      </div>
+      {guidelinesOpen && (
+        <SavedText
+          label="Føringer"
+          placeholder="Det som gjelder hver uke: hvem som spiser, hva de ikke tåler, hvor lang tid maten kan ta."
+          value={guidelines.text}
+          onSave={setGuidelines}
+          rows={6}
+        />
       )}
       {confirming && !ordering && <ConfirmView weekId={weekId} recipes={recipes} onClose={() => setConfirming(false)} />}
     </section>

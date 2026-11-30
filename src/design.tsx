@@ -68,7 +68,8 @@ function Specimen() {
         <div className="text-base">text-base · nearly everything</div>
         <div className="text-lg font-bold">text-lg bold · Section headings</div>
         <div className="text-lg">text-lg · Names in lists</div>
-        <div className="text-xl">text-xl · Names on Handle, Glyph Buttons</div>
+        <div className="text-xl">text-xl · Glyph Buttons</div>
+        <div className="text-3xl leading-none">text-3xl · the glyph in a Glyph Box</div>
       </Term>
 
       <Term name="Button" note="White, 1px black border, square. small in Rows and Chips.">
@@ -110,6 +111,21 @@ function Specimen() {
           <GlyphButton aria-label="Disabled" disabled>
             ↻
           </GlyphButton>
+        </div>
+      </Term>
+
+      <Term name="Glyph Box" note="A Button holding one large glyph, where it stands with other Buttons. Inverted while open or current.">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button glyph aria-label="Hjem">
+            ⌂
+          </Button>
+          <Button glyph aria-label="Føringer">
+            {'\u2699\uFE0E'}
+          </Button>
+          <Button glyph inverted aria-label="Føringer, åpen">
+            {'\u2699\uFE0E'}
+          </Button>
+          <Button>Lag oppskrifter</Button>
         </div>
       </Term>
 
