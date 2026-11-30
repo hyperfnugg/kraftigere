@@ -15,6 +15,7 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Ideas
 
+- A configurable first day of Middag's week, set in Føringer, which becomes a modal.
 - Rescaling a Recipe's amounts when its servings change.
 - Timers from the times in a Recipe's steps.
 - A list of Favourites: their names and use counts, and removing one without finding a week it was used.
