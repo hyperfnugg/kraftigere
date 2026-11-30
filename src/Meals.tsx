@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -11,7 +12,7 @@ import {
 } from 'react'
 import { makeMenu, makeRecipe, warmUp } from './ai'
 import { ConfirmView } from './Confirm'
-import { addWeeks, isoWeekId, timeLabel, weekLabel } from './dates'
+import { addWeeks, isoWeekId, timeLabel, weekDates, weekLabel, weekName } from './dates'
 import { formatNumber, measureText } from './amounts'
 import {
   DAYS,
@@ -42,7 +43,7 @@ import {
   type StoredRecipe,
   type Week,
 } from './weeks'
-import { Button, ErrorLine, GlyphButton, StatusLine, TextButton } from './ui'
+import { Button, ErrorLine, GlyphButton, Notice, StatusLine, TextButton, TopBar } from './ui'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -124,20 +125,36 @@ export function MealsTab({
   const pastJob = useJob()
   const job = weekId === thisWeek ? thisJob : weekId === nextWeek ? nextJob : pastJob
 
+  const switcher = (
+    <>
+      <GlyphButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke" className="text-2xl">
+        ‹
+      </GlyphButton>
+      {/* Two lines, so the Top Bar's buttons fit beside it: the week, then its dates. */}
+      <h2 aria-label={weekLabel(weekId)} className="flex min-w-0 flex-1 flex-col items-center">
+        <span className={headingClass}>{weekName(weekId)}</span>
+        <span className="text-sm text-muted">{weekDates(weekId)}</span>
+      </h2>
+      <GlyphButton onClick={() => next && setWeekId(next)} disabled={!next} aria-label="Neste uke" className="text-2xl">
+        ›
+      </GlyphButton>
+    </>
+  )
+
   return (
     <>
-      <div className="flex items-center gap-2">
-        <GlyphButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke" className="text-2xl">
-          ‹
-        </GlyphButton>
-        <h2 className={`${headingClass} flex-1 text-center`}>{weekLabel(weekId)}</h2>
-        <GlyphButton onClick={() => next && setWeekId(next)} disabled={!next} aria-label="Neste uke" className="text-2xl">
-          ›
-        </GlyphButton>
-      </div>
-
+      {!week && (
+        <TopBar>
+          <div className="flex items-center gap-2">
+            {switcher}
+            <GlyphBoxSpace />
+            <GlyphBoxSpace />
+          </div>
+        </TopBar>
+      )}
       {week && (
         <MenuSection
+          switcher={switcher}
           key={`menu-${weekId}`}
           weekId={weekId}
           week={week}
@@ -154,6 +171,11 @@ export function MealsTab({
 }
 
 const sectionClass = 'flex flex-col gap-2'
+
+// Where a Glyph Box goes when there's none, so the Week Switcher keeps its width.
+function GlyphBoxSpace() {
+  return <div className="size-11 shrink-0" />
+}
 
 // The day's one dish, or none.
 function parseMeal(text: string) {
@@ -360,6 +382,7 @@ function MenuSection({
   openAt,
   ordering,
   onOdaOrder,
+  switcher,
 }: {
   weekId: string
   week: Week
@@ -369,6 +392,7 @@ function MenuSection({
   openAt?: string
   ordering: boolean
   onOdaOrder: () => void
+  switcher: ReactNode
 }) {
   const { busy, error, run, pending } = job
   const [openRecipe, setOpenRecipe] = useState<{ day: Day; course: number } | null>(() => {
@@ -431,9 +455,68 @@ function MenuSection({
   const makeRecipes = (courses: { day: Day; course: number }[], progress: Progress) =>
     makeWeekRecipes(weekId, courses, progress, job.mark)
 
+  // The week's next step is its one action: Lag oppskrifter (☰), then Iverksett (✓), the Main
+  // Action, so inverted. None once Iverksatt: no action is what says so.
+  const action = !menu || confirmed ? null : !recipesStarted ? (
+    <Button
+      glyph
+      inverted
+      onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(allCourses, p))}
+      disabled={!!busy}
+      aria-label="Lag oppskrifter"
+      title="Lag oppskrifter"
+    >
+      ☰
+    </Button>
+  ) : (
+    <Button
+      glyph
+      inverted
+      onClick={() => setConfirming(true)}
+      disabled={!!busy || !ready || ordering}
+      aria-label="Iverksett"
+      title="Iverksett"
+    >
+      ✓
+    </Button>
+  )
+
   return (
     <section className={sectionClass}>
-      <h3 className={headingClass}>Meny</h3>
+      {/* The week, its action and ⚙ for the Føringer, which hold for every week. */}
+      <TopBar className="gap-2">
+        <div className="flex items-center gap-2">
+          {switcher}
+          {action ?? <GlyphBoxSpace />}
+          {/* ⚙ with U+FE0E, so phones draw the text glyph, not the emoji. */}
+          <Button
+            glyph
+            inverted={guidelinesOpen}
+            onClick={() => setGuidelinesOpen(!guidelinesOpen)}
+            aria-expanded={guidelinesOpen}
+            aria-label="Føringer"
+            title="Føringer"
+          >
+            {'\u2699\uFE0E'}
+          </Button>
+        </div>
+        {ordering && !confirmed && (
+          <Notice>
+            <OdaOrderLink onClick={onOdaOrder} />
+          </Notice>
+        )}
+        {busy && <StatusLine>{busy}</StatusLine>}
+        {error && <ErrorLine>{error}</ErrorLine>}
+      </TopBar>
+      {guidelinesOpen && (
+        <SavedText
+          label="Føringer"
+          placeholder="Det som gjelder hver uke: hvem som spiser, hva de ikke tåler, hvor lang tid maten kan ta."
+          value={guidelines.text}
+          onSave={setGuidelines}
+          rows={6}
+        />
+      )}
       {menuOutdated && (
         <Outdated since={menuOutdated} disabled={!!busy} onRemake={() => run('Lager meny …', () => make())} />
       )}
@@ -538,58 +621,6 @@ function MenuSection({
           job={job}
           onRemake={(p) => makeRecipes([openRecipe], p)}
           onClose={() => setOpenRecipe(null)}
-        />
-      )}
-      {busy && <StatusLine>{busy}</StatusLine>}
-      {error && <ErrorLine>{error}</ErrorLine>}
-      {/* The week's actions, and at the end of the line ⚙ for the Føringer, which hold for
-          every week. */}
-      <div className="flex items-center gap-2">
-        {week.confirmedAt ? (
-          <div className="text-muted">Iverksatt · {timeLabel(week.confirmedAt.toDate())}</div>
-        ) : (
-          menu && (
-            <>
-              {/* Stays, disabled once run, so the steps show: Lag oppskrifter, then Iverksett. The
-                  next step is the Main Action. */}
-              <Button
-                inverted={!recipesStarted}
-                onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(allCourses, p))}
-                disabled={!!busy || recipesStarted}
-              >
-                Lag oppskrifter
-              </Button>
-              <Button inverted={recipesStarted} onClick={() => setConfirming(true)} disabled={!!busy || !ready || ordering}>
-                Iverksett
-              </Button>
-              {ordering && (
-                <span className="text-muted">
-                  <OdaOrderLink onClick={onOdaOrder} />
-                </span>
-              )}
-            </>
-          )
-        )}
-        {/* A Glyph Box, inverted while open. ⚙ with U+FE0E, so phones draw the text glyph,
-            not the emoji. */}
-        <Button
-          glyph
-          inverted={guidelinesOpen}
-          onClick={() => setGuidelinesOpen(!guidelinesOpen)}
-          aria-expanded={guidelinesOpen}
-          aria-label="Føringer"
-          className="ml-auto"
-        >
-          {'\u2699\uFE0E'}
-        </Button>
-      </div>
-      {guidelinesOpen && (
-        <SavedText
-          label="Føringer"
-          placeholder="Det som gjelder hver uke: hvem som spiser, hva de ikke tåler, hvor lang tid maten kan ta."
-          value={guidelines.text}
-          onSave={setGuidelines}
-          rows={6}
         />
       )}
       {confirming && !ordering && <ConfirmView weekId={weekId} recipes={recipes} onClose={() => setConfirming(false)} />}

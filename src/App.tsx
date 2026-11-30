@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, ty
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab, OdaOrderLink } from './Meals'
-import { Button, ErrorLine, GlyphButton, MainAction, Notice, Pot, StatusLine, TextButton } from './ui'
+import { Button, ErrorLine, GlyphButton, MainAction, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
 import { signInWithGoogle, signOut, useOnline, useUser } from './firebase'
@@ -453,7 +453,7 @@ function Home({
   return (
     <>
       {/* Stays at the top while the List scrolls, to filter or add from anywhere in it. */}
-      <div className="sticky top-0 z-1 -my-2 flex flex-col gap-4 border-b border-line bg-white py-2">
+      <TopBar className="gap-4">
         {ordering ? (
           <Notice>
             <OdaOrderLink onClick={onOdaOrder} />
@@ -532,7 +532,7 @@ function Home({
             ))}
           </div>
         )}
-      </div>
+      </TopBar>
 
       <ul className={listClass}>
         {alphabetical.map((entry, i) => {

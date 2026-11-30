@@ -247,7 +247,10 @@ function Specimen() {
           <GlyphButton aria-label="Forrige uke" className="text-2xl">
             ‹
           </GlyphButton>
-          <h3 className="flex-1 text-center text-lg font-bold">Uke 46 · 9. nov–15. nov</h3>
+          <h3 className="flex flex-1 flex-col items-center">
+            <span className="text-lg font-bold">Uke 46</span>
+            <span className="text-sm text-muted">9.–15. nov</span>
+          </h3>
           <GlyphButton aria-label="Neste uke" className="text-2xl" disabled>
             ›
           </GlyphButton>

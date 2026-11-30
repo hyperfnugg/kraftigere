@@ -23,10 +23,21 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', '
 
 // "Uke 44 · 26. okt–1. nov"
 export function weekLabel(id: string) {
+  return `${weekName(id)} · ${weekDates(id)}`
+}
+
+// "Uke 46"
+export function weekName(id: string) {
+  return `Uke ${Number(id.split('-W')[1])}`
+}
+
+// "9.–15. nov", or "30. nov–6. des" across a month
+export function weekDates(id: string) {
   const monday = weekMonday(id)
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
-  const day = (d: Date) => `${d.getDate()}. ${MONTHS[d.getMonth()]}`
-  return `Uke ${Number(id.split('-W')[1])} · ${day(monday)}–${day(sunday)}`
+  const month = (d: Date) => ` ${MONTHS[d.getMonth()]}`
+  const sameMonth = monday.getMonth() === sunday.getMonth()
+  return `${monday.getDate()}.${sameMonth ? '' : month(monday)}–${sunday.getDate()}.${month(sunday)}`
 }
 
 // "fre. 23. okt 14:05"

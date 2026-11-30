@@ -6,8 +6,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
 
 // A square box with a 1px black border; `small` in Rows and Chips, `inverted` for the Main
-// Action and the Current Tab, `glyph` for a Glyph Box: one glyph, large, in at least a 44px
-// square. No fill of its own, so a Chip can take one.
+// Action and the Current Tab, `glyph` for a Glyph Box: one glyph, large, in a 44px square
+// (wider only when stretched, like ⌂ in the Tab Bar). No fill of its own, so a Chip can take one.
 export function Button({
   small,
   inverted,
@@ -16,7 +16,7 @@ export function Button({
   ...props
 }: ButtonProps & { small?: boolean; inverted?: boolean; glyph?: boolean }) {
   const size = glyph
-    ? 'min-h-11 min-w-11 px-2 text-3xl leading-none'
+    ? 'size-11 shrink-0 p-0 text-3xl leading-none'
     : small
       ? 'min-h-9 px-3 py-1 text-sm'
       : 'min-h-11 px-4 py-2 text-base'
@@ -40,6 +40,12 @@ export function GlyphButton({ className = '', ...props }: ButtonProps) {
       className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-xl leading-none disabled:text-faint ${className}`}
     />
   )
+}
+
+// What stays at the top of a screen while it scrolls: what it's about and its actions.
+// The caller sets the gap between its lines.
+export function TopBar({ className = '', children }: { className?: string; children: ReactNode }) {
+  return <div className={`sticky top-0 z-1 -my-2 flex flex-col border-b border-line bg-white py-2 ${className}`}>{children}</div>
 }
 
 // A button that reads as the text around it: no box, the surrounding font.

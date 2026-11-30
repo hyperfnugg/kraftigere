@@ -24,6 +24,10 @@ _UI_: "Mer" (its label)
 _Look_: a square white box with a 1px black border, no shadow, its tabs as full-width Buttons.
 _Avoid_: Menu (that's the week's dinners), overflow
 
+**Top Bar**:
+What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙, with the Status or Error Line under them.
+_Look_: `<TopBar>`: white, a `line` rule below, sticky at the top.
+
 **Avatar**:
 The signed-in Family Member's initials in More, opening who's signed in and "Logg ut".
 _Look_: the one round thing in the app, since it stands for a person; `subtle` fill, black initials.
@@ -94,8 +98,8 @@ _Look_: two Glyph Buttons around the number.
 
 **Week Switcher**:
 ‹ week › at the top of Middag, moving between weeks.
-_UI_: "Uke 46 · 9.–15. nov"; "Forrige uke" and "Neste uke" (the glyphs' labels)
-_Look_: two Glyph Buttons around a `text-lg` bold label.
+_UI_: "Uke 46" over "9.–15. nov" ("30. nov–6. des" across a month); "Forrige uke" and "Neste uke" (the glyphs' labels)
+_Look_: two Glyph Buttons around a two-line label: the week `text-lg` bold, its dates `text-sm` `muted` under it.
 
 ### Actions
 
@@ -104,7 +108,7 @@ A tappable box with a text label, for any action that isn't the Main Action.
 _Look_: `<Button>`: no fill, 1px black border, square, black text, 44px tall; `small` (36px, `text-sm`) for those in Rows and Chips.
 
 **Main Action**:
-The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog.
+The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog. On Middag it's the week's next step as an inverted Glyph Box in the Top Bar: ☰ "Lag oppskrifter", then ✓ "Iverksett".
 _Look_: `<MainAction>`: a Button inverted: black fill, white text.
 
 **Glyph Button**:
@@ -113,8 +117,8 @@ _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit 
 _Avoid_: icon, emoji
 
 **Glyph Box**:
-A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, ⚙ ("Føringer") at the end of the week's action line on Middag. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
-_Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in at least a 44px square; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
+A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, and on Middag ☰ "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
+_Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in a 44px square (wider only when stretched, like ⌂ in the Tab Bar); where a Glyph Box sometimes isn't, its space stays, so what's beside it keeps its width; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
 _Avoid_: icon button
 
 **Text Button**:
@@ -196,7 +200,7 @@ No other colour is added for decoration, grouping or success. If something needs
 
 ### Type
 
-`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for Glyph Buttons, `text-3xl` only for a Glyph Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
+`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button and the Week Switcher's dates, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for Glyph Buttons, `text-3xl` only for a Glyph Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
 
 ### Space and layout
 
