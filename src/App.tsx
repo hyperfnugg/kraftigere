@@ -94,14 +94,14 @@ const TABS = [
 // Behind ⋮, to keep the bar uncrowded.
 const MORE_TABS = [
   { tab: 'Meals', name: 'Middag' },
-  { tab: 'Oda', name: 'Odabestilling' },
+  { tab: 'Oda', name: 'Oda' },
 ] as const
 
 function List({ user }: { user: User }) {
   const { entries } = useEntries()
   useRemoveCheckedAfterShopping(entries)
   const online = useOnline()
-  // Back from linking Oda, the app opens on Odabestilling.
+  // Back from linking Oda, the app opens on the Oda tab.
   const [tab, setTab] = useState<Tab>(linkResult ? 'Oda' : 'Home')
   const [more, setMore] = useState(false)
   const [dishesOf, setDishesOf] = useState<Entry | null>(null)
@@ -1216,7 +1216,7 @@ function byProduct(entries: Entry[]) {
     .sort((a, b) => a[0].line.name.localeCompare(b[0].line.name, 'nb'))
 }
 
-// Odabestilling: the choosing, or while an Oda Order lasts, the step after filling or the Order
+// Oda: the choosing, or while an Oda Order lasts, the step after filling or the Order
 // Summary. "Koble til Oda" when the Family has no working Oda Link. The choosing is kept only on
 // this device; the Oda Order replaces it on every device.
 function OdaTab({ entries, ordering, onDishes }: { entries: Entry[]; ordering: boolean; onDishes: (entry: Entry) => void }) {

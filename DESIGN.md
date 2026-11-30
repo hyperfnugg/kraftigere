@@ -19,13 +19,13 @@ One cell of the Tab Bar: ⌂ (Home), "Handle" (Shop), and ⋮ (More). On a tab i
 _Look_: black text on white; the Current Tab is inverted.
 
 **More**:
-The popover from ⋮ in the Tab Bar, holding the Avatar and the tabs that don't fit: Middag and Odabestilling.
+The popover from ⋮ in the Tab Bar, holding the Avatar and the tabs that don't fit: Middag and Oda.
 _UI_: "Mer" (its label)
 _Look_: a square white box with a 1px black border, no shadow, its tabs as full-width Buttons.
 _Avoid_: Menu (that's the week's dinners), overflow
 
 **Top Bar**:
-What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action; on Odabestilling each step's actions: the Basket and "Fyll handlekurven", then "Legg i handlekurven" and "Hopp over", then the next step with "Bestilt" and "Avbryt". A Status or Error Line goes under them.
+What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action; on the Oda tab each step's actions: the Basket and "Fyll handlekurven", then "Legg i handlekurven" and "Hopp over", then the next step with "Bestilt" and "Avbryt". A Status or Error Line goes under them.
 _Look_: `<TopBar>`: white, a `line` rule below, sticky at the top.
 
 **Avatar**:
@@ -38,7 +38,7 @@ _Look_: a square white box with a 1px black border on a dimmed screen, at most 2
 _Avoid_: modal, popup, sheet
 
 **Section**:
-A group of Rows or fields under a heading inside a screen, like "Nye varer" on Odabestilling.
+A group of Rows or fields under a heading inside a screen, like "Nye varer" on the Oda tab.
 _Look_: no box; a `text-lg` black heading over its content.
 _Avoid_: card, panel
 
@@ -117,7 +117,7 @@ _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit 
 _Avoid_: icon, emoji
 
 **Glyph Box**:
-A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, on Middag ☰ "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar, and on Odabestilling the drawn Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
+A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, on Middag ☰ "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar, and on the Oda tab the drawn Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
 _Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in a 44px square (wider only when stretched, like ⌂ in the Tab Bar); where a Glyph Box sometimes isn't, its space stays, so what's beside it keeps its width; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
 _Avoid_: icon button
 

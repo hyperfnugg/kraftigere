@@ -40,7 +40,7 @@ async function start(page: Page, names: string[]) {
     await results(page).filter({ hasText: /^TINE Ekte smør · 250 g/ }).click()
     await expect(page.getByRole('link', { name: 'TINE Ekte smør · 250 g' })).toBeVisible()
   }
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 }
 
 // Fills the Basket with Melk, suggested, and Smør, bought before.
@@ -109,7 +109,7 @@ test('the Order Summary has one count per Oda Product, which a suggestion can sh
   await page.getByRole('button', { name: 'Velg Oda-produkt' }).click()
   await results(page).first().click()
   await expect(page.getByRole('link', { name: 'Tine Lettmelk 1% fett · 1% fett, 1 l' })).toBeVisible()
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 
   // Each keeps its own line, alphabetically in its section, and an unticked suggestion counts.
   const product = page.getByRole('link', { name: 'Tine Lettmelk 1% fett · 1% fett, 1 l' })

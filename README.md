@@ -18,7 +18,7 @@
 - Installs to the home screen and works offline; changes sync when back online.
 - Dinner for this week and next: Gemini names a dish for each day from the Family's Guidelines and Day Notes, and writes the Recipes when the Family asks. The Family adjusts the days, edits Recipes by hand or by instructing Gemini, and cooks from them: a Modernist Cuisine-style table of Steps on a tablet, stacked on a phone.
 - Iverksett sends a week's Ingredients to the shopping List, one Entry per Ware with the dishes that need it, leaving out what's at home. Gemini matches Ingredients, and the Family's corrections are remembered.
-- Odabestilling fills the Family's Basket on oda.com from the shopping List, through the Oda Link, and Avbryt takes out only the packs it added. The Family orders on oda.com and marks it Bestilt.
+- The Oda tab fills the Family's Basket on oda.com from the shopping List, through the Oda Link, and Avbryt takes out only the packs it added. The Family orders on oda.com and marks it Bestilt.
 
 ## Stack
 

@@ -110,7 +110,7 @@ test('starting counts reach the Basket, can be changed both ways, and Avbryt tak
   await put('Pasta', { id: 501, packText: '500 g' }, { dishes: [600, 600] })
   await put('Melk', { id: 502, packText: '1 l' }, { note: 'mye' })
   await start(page)
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await fill(page).click()
 
   await expect(nextStep(page)).toBeVisible()
@@ -142,7 +142,7 @@ test('Entries on one Oda Product go in as one pack, and their dishes are added u
   await put('Melk', { id: 502, packText: '1 l' })
   await put('Kefir', { id: 502, packText: '1 l' })
   await start(page)
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await fill(page).click()
 
   // 300 g and 400 g in packs of 1 kg is one pack. Without amounts each Entry adds one.
@@ -170,7 +170,7 @@ test('counts left after filling land when the Order Summary is next opened', asy
   // As if the app was closed right after filling.
   await put('Pasta', { id: 501, packText: '500 g', packGrams: 500 }, { dishes: [1200], line: { quantity: 1 } })
   await put('Ris', { id: 502, packText: '1 kg' }, { dishes: [1500], line: { quantity: 1 } })
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 
   await expect(nextStep(page)).toBeVisible()
   await expect(count(page, 'Pasta')).toHaveText('3')
@@ -187,7 +187,7 @@ test('a Substitute meeting a product already in the Oda Order is counted togethe
   await putWare('Ost', { id: 24681, packText: '1 l' })
   await putEntry('Ost', { id: 125, packText: '250 g' }, { dishes: [1200], line: { quantity: 1 } })
   await changeFakeBasket([{ productId: 125, quantity: 1 }])
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 
   // 1200 g is 5 packs, and Smør, with no amounts, adds one.
   await expect(nextStep(page)).toBeVisible()
@@ -209,7 +209,7 @@ test('two devices counting at once count once', async ({ page, browser }) => {
   const other = await (await browser.newContext()).newPage()
   await signIn(other, MEMBERS[1])
 
-  await Promise.all([openTab(page, 'Odabestilling'), openTab(other, 'Odabestilling')])
+  await Promise.all([openTab(page, 'Oda'), openTab(other, 'Oda')])
   for (const p of [page, other]) {
     // Both count at once, and the emulator's transactions then sometimes take over 10 s.
     await expect(nextStep(p)).toBeVisible({ timeout: 25_000 })
@@ -227,7 +227,7 @@ test('two devices counting at once count once', async ({ page, browser }) => {
 test('a failed read shows "Sjekk antall" and blocks nothing, and reopening reads again', async ({ page }) => {
   await start(page)
   await put('Pasta', { id: 501, packText: 'pose' }, { dishes: [1200], line: { quantity: 1 } })
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 
   await expect(check(page, 'Pasta')).toBeVisible()
   await expect(count(page, 'Pasta')).toHaveText('1')
@@ -237,7 +237,7 @@ test('a failed read shows "Sjekk antall" and blocks nothing, and reopening reads
   // Oda now says something the AI can read.
   await putEntry('Pasta', { id: 501, packText: 'pose' }, { dishes: [1200], line: { quantity: 1, packText: '500 g' } })
   await openTab(page, 'Hjem')
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await expect(count(page, 'Pasta')).toHaveText('3')
   await expect(check(page, 'Pasta')).toBeHidden()
   await expect(nextStep(page)).toBeVisible()
@@ -247,7 +247,7 @@ test('a failed read shows "Sjekk antall" and blocks nothing, and reopening reads
 test('a count set by hand is never changed by a later starting count', async ({ page, browser }) => {
   await start(page)
   await put('Pasta', { id: 501, packText: 'pose' }, { dishes: [1200], line: { quantity: 1 } })
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await expect(check(page, 'Pasta')).toBeVisible()
 
   // Using the stepper clears the warning.
@@ -260,7 +260,7 @@ test('a count set by hand is never changed by a later starting count', async ({ 
   await putWare('Pasta', { id: 501, packText: 'pose', packGrams: 500 })
   const other = await (await browser.newContext()).newPage()
   await signIn(other, MEMBERS[1])
-  await openTab(other, 'Odabestilling')
+  await openTab(other, 'Oda')
   await expect(nextStep(other)).toBeVisible()
   await expect(count(other, 'Pasta')).toHaveText('2')
   await expect.poll(fakeBasket).toEqual({ ...START, 501: 2 })
@@ -269,7 +269,7 @@ test('a count set by hand is never changed by a later starting count', async ({ 
 test('after a change, Avbryt takes out what Kraft holds and leaves what the Family added', async ({ page }) => {
   await start(page)
   await put('Pasta', { id: 501, packText: '500 g', packGrams: 500 }, { dishes: [1200], line: { quantity: 1 } })
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await expect(count(page, 'Pasta')).toHaveText('3')
   await expect(nextStep(page)).toBeVisible()
 
@@ -288,7 +288,7 @@ test('Oda failing while counts land leaves them not yet counted, and they land n
   await start(page)
   await put('Pasta', { id: 501, packText: '500 g', packGrams: 500 }, { dishes: [1200], line: { quantity: 1 } })
   await failFakeOda(true)
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
 
   await expect(page.getByText('Oda svarer ikke')).toBeVisible()
   await expect(nextStep(page)).toBeVisible()
@@ -299,7 +299,7 @@ test('Oda failing while counts land leaves them not yet counted, and they land n
 
   await failFakeOda(false)
   await openTab(page, 'Hjem')
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await expect(nextStep(page)).toBeVisible()
   await expect(count(page, 'Pasta')).toHaveText('3')
   await expect(page.getByText('Oda svarer ikke')).toBeHidden()
@@ -309,7 +309,7 @@ test('Oda failing while counts land leaves them not yet counted, and they land n
 test('Oda failing while a count changes puts it back and says so on its row', async ({ page }) => {
   await start(page)
   await put('Pasta', { id: 501, packText: '500 g', packGrams: 500 }, { dishes: [1200], line: { quantity: 1 } })
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await expect(nextStep(page)).toBeVisible()
   await expect(count(page, 'Pasta')).toHaveText('3')
 

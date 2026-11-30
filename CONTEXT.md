@@ -163,7 +163,7 @@ _Avoid_: Oda login, integration
 
 **Oda Order**:
 Filling the Basket with the Groceries Entries a Family Member chooses, and seeing it through, from when the Basket is filled until it is Ordered or Cancelled. A Family has at most one at a time, and while it lasts Groceries can't be changed. The order itself is placed in Oda, never by Kraft.
-_UI_: "odabestilling"; its tab "Odabestilling", behind ⋮ with Middag, opens on the choosing, and "Fyll handlekurven" fills the Basket
+_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Middag, opens on the choosing, and "Fyll handlekurven" fills the Basket
 _Avoid_: Checkout, basket run, sync
 
 **In Basket**:
@@ -188,7 +188,7 @@ _Avoid_: Skipped, missing
 
 **Order Summary**:
 What an Oda Order put in the Basket, once any Substitutes are chosen: each Oda Product with its Pack Count and the Entries it meets, then what was Left Out. Kraft works out the Pack Counts here, and changing one changes the Basket at once. From here the Family Member orders in Oda, then ends the Oda Order as Ordered or Cancelled.
-_UI_: no title (screens have none); Odabestilling opens on it with "Neste steg er ditt: bestill i handlekurven på oda.com"
+_UI_: no title (screens have none); Oda opens on it with "Neste steg er ditt: bestill i handlekurven på oda.com"
 _Avoid_: Checkout, Basket view, step
 
 **Ordered**:

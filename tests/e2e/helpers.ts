@@ -104,9 +104,9 @@ export async function writeDoc(path: string, fields: object) {
   if (!res.ok) throw new Error(`write failed: ${path} ${res.status}`)
 }
 
-type TabName = 'Hjem' | 'Middag' | 'Handle' | 'Odabestilling'
+type TabName = 'Hjem' | 'Middag' | 'Handle' | 'Oda'
 // Behind ⋮, which carries the open one's name.
-const MORE: TabName[] = ['Middag', 'Odabestilling']
+const MORE: TabName[] = ['Middag', 'Oda']
 
 export async function openTab(page: Page, name: TabName) {
   if (MORE.includes(name)) {
@@ -134,9 +134,9 @@ export const failFakeOda = (failing: boolean) => fetch(`${FAKE_ODA}/fail`, { met
 export const changeFakeBasket = (operations: { productId: number; quantity: number }[]) =>
   fetch(`${FAKE_ODA}/basket`, { method: 'POST', body: JSON.stringify(operations) })
 
-// Links the fake Oda from Odabestilling, where the app comes back to.
+// Links the fake Oda from the Oda tab, where the app comes back to.
 export async function linkOda(page: Page) {
-  await openTab(page, 'Odabestilling')
+  await openTab(page, 'Oda')
   await page.getByRole('button', { name: 'Koble til Oda' }).click()
   await expect(page.getByRole('link', { name: /^Oda: \d+ varer i handlekurven$/ })).toBeVisible()
 }

@@ -164,7 +164,7 @@ function Specimen() {
           <Button inverted className="text-left">
             Middag
           </Button>
-          <Button className="text-left">Odabestilling</Button>
+          <Button className="text-left">Oda</Button>
         </div>
       </Term>
 
