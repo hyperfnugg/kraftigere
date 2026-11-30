@@ -119,7 +119,7 @@ function List({ user }: { user: User }) {
   const hidden = MORE_TABS.find((m) => m.tab === tab)
 
   return (
-    <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 p-4">
+    <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
       <div className="flex flex-1 flex-col gap-4">
         {tab === 'Home' && <Home entries={entries} ordering={ordering} onOdaOrder={() => setTab('Oda')} onDishes={setDishesOf} />}
         {tab === 'Meals' && <MealsTab openAt={recipeLink} ordering={ordering} onOdaOrder={() => setTab('Oda')} />}
