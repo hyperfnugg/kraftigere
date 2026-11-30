@@ -58,16 +58,18 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByRole('button', { name: 'Mer' })).toBeVisible()
 }
 
-// Adding is picking a chip: the Staple of that name if one is suggested, or "+" with the text.
+// Adding is + beside the field, which adds what's typed: the Staple of that name if there is one.
 export async function addEntry(page: Page, text: string) {
   await page.getByPlaceholder('Hva trenger vi?').fill(text)
-  await chip(page, text).click()
+  await plus(page).click()
   await expect(entry(page, text)).toBeVisible()
 }
 
+export const plus = (page: Page) => page.getByRole('button', { name: 'Legg til', exact: true })
+
 export function chip(page: Page, text: string) {
   const name = text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return page.getByRole('option', { name: new RegExp(`^(\\+ )?${name}$`, 'i') })
+  return page.getByRole('option', { name: new RegExp(`^${name}$`, 'i') })
 }
 
 export function entry(page: Page, text: string) {

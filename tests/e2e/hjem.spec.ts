@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MEMBERS, addEntry, chip, entry, readDoc, reset, seed, signIn, writeDoc } from './helpers'
+import { MEMBERS, addEntry, chip, entry, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -31,23 +31,23 @@ test('the List is alphabetical, and what is typed filters it until Esc or × cle
   await expect(field(page)).toBeFocused()
 })
 
-test('Enter never adds by itself; the + chip adds what is typed, without stray punctuation', async ({ page }) => {
+test('Enter never adds by itself; + beside the field adds what is typed, without stray punctuation', async ({ page }) => {
   await signIn(page, MEMBERS[0])
+  // No chips until something is typed.
+  await expect(page.getByRole('option')).toHaveCount(0)
   await field(page).fill(' Ost. ')
   await field(page).press('Enter')
   await expect(page.getByRole('listitem')).toHaveCount(0)
 
-  // Down highlights "+", first in the row, and Enter adds it.
-  await expect(page.getByRole('option').first()).toHaveText('+ Ost')
-  await field(page).press('ArrowDown')
-  await field(page).press('Enter')
+  await plus(page).click()
   await expect(page.getByRole('listitem')).toHaveText(['Ost'])
   await expect(field(page)).toHaveValue('')
   await expect.poll(async () => (await readDoc('wares/ost').catch(() => null))?.name.stringValue).toBe('Ost')
 
-  // Tapping it works too.
+  // From the keyboard too.
   await field(page).fill('Brød')
-  await page.getByRole('option', { name: '+ Brød' }).click()
+  await plus(page).focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('listitem')).toHaveText(['Brød', 'Ost'])
 })
 
@@ -61,9 +61,11 @@ test('with nothing typed, + picks several of the most added Staples, added on cl
     await writeDoc(`wares/${id}`, ware(id, count))
   }
   await signIn(page, MEMBERS[0])
-  // The picker takes the Staples there are when it opens.
+  // The picker takes the Staples there are when it opens: wait for them by typing.
+  await field(page).fill('bread')
   await expect(chip(page, 'bread')).toBeVisible()
-  await page.getByRole('option', { name: '+', exact: true }).click()
+  await field(page).fill('')
+  await plus(page).click()
   const picker = page.getByRole('dialog', { name: 'Legg til fra basisvarer' })
   await expect(picker.getByRole('checkbox')).toHaveCount(3)
   await expect(picker.getByRole('listitem')).toHaveText(['milk', 'eggs', 'bread'])
@@ -76,7 +78,7 @@ test('with nothing typed, + picks several of the most added Staples, added on cl
   await expect(page.getByRole('listitem')).toHaveText(['bread', 'milk'])
 
   // Those waiting aren't offered again. Esc closes, adding what's ticked.
-  await page.getByRole('option', { name: '+', exact: true }).click()
+  await plus(page).click()
   await expect(picker.getByRole('listitem')).toHaveText(['eggs'])
   await picker.getByRole('checkbox', { name: 'eggs' }).check()
   await page.keyboard.press('Escape')
@@ -107,8 +109,10 @@ test('the List works from the keyboard', async ({ page }) => {
   await expect(note).toHaveCount(0)
   await expect(row(page, 'Melk · lett')).toBeFocused()
 
-  // The List is one Tab stop: in from the field, then out past it.
+  // The List is one Tab stop, after + beside the field.
   await field(page).focus()
+  await page.keyboard.press('Tab')
+  await expect(plus(page)).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(row(page, 'Melk · lett')).toBeFocused()
 
@@ -142,13 +146,13 @@ test('an open Entry closes on a tap outside, keeping its Note, and a tap on anot
 })
 
 test('chips that do not fit in one row are left out', async ({ page }) => {
-  for (const name of ['aaaa aaaa aaaa', 'bbbb bbbb bbbb', 'cccc cccc cccc', 'dddd dddd dddd', 'eeee eeee eeee'])
+  for (const name of ['kaaa aaaa aaaa', 'kbbb bbbb bbbb', 'kccc cccc cccc', 'kddd dddd dddd', 'keee eeee eeee'])
     await writeDoc(`wares/${name}`, ware(name, 1))
   await page.setViewportSize({ width: 360, height: 700 })
   await signIn(page, MEMBERS[0])
   const shown = page.locator('[role=option]:not([aria-hidden])')
-  await expect(shown.first()).toHaveText('+')
   // The Wares' chips come once they load.
+  await field(page).fill('k')
   await expect.poll(() => shown.count()).toBeGreaterThan(1)
   expect(await shown.count()).toBeLessThan(6)
   const tops = await shown.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
@@ -165,8 +169,6 @@ test('a staple chip added from the keyboard', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await field(page).fill('me')
   await expect(chip(page, 'Melk')).toBeVisible()
-  // "+ me" comes first, then Melk.
-  await field(page).press('ArrowDown')
   await field(page).press('ArrowDown')
   await field(page).press('Enter')
   await expect(page.getByRole('listitem')).toHaveText(['Melk'])

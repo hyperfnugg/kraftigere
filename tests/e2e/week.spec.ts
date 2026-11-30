@@ -63,7 +63,7 @@ test('Day Notes and Føringer stay after a reload, and each week has its own Day
   await page.getByRole('button', { name: 'Endre mandag' }).click()
   await expect(note).toHaveValue('')
   await note.fill('Peter er borte.')
-  await page.getByRole('heading', { name: 'Meny' }).click()
+  await page.getByRole('heading', { name: weekLabel(addWeeks(isoWeekId(new Date()), 1)) }).click()
   await expect(page.getByText('· Peter er borte.')).toBeVisible()
   await expect(note).toHaveCount(0)
   // Reloading at once can lose a write the app hasn't stored yet.

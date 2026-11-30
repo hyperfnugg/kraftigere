@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { MEMBERS, addEntry, chip, entry, openTab, readDoc, reset, seed, signIn, writeDoc } from './helpers'
+import { MEMBERS, addEntry, chip, entry, openTab, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -53,7 +53,7 @@ test('typing suggests Staples starting with the text first, then by how often th
   await expect(suggestions).toHaveText(['eggs', 'egg noodles', 'nutmeg'])
 })
 
-test('with the field empty, the most added Staples not already waiting show', async ({ page }) => {
+test('with the field empty, + offers the most added Staples not already waiting', async ({ page }) => {
   for (const [id, count] of [
     ['milk', 4],
     ['eggs', 2],
@@ -62,18 +62,26 @@ test('with the field empty, the most added Staples not already waiting show', as
     await writeDoc(`wares/${id}`, ware(id, count))
   }
   await signIn(page, MEMBERS[0])
-  const suggestions = page.getByRole('option', { name: /^(milk|eggs|bread)$/ })
-  await expect(suggestions).toHaveText(['milk', 'eggs', 'bread'])
+  const picker = page.getByRole('dialog', { name: 'Legg til fra basisvarer' })
+  const offered = async (names: string[]) => {
+    await plus(page).click()
+    await expect(picker.getByRole('listitem')).toHaveText(names)
+    await picker.getByRole('button', { name: 'Lukk' }).click()
+  }
+  // Wait for the Staples to load before the picker takes them.
+  await page.getByPlaceholder('Hva trenger vi?').fill('bread')
+  await expect(chip(page, 'bread')).toBeVisible()
+  await page.getByPlaceholder('Hva trenger vi?').fill('')
+  await offered(['milk', 'eggs', 'bread'])
 
-  // Tapping one puts it on the List, so it leaves the suggestions until checked off.
+  // Adding one puts it on the List, so it isn't offered until checked off.
   // (eggs is then added 3 times, still behind milk's 4.)
-  await chip(page, 'eggs').click()
-  await expect(entry(page, 'eggs')).toBeVisible()
-  await expect(suggestions).toHaveText(['milk', 'bread'])
+  await addEntry(page, 'eggs')
+  await offered(['milk', 'bread'])
 
   await openTab(page, 'Handle')
   await entry(page, 'eggs').getByRole('checkbox').click()
   await expect(entry(page, 'eggs').getByRole('checkbox')).toBeChecked()
   await openTab(page, 'Hjem')
-  await expect(suggestions).toHaveText(['milk', 'eggs', 'bread'])
+  await offered(['milk', 'eggs', 'bread'])
 })

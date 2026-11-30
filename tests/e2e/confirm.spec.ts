@@ -55,9 +55,9 @@ test('Iverksett sends one Entry per Ware with its dishes, leaving out what is at
   await expect(line(page, 'salt')).toContainText('salt · man, tir, ons, fre, lør, søn')
 
   await line(page, 'salt').getByRole('checkbox', { name: 'Kjøp salt' }).uncheck()
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(screen(page)).toHaveCount(0)
-  await expect(page.getByText(/^Iverksatt · /)).toBeVisible()
+  // Iverksatt: the week has no action left.
   await expect(page.getByRole('button', { name: 'Iverksett' })).toHaveCount(0)
 
   await expect.poll(async () => (await entries()).map((e) => e.text)).toEqual(['løk'])
@@ -91,7 +91,7 @@ test('a corrected match is used next week without the AI', async ({ page }) => {
   await screen(page).getByRole('button', { name: 'Lagre' }).click()
   await expect(line(page, 'løk, rød')).toContainText('fra løk')
   await expect(line(page, 'løk')).toHaveCount(0)
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
 
   await expect.poll(async () => (await entries()).map((e) => [e.text, e.ware])).toContainEqual(['løk, rød', 'løk, rød'])
 
@@ -101,10 +101,10 @@ test('a corrected match is used next week without the AI', async ({ page }) => {
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
   await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
   await page.getByRole('button', { name: 'Iverksett' }).click()
-  await expect(screen(page).getByRole('button', { name: 'Iverksett', exact: true })).toBeVisible()
+  await expect(screen(page).getByRole('button', { name: 'Til handlelisten' })).toBeVisible()
   await expect(screen(page).getByRole('group')).toHaveCount(0)
   await expect(line(page, 'løk, rød')).toHaveCount(0)
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect.poll(async () => (await entries()).find((e) => e.text === 'løk, rød')?.dishes?.length).toBe(12)
 })
 
@@ -118,7 +118,7 @@ test('a Ware already waiting on the List is left off the screen, and gets the di
   await page.getByRole('button', { name: 'Iverksett' }).click()
   await expect(line(page, 'salt')).toBeVisible()
   await expect(line(page, 'løk')).toHaveCount(0)
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
 
   await expect.poll(async () => (await entries()).find((e) => e.text === 'løk')?.dishes?.length).toBe(6)
   expect((await entries()).filter((e) => e.text === 'løk')).toMatchObject([{ checked: false, note: 'store' }])
@@ -135,7 +135,7 @@ test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
   })
   await page.getByRole('button', { name: 'Iverksett' }).click()
   await expect(line(page, 'løk')).toBeVisible()
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
 
   await expect
     .poll(async () => (await entries()).filter((e) => e.text === 'løk').map((e) => [e.checked, e.dishes?.length]))
@@ -146,8 +146,9 @@ test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
 async function confirmed(page: Page) {
   await openMiddag(page, { recipes: true })
   await page.getByRole('button', { name: 'Iverksett' }).click()
-  await screen(page).getByRole('button', { name: 'Iverksett', exact: true }).click()
-  await expect(page.getByText(/^Iverksatt · /)).toBeVisible()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
+  await expect(screen(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Iverksett' })).toHaveCount(0)
   await expect.poll(async () => (await entries()).length).toBe(2)
 }
 

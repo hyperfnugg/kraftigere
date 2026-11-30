@@ -17,11 +17,12 @@ test("Middag makes this and next week's dish names, and Lag oppskrifter a Recipe
   await expect(dishes(page)).toHaveText(['Fiskesuppe', 'Taco', 'Pasta med kjøttsaus', 'Pizza', 'Lammestek', 'Pannekaker'])
   await expect(page.getByText('Ingen middag')).toHaveCount(1)
   await expect(withRecipe(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toBeDisabled()
+  // The week's one action is its next step.
+  await expect(page.getByRole('button', { name: 'Iverksett' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
   await expect(withRecipe(page)).toHaveCount(6)
-  await expect(page.getByRole('button', { name: 'Lag oppskrifter' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Lag oppskrifter' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
 
   await page.getByRole('button', { name: 'Neste uke' }).click()
