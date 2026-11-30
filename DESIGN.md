@@ -159,7 +159,7 @@ _Look_: a 2px black outline.
 
 **Dragging**:
 The Row being moved by its Grip.
-_Look_: a 2px black outline; the other Rows stay put until it's dropped.
+_Look_: a white copy of the Row with a 2px black outline follows the finger; where it would land, the Row's slot stays open, empty and `subtle`, and the other Rows jump to make room.
 
 **Offline**:
 The app has no network; changes are saved when it's back.
@@ -187,7 +187,7 @@ Only the colours in the `@theme` of `src/index.css` exist. Each has one job:
 | `muted` | Secondary text: Details, Status Lines, Empty |
 | `faint` | Disabled text and borders |
 | `line` | Hairlines between Rows and above the Tab Bar |
-| `subtle` | A quiet fill: the New Chip, the Avatar |
+| `subtle` | A quiet fill: the New Chip, the Avatar, the slot of a Row being dragged |
 | `accent` (`-dark`, `-light`, `-pale`) | Notices only |
 | `danger` | Error Lines only, and a Row that blocks the Main Action |
 

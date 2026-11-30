@@ -1058,14 +1058,22 @@ function Shop({
     order,
   )
 
-  // While dragging, the dragged Entry and the index it would land at, shown there live.
-  const [drag, setDrag] = useState<{ id: string; to: number } | null>(null)
-  const items = useRef(new Map<string, HTMLLIElement>())
+  // While dragging, the dragged Entry, the index it would land at (its empty slot shows
+  // there live), and where the pointer is, which the lifted Row follows.
+  const [drag, setDrag] = useState<{
+    id: string
+    to: number
+    y: number
+    grab: number
+    left: number
+    width: number
+  } | null>(null)
+  const list = useRef<HTMLUListElement>(null)
   const dragged = drag && unchecked.find((e) => e.id === drag.id)
   const shown = dragged ? unchecked.filter((e) => e !== dragged).toSpliced(drag.to, 0, dragged) : unchecked
   const dropAt = (id: string, y: number) =>
     unchecked.filter((e) => {
-      const r = e.id !== id && items.current.get(e.id)?.getBoundingClientRect()
+      const r = e.id !== id && list.current?.querySelector(`[data-entry="${e.id}"]`)?.getBoundingClientRect()
       return r && r.top + r.height / 2 < y
     }).length
   // An Entry not yet timed counts as added now.
@@ -1091,7 +1099,7 @@ function Shop({
     let to = -1
     const move = (e: PointerEvent) => {
       to = dropAt(dragId, e.clientY)
-      setDrag({ id: dragId, to })
+      setDrag((d) => d && { ...d, to, y: e.clientY })
     }
     const up = () => {
       if (to >= 0) dropRef.current(dragId, to, Date.now())
@@ -1110,14 +1118,16 @@ function Shop({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragId])
 
-  const row = (entry: Entry, i: number) => (
+  // The dragged Entry's Row stays in the list as its empty slot, and a lifted copy follows
+  // the pointer.
+  const row = (entry: Entry, i: number, lifted = false) => (
     <li
-      key={entry.id}
-      ref={(el) => {
-        if (el) items.current.set(entry.id, el)
-        else items.current.delete(entry.id)
-      }}
-      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${entry.checked ? 'opacity-40' : ''} ${drag?.id === entry.id ? 'outline-2 -outline-offset-2 outline-black' : ''}`}
+      key={lifted ? 'lifted' : entry.id}
+      data-entry={lifted ? undefined : entry.id}
+      aria-hidden={lifted || undefined}
+      inert={lifted}
+      style={lifted && drag ? { top: drag.y - drag.grab, left: drag.left, width: drag.width } : undefined}
+      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${entry.checked ? 'opacity-40' : ''} ${lifted ? 'fixed z-2 box-border bg-white outline-2 -outline-offset-2 outline-black' : drag?.id === entry.id ? 'bg-subtle *:invisible' : ''}`}
     >
       <label className={`flex min-w-0 flex-1 items-center gap-3 ${ordering ? 'cursor-default' : 'cursor-pointer'}`}>
         <input
@@ -1137,7 +1147,8 @@ function Shop({
           aria-label={`Flytt ${entry.text}`}
           onPointerDown={(e) => {
             e.preventDefault()
-            setDrag({ id: entry.id, to: i })
+            const r = e.currentTarget.closest('li')!.getBoundingClientRect()
+            setDrag({ id: entry.id, to: i, y: e.clientY, grab: e.clientY - r.top, left: r.left, width: r.width })
           }}
           className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none"
         >
@@ -1166,13 +1177,16 @@ function Shop({
           <OdaOrderLink onClick={onOdaOrder} />
         </Notice>
       )}
-      <ul className={listClass}>{shown.map(row)}</ul>
+      <ul ref={list} className={listClass}>
+        {shown.map((e, i) => row(e, i))}
+        {dragged && row(dragged, drag.to, true)}
+      </ul>
       {/* Folded away below the List, so checking off the first Entry doesn't push the List down. */}
       {checked.length > 0 && (
         <details>
           <summary className="py-2 text-lg font-bold">Avkrysset ({checked.length})</summary>
           <div className="flex flex-col gap-3">
-            <ul className={listClass}>{checked.map(row)}</ul>
+            <ul className={listClass}>{checked.map((e, i) => row(e, i))}</ul>
             {!ordering && (
               <Button small onClick={() => removeEntries(checked)} className="self-end">
                 Fjern avkryssede
