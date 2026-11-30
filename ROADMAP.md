@@ -5,7 +5,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 ## Now
 
 - [Dependency maintenance](plans/active/05-dependency-maintenance.md)
-- [Gemini behind the allowlist](plans/active/31-gemini-behind-the-allowlist.md)
 - [Favourite recipes](plans/active/35-favourite-recipes.md)
 
 ## Next
@@ -27,6 +26,7 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 - List Kinds that share behaviour (a hierarchy of kinds).
 - Calendar integration.
 - Firestore backups, now that Blaze makes them possible (ADR 0004).
+- Icons instead of text glyphs: hand-drawn SVGs in `src/ui.tsx` (no library), like the Pot and Grip, since font glyphs (⌂, ⚙, ⋮, ↻ …) size and centre differently per device; `GlyphButton` becomes `IconButton`, Glyph Box becomes `<Button icon>`, and `DESIGN.md` and `/design.html` follow.
 - A test that every Oda callable refuses an account not on the allowlist (`requireFamily`), so a new callable can't forget it.
 
 ### Duplicate Wares
