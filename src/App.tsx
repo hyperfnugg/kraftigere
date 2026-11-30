@@ -1117,7 +1117,7 @@ function Shop({
         if (el) items.current.set(entry.id, el)
         else items.current.delete(entry.id)
       }}
-      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-xl ${entry.checked ? 'opacity-40' : ''} ${drag?.id === entry.id ? 'outline-2 -outline-offset-2 outline-black' : ''}`}
+      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${entry.checked ? 'opacity-40' : ''} ${drag?.id === entry.id ? 'outline-2 -outline-offset-2 outline-black' : ''}`}
     >
       <label className={`flex min-w-0 flex-1 items-center gap-3 ${ordering ? 'cursor-default' : 'cursor-pointer'}`}>
         <input
@@ -1139,7 +1139,7 @@ function Shop({
             e.preventDefault()
             setDrag({ id: entry.id, to: i })
           }}
-          className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none"
+          className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none"
         >
           {/* Drawn, not the ↕ glyph, so the row's text is just the Entry's. */}
           <svg

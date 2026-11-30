@@ -55,7 +55,7 @@ _Look_: the browser's checkbox, sized up to 1.25rem.
 
 **Name**:
 What a Row is about, such as the Ware's name: the first text in the Row.
-_Look_: black, `text-lg`; `text-xl` on Handle, where it's read at arm's length in the store.
+_Look_: black, `text-lg`, on every screen.
 
 **Detail**:
 Everything secondary in a Row after its Name: the Source Mark, the Note, the amount. Parts are separated by " · ".
@@ -68,7 +68,7 @@ _Look_: a Glyph in `muted`.
 **Grip**:
 The ↕ at the end of a Row on Handle, dragged to change the Store Order.
 _UI_: "Flytt" (its label)
-_Look_: a bare drawn ↕ in a 44px square, like a Glyph Button.
+_Look_: a bare drawn ↕ in a 44px square, like a Glyph Button. It reaches into the Row's padding, so it doesn't make the Row taller than one on Hjem.
 _Avoid_: handle (Handle is a tab)
 
 ### Fields
