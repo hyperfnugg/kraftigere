@@ -25,7 +25,7 @@ _Look_: a square white box with a 1px black border, no shadow, its tabs as full-
 _Avoid_: Menu (that's the week's dinners), overflow
 
 **Top Bar**:
-What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙, with the Status or Error Line under them.
+What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action. A Status or Error Line goes under them.
 _Look_: `<TopBar>`: white, a `line` rule below, sticky at the top.
 
 **Avatar**:

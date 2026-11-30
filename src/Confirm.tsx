@@ -13,7 +13,7 @@ import {
 } from './matching'
 import { wareName } from './entries'
 import { DAY_SHORT, type StoredRecipe } from './weeks'
-import { Button, ErrorLine, MainAction, StatusLine } from './ui'
+import { Button, ErrorLine, MainAction, StatusLine, TopBar } from './ui'
 
 type Family = Awaited<ReturnType<typeof readFamilyMatches>>
 
@@ -90,14 +90,20 @@ export function ConfirmView({
       className="fixed inset-0 z-1 overflow-y-auto bg-white"
     >
       <div className="mx-auto box-border flex w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4 pb-24">
-        <Button small onClick={onClose} className="self-start">
-          ‹ Meny
-        </Button>
-        <div className="text-muted">
-          Det som er krysset av, havner på Dagligvarer. Det som ikke er krysset av, har dere hjemme.
-        </div>
-        {!lines && !error && <StatusLine>Finner varer …</StatusLine>}
-        {error && <ErrorLine>{error}</ErrorLine>}
+        {/* Back and Iverksett stay in reach however long the list is. Iverksett waits for the
+            lines. */}
+        <TopBar className="gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <Button small onClick={onClose}>
+              ‹ Meny
+            </Button>
+            <MainAction onClick={confirm} disabled={!lines}>
+              Til handlelisten
+            </MainAction>
+          </div>
+          {!lines && !error && <StatusLine>Finner varer …</StatusLine>}
+          {error && <ErrorLine>{error}</ErrorLine>}
+        </TopBar>
         <div>
           {shown?.map((line) => (
             <div key={line.key} role="group" aria-label={line.name} className="flex min-h-11 flex-col justify-center gap-2 border-b border-line py-2">
@@ -136,11 +142,6 @@ export function ConfirmView({
             </div>
           ))}
         </div>
-        {lines && (
-          <MainAction onClick={confirm} className="self-start">
-            Iverksett
-          </MainAction>
-        )}
       </div>
     </div>
   )

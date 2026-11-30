@@ -109,7 +109,7 @@ _Avoid_: Grocery, item
 
 **Confirm**:
 The moment a Family Member is done with a week's Recipes, which sends their Ingredients to Groceries: each Ware's Entry gets the dishes that need it, with their grams and stk. A Ware already waiting on the List isn't shown at Confirm; its dishes are just added. It happens once per week. Afterwards the week can still be edited by hand, but without the AI, and the edits don't change Groceries.
-_UI_: "Iverksett"
+_UI_: "Iverksett" (✓ on Middag, and its screen); the screen's Main Action is "Til handlelisten"
 _Avoid_: Commit, submit, finalize
 
 **Outdated**:
