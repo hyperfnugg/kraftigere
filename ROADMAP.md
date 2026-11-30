@@ -6,6 +6,8 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 - [Dependency maintenance](plans/active/05-dependency-maintenance.md)
 - [Favourite recipes](plans/active/35-favourite-recipes.md)
+- [Middag per day](plans/active/XX-middag-per-day.md): each day goes from dish to Recipe to Confirmed on its own, not the whole week at once.
+- [Leaner Oda](plans/active/XX-leaner-oda.md): strip the Oda Order down to the parts the Family uses.
 
 ## Next
 
