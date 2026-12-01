@@ -85,6 +85,19 @@ export function useBasket() {
   return basket
 }
 
+const odaLinked = callable<void, Linked>('odaLinked')
+const odaUnlink = callable<void, void>('odaUnlink')
+
+// Whether the Family Member has their own Oda Link, without asking Oda whether it still works.
+export async function isLinked() {
+  return (await odaLinked()).data.linked
+}
+
+// Forgets the Family Member's own Oda Link.
+export async function unlinkOda() {
+  await odaUnlink()
+}
+
 // Goes to oda.com in this tab to sign in and approve. Oda sends the Family Member back to
 // /?oda=linked, or /?oda=error.
 export async function linkOda() {

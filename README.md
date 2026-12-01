@@ -43,4 +43,4 @@ Access is limited to a hand-maintained allowlist of family Google accounts — n
 - Firestore security rules gate every read and write on the list by checking `request.auth.token.email in get(/databases/$(database)/documents/config/family).data.members`.
 - Adding or removing a family member is a one-field edit in the Firebase console.
 - Anyone signed in with a non-allowlisted Google account sees a "not authorized" screen; they cannot read or write the list.
-- The Oda functions check the same list before every call. The Oda Links (`/odaLinks/{uid}`) and Kraft's registration with Oda (`/config/odaClient`) are closed to every client; only the functions read them.
+- The Oda functions check the same list before every call. The Oda Links (`/odaLinks/{email}`) and Kraft's registration with Oda (`/config/odaClient`) are closed to every client; only the functions read them.
