@@ -152,64 +152,34 @@ _UI_: "Oda-produkt"; never from Oda is "Aldri fra Oda", and such Wares on the Li
 _Avoid_: Article, item, product (without "Oda")
 
 **Basket**:
-The Family's shopping cart on oda.com, which Kraft fills and the Family Member orders from in Oda.
+A Family Member's own shopping cart on oda.com, which Kraft fills and they order from in Oda. Once it is filled, Kraft forgets it: what Oda can't deliver for now, and any change of mind, are dealt with in Oda.
 _UI_: "handlekurv"
 _Avoid_: Cart
 
 **Pack Count**:
-How many packs of one Oda Product an Oda Order holds in the Basket: at first enough for its Entries' dishes, and otherwise one, then whatever the Family Member sets on the Order Summary. A Note doesn't change it. It belongs to one Oda Order and isn't remembered.
+How many packs of one Oda Product an Oda Order puts in the Basket: at first enough for its Entries' dishes, and otherwise one, then whatever the Family Member sets before filling. Zero puts none in, but its Entries are still checked off, as when they're already at home. A Note doesn't change it. It belongs to one Oda Order and isn't remembered.
 _UI_: "− 3 +"
 _Avoid_: Quantity, amount (that's what the dishes need)
 
 **Pack Size**:
-How much one pack of an Oda Product holds: its grams, and its pieces if it is sold by the piece. The AI reads it from what Oda says about the product, on the Order Summary when an Entry's dishes have amounts, and a Ware whose own Oda Product it is remembers it. A Substitute's is used once.
+How much one pack of an Oda Product holds: its grams, and its pieces if it is sold by the piece. The AI reads it from what Oda says about the product, when the Pack Counts are set and an Entry's dishes have amounts, and the Ware remembers it next to its Oda Product.
 _UI_: none
 _Avoid_: Unit, weight
 
 **Oda Link**:
-The Family's connection to its Oda account, set up once by one Family Member, which lets any Family Member fill the Basket. Each Family has its own.
-_UI_: "Koble til Oda"
+A Family Member's connection to their own Oda account, which lets them fill their own Basket. Each Family Member links on their own, and can unlink. One without an Oda Link can't fill a Basket.
+_UI_: "Koble til Oda"; unlinking is "Koble fra Oda"
 _Avoid_: Oda login, integration
 
 **Oda Order**:
-Filling the Basket with the Groceries Entries a Family Member chooses, and seeing it through, from when the Basket is filled until it is Ordered or Cancelled. A Family has at most one at a time, and while it lasts Groceries can't be changed. The order itself is placed in Oda, never by Kraft.
-_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Middag, opens on the choosing, and "Fyll handlekurven" fills the Basket
+Getting Groceries Entries a Family Member chooses into their Basket, in three steps: an Oda Product for each Entry's Ware, the Pack Counts, then filling the Basket, which checks off those Entries. Filling is all or nothing. It ends with the handover: Kraft is done, and the Family Member goes on to order in Oda, never in Kraft, which doesn't follow it. Groceries stays open to everyone throughout, and two Family Members may each have one under way. An Entry someone else has checked off by then is skipped.
+_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Middag, and "Fyll handlekurven" fills the Basket
 _Avoid_: Checkout, basket run, sync
 
-**In Basket**:
-The state of an Entry that an Oda Order has put in the Basket, as its Ware's Oda Product or a Substitute, sharing that product's Pack Count with any other In Basket Entries on it. An Oda Order lasts as long as any Entry is In Basket or Left Out. The Entry is locked until the Oda Order is Ordered or Cancelled.
-_UI_: "i handlekurven"
-_Avoid_: Pending, reserved
-
-**Substitute**:
-An Oda Product put in the Basket for one Oda Order in place of a Ware's own, which isn't available. The Ware's own doesn't change, and nothing remembers the Substitute afterwards.
-_UI_: "erstatning"
-_Avoid_: Alternative, replacement
-
 **Off Sale**:
-An Oda Product Oda has stopped selling, as opposed to one that's unavailable for now. Kraft finds out when filling the Basket. The Ware then loses it, so what the Family Member chooses in its place becomes the Ware's new Oda Product rather than a Substitute.
+An Oda Product Oda has stopped selling, as opposed to one that's unavailable for now, which is left to Oda. Kraft finds out when filling the Basket. Then nothing is filled or checked off, the Ware loses its Oda Product, and the Family Member chooses another before filling again.
 _UI_: "ikke lenger tilgjengelig"
 _Avoid_: Discontinued, deleted
-
-**Left Out**:
-The state of an Entry whose Oda Product wasn't available when the Oda Order filled the Basket, and which got nothing in its place. It stays unchecked, for buying in a store, and is locked like an In Basket Entry until the Oda Order ends.
-_UI_: "ikke tilgjengelig"
-_Avoid_: Skipped, missing
-
-**Order Summary**:
-What an Oda Order put in the Basket, once any Substitutes are chosen: each Oda Product with its Pack Count and the Entries it meets, then what was Left Out. Kraft works out the Pack Counts here, and changing one changes the Basket at once. From here the Family Member orders in Oda, then ends the Oda Order as Ordered or Cancelled.
-_UI_: no title (screens have none); Oda opens on it with "Neste steg er ditt: bestill i handlekurven på oda.com"
-_Avoid_: Checkout, Basket view, step
-
-**Ordered**:
-The end of an Oda Order once a Family Member has placed the order in Oda, which checks off every In Basket Entry. Left Out Entries stay unchecked.
-_UI_: "Bestilt"
-_Avoid_: Confirm (that is Iverksett), done, checked out
-
-**Cancelled**:
-The end of an Oda Order that won't be ordered, which takes out of the Basket exactly the packs Kraft holds there at that moment, and leaves every Entry unchecked. Anything else in the Basket stays.
-_UI_: "Avbryt"
-_Avoid_: Abort, undo
 
 ### People
 

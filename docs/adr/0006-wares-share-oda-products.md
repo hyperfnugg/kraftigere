@@ -31,3 +31,4 @@ Also:
 ## Amendments
 
 - 2026-11-06: "Each Entry keeps its own line and Pack Count" and "Rounding up twice" no longer hold. A Pack Count belongs to an Oda Product on the Order Summary, where its Entries' dishes are added up before rounding, when all of them have amounts. Each Entry still has a Basket line, but its first Entry holds the packs and the others are `shared`. See plan 30.
+- 2026-12-01: Basket lines, `shared` and the Order Summary are gone. Pack Counts are set per Oda Product before filling. See [ADR 0008](0008-oda-order-ends-at-filling.md).
