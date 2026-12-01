@@ -44,85 +44,111 @@ const db = getFirestore()
 // Tests point this at a fake Oda.
 const oda = odaClient(process.env.ODA_BASE_URL ?? 'https://oda.com')
 
-// The Oda Link: the client Kraft registered with Oda, a sign-in under way, and the tokens.
-// The rules deny it to every client; only these functions read and write it.
+// Kraft's registration with Oda, shared by every Oda Link. The rules deny it to every client.
+type OdaClient = Registration & { redirectUri: string }
+const clientRef = db.doc('config/odaClient')
+
+// A Family Member's Oda Link: a sign-in under way, and the tokens. By email, as Family Members
+// are identified by it. The rules deny it to every client; only these functions read and write it.
 type OdaLink = {
-  client?: Registration & { redirectUri: string }
   pending?: { state: string; verifier: string; returnTo: string; startedAt: number }
   tokens?: Tokens
   refreshingUntil?: number
 }
-const linkRef = db.doc('config/odaLink')
+const linkRef = (email: string) => db.collection('odaLinks').doc(email)
 
-async function readLink() {
-  return ((await linkRef.get()).data() ?? {}) as OdaLink
+async function readClient() {
+  return (await clientRef.get()).data() as OdaClient | undefined
 }
 
-// In `npm run dev` only, the client and tokens are mirrored to a gitignored file that
-// scripts/seed.mjs restores, so restarting the emulators keeps the link and doesn't register
-// a new client on oda.com.
-async function mirrorLink() {
+async function readLink(email: string) {
+  return ((await linkRef(email).get()).data() ?? {}) as OdaLink
+}
+
+// In `npm run dev` only, the client and every Family Member's tokens are mirrored to a gitignored
+// file that scripts/seed.mjs restores, so restarting the emulators keeps the links and doesn't
+// register a new client on oda.com.
+async function mirrorLinks() {
   const file = process.env.ODA_LINK_FILE
   if (!file || !emulator) return
-  const { client, tokens } = await readLink()
-  await writeFile(file, JSON.stringify({ client, tokens }, null, 2) + '\n', { mode: 0o600 })
+  const links = Object.fromEntries((await db.collection('odaLinks').get()).docs.map((d) => [d.id, d.get('tokens')]))
+  await writeFile(file, JSON.stringify({ client: await readClient(), links }, null, 2) + '\n', { mode: 0o600 })
 }
 
 // A sign-in left this long is abandoned.
 const PENDING_MS = 10 * 60 * 1000
 
-// Only Family Members may use the Oda Link and Gemini.
+// Only Family Members may use Oda and Gemini. Returns the caller's email.
 async function requireFamily(req: CallableRequest) {
   const email = req.auth?.token.email
   if (!email) throw new HttpsError('unauthenticated', 'Not signed in')
   const members = ((await db.doc('config/family').get()).data()?.members ?? []) as string[]
   if (!members.includes(email)) throw new HttpsError('permission-denied', 'Not a Family Member')
+  return email
 }
 
-// Starts linking: returns the oda.com URL where a Family Member signs in and approves.
+// Starts linking the caller's own Oda account: returns the oda.com URL where they sign in and
+// approve. The state names them, so the callback knows whose link it is.
 export const odaLinkStart = onCall(async (req) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const origin = req.rawRequest.headers.origin
   if (!origin || !/^https?:\/\/[^/]+$/.test(origin)) throw new HttpsError('invalid-argument', 'No origin to return to')
   const redirectUri = callbackUrl(process.env.GCLOUD_PROJECT!, REGION, emulator ? req.rawRequest.headers.host : undefined)
 
-  const link = await readLink()
+  const saved = await readClient()
   // Registered once; again only if the callback moved, as when the emulator's port changes.
-  const client = link.client?.redirectUri === redirectUri ? link.client : { ...(await oda.register(redirectUri)), redirectUri }
+  const client = saved?.redirectUri === redirectUri ? saved : { ...(await oda.register(redirectUri)), redirectUri }
+  if (client !== saved) await clientRef.set(client satisfies OdaClient)
   const { verifier, challenge } = pkce()
-  const state = randomBytes(16).toString('base64url')
-  await linkRef.set(
-    { client, pending: { state, verifier, returnTo: `${origin}/`, startedAt: Date.now() } } satisfies OdaLink,
+  const state = `${randomBytes(16).toString('base64url')}.${Buffer.from(email).toString('base64url')}`
+  await linkRef(email).set(
+    { pending: { state, verifier, returnTo: `${origin}/`, startedAt: Date.now() } } satisfies OdaLink,
     { merge: true },
   )
-  await mirrorLink()
+  await mirrorLinks()
   return { url: oda.authorizeUrl(client.clientId, redirectUri, challenge, state) }
 })
 
-// The redirect URI: exchanges the code for tokens and sends the Family Member back to Shop.
+// The redirect URI: exchanges the code for the Family Member's tokens and sends them back to Kraft.
 export const odaCallback = onRequest(async (req, res) => {
-  const { client, pending } = await readLink()
-  if (!client || !pending || req.query.state !== pending.state || Date.now() - pending.startedAt > PENDING_MS) {
+  const state = typeof req.query.state === 'string' ? req.query.state : ''
+  const email = Buffer.from(state.split('.')[1] ?? '', 'base64url').toString()
+  const client = await readClient()
+  const { pending } = email ? await readLink(email) : {}
+  if (!client || !pending || state !== pending.state || Date.now() - pending.startedAt > PENDING_MS) {
     res.status(400).send('Ugyldig eller utløpt Oda-innlogging. Prøv "Koble til Oda" igjen.')
     return
   }
   const code = req.query.code
   if (typeof code !== 'string') {
     // Declined on oda.com, or Oda answered with an error.
-    await linkRef.update({ pending: FieldValue.delete() })
+    await linkRef(email).update({ pending: FieldValue.delete() })
     res.redirect(`${pending.returnTo}?oda=error`)
     return
   }
   try {
     const tokens = await oda.exchangeCode(client.clientId, client.redirectUri, code, pending.verifier)
-    await linkRef.update({ tokens, pending: FieldValue.delete() })
-    await mirrorLink()
+    await linkRef(email).update({ tokens, pending: FieldValue.delete() })
+    await mirrorLinks()
     res.redirect(`${pending.returnTo}?oda=linked`)
   } catch (e) {
     logger.error('Oda code exchange failed', e)
-    await linkRef.update({ pending: FieldValue.delete() })
+    await linkRef(email).update({ pending: FieldValue.delete() })
     res.redirect(`${pending.returnTo}?oda=error`)
   }
+})
+
+// Whether the caller has an Oda Link, without asking Oda whether it still works.
+export const odaLinked = onCall(async (req) => {
+  const email = await requireFamily(req)
+  return { linked: !!(await readLink(email)).tokens }
+})
+
+// Forgets the caller's Oda Link. Their approval on oda.com stays, as the MCP server can't revoke it.
+export const odaUnlink = onCall(async (req) => {
+  const email = await requireFamily(req)
+  await linkRef(email).delete()
+  await mirrorLinks()
 })
 
 // Refresh a minute early, so the token doesn't expire on the way to Oda.
@@ -132,17 +158,18 @@ const EXPIRY_MARGIN_MS = 60 * 1000
 const REFRESH_LEASE_MS = 10 * 1000
 
 // Refresh tokens rotate, so every refresh saves the new pair. Calls that arrive together
-// (Shop opening on two phones) mustn't spend the same refresh token twice, so one call takes
+// (the Oda tab open on two devices) mustn't spend the same refresh token twice, so one call takes
 // a short lease on the refresh and the others wait for the pair it saves. The transaction
 // only claims the lease: it can be retried, and a retried refresh would spend the token twice.
-async function refreshOnce(clientId: string, refreshToken: string): Promise<Tokens> {
+async function refreshOnce(email: string, clientId: string, refreshToken: string): Promise<Tokens> {
+  const ref = linkRef(email)
   for (;;) {
     const claim = await db.runTransaction(async (tx) => {
-      const { tokens, refreshingUntil } = ((await tx.get(linkRef)).data() ?? {}) as OdaLink
+      const { tokens, refreshingUntil } = ((await tx.get(ref)).data() ?? {}) as OdaLink
       if (!tokens) throw new OdaAuthError('not linked')
       if (tokens.refreshToken !== refreshToken) return tokens
       if ((refreshingUntil ?? 0) > Date.now()) return 'wait'
-      tx.update(linkRef, { refreshingUntil: Date.now() + REFRESH_LEASE_MS })
+      tx.update(ref, { refreshingUntil: Date.now() + REFRESH_LEASE_MS })
       return 'mine'
     })
     if (claim === 'wait') {
@@ -152,20 +179,21 @@ async function refreshOnce(clientId: string, refreshToken: string): Promise<Toke
     if (claim !== 'mine') return claim
     try {
       const fresh = await oda.refresh(clientId, refreshToken)
-      await linkRef.update({ tokens: fresh, refreshingUntil: FieldValue.delete() })
-      await mirrorLink()
+      await ref.update({ tokens: fresh, refreshingUntil: FieldValue.delete() })
+      await mirrorLinks()
       return fresh
     } catch (e) {
-      await linkRef.update({ refreshingUntil: FieldValue.delete() })
+      await ref.update({ refreshingUntil: FieldValue.delete() })
       throw e
     }
   }
 }
 
-// Calls an Oda tool with a fresh access token. A token Oda refuses before it should expire
-// gets one refresh and one retry.
-async function callOda(name: string, args?: object) {
-  const { client, tokens } = await readLink()
+// Calls an Oda tool through the Family Member's own Oda Link, with a fresh access token. A token
+// Oda refuses before it should expire gets one refresh and one retry.
+async function callOda(email: string, name: string, args?: object) {
+  const client = await readClient()
+  const { tokens } = await readLink(email)
   if (!client || !tokens) throw new OdaAuthError('not linked')
   if (tokens.expiresAt - EXPIRY_MARGIN_MS > Date.now()) {
     try {
@@ -174,7 +202,7 @@ async function callOda(name: string, args?: object) {
       if (!(e instanceof OdaAuthError)) throw e
     }
   }
-  return oda.callTool((await refreshOnce(client.clientId, tokens.refreshToken)).accessToken, name, args)
+  return oda.callTool((await refreshOnce(email, client.clientId, tokens.refreshToken)).accessToken, name, args)
 }
 
 // The In Basket Entries. An Oda Order lasts as long as there are any.
@@ -182,9 +210,9 @@ const inBasket = () => db.collection('entries').where('basket', '!=', null)
 
 // The Basket for Shop. Not linked, or a link Oda no longer accepts, both mean "Koble til Oda".
 export const odaBasket = onCall(async (req) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   try {
-    const cart = await callOda('get_cart')
+    const cart = await callOda(email, 'get_cart')
     if (emulator) logger.info('get_cart', JSON.stringify(cart).slice(0, 2000))
     return { linked: true, ...summarizeCart(cart) }
   } catch (e) {
@@ -196,11 +224,11 @@ export const odaBasket = onCall(async (req) => {
 
 // Oda Products for a Ware: one product_search, up to 20 results.
 export const odaSearch = onCall(async (req: CallableRequest<{ query?: unknown }>) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const query = typeof req.data?.query === 'string' ? req.data.query.trim().slice(0, 200) : ''
   if (!query) throw new HttpsError('invalid-argument', 'No query')
   try {
-    const answer = await callOda('product_search', { queries: [query], size: 20 })
+    const answer = await callOda(email, 'product_search', { queries: [query], size: 20 })
     if (emulator) logger.info('product_search', JSON.stringify(answer).slice(0, 2000))
     return { linked: true, products: searchResults(answer) }
   } catch (e) {
@@ -216,7 +244,7 @@ const QUERIES_PER_SEARCH = 10
 // Suggestions for Wares without an Oda Product when the Oda Order's choosing opens: a few
 // products per Ware name, in as few product_searches as Oda allows.
 export const odaSuggest = onCall(async (req: CallableRequest<{ queries?: unknown }>) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const raw = req.data?.queries
   const queries = Array.isArray(raw) ? raw.filter((q): q is string => typeof q === 'string').map((q) => q.trim().slice(0, 200)) : []
   if (queries.length === 0 || queries.length > 100 || queries.some((q) => !q)) throw new HttpsError('invalid-argument', 'No queries')
@@ -224,7 +252,7 @@ export const odaSuggest = onCall(async (req: CallableRequest<{ queries?: unknown
     const batches = Array.from({ length: Math.ceil(queries.length / QUERIES_PER_SEARCH) }, (_, i) =>
       queries.slice(i * QUERIES_PER_SEARCH, (i + 1) * QUERIES_PER_SEARCH),
     )
-    const answers = await Promise.all(batches.map((batch) => callOda('product_search', { queries: batch, size: 5 })))
+    const answers = await Promise.all(batches.map((batch) => callOda(email, 'product_search', { queries: batch, size: 5 })))
     return { linked: true, products: batches.flatMap((batch, i) => resultsPerQuery(answers[i], batch)) }
   } catch (e) {
     if (e instanceof OdaAuthError) return { linked: false }
@@ -239,7 +267,7 @@ export const odaSuggest = onCall(async (req: CallableRequest<{ queries?: unknown
 // manipulate_cart would add twice. Oda takes unavailable products too, and only its answer says
 // so, so those packs come straight back out, to wait for a Substitute.
 export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown }>) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const chosen = fillEntries(req.data?.entries)
   if (!chosen) throw new HttpsError('invalid-argument', 'No Entries')
   const refs = chosen.map((id) => db.collection('entries').doc(id))
@@ -258,7 +286,7 @@ export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown }>
   })
   let cart: unknown
   try {
-    cart = await callOda('manipulate_cart', { operations: addOperations(lines) })
+    cart = await callOda(email, 'manipulate_cart', { operations: addOperations(lines) })
   } catch (e) {
     const batch = db.batch()
     for (const ref of refs) batch.update(ref, { basket: FieldValue.delete() })
@@ -271,7 +299,7 @@ export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown }>
   if (unavailable.size === 0) return { linked: true }
   // If they can't come out they stay In Basket, and Oda says what to remove before paying.
   try {
-    await callOda('manipulate_cart', { operations: removeOperations(lines.filter((l) => unavailable.has(l.productId))) })
+    await callOda(email, 'manipulate_cart', { operations: removeOperations(lines.filter((l) => unavailable.has(l.productId))) })
     const batch = db.batch()
     lines.forEach((line, i) => {
       const found = unavailable.get(line.productId)
@@ -291,7 +319,7 @@ export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown }>
 // Ends the step after filling: the Substitutes go in the Basket, and every other Entry waiting for
 // one is Left Out. Claimed first and released if Oda doesn't take them, as in odaFill.
 export const odaSubstitute = onCall(async (req: CallableRequest<{ entries?: unknown }>) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const picks = substituteEntries(req.data?.entries)
   if (!picks) throw new HttpsError('invalid-argument', 'No Entries')
   const { waiting, lines } = await db.runTransaction(async (tx) => {
@@ -313,7 +341,7 @@ export const odaSubstitute = onCall(async (req: CallableRequest<{ entries?: unkn
   })
   if (lines.length === 0) return { linked: true }
   try {
-    await callOda('manipulate_cart', { operations: addOperations(lines) })
+    await callOda(email, 'manipulate_cart', { operations: addOperations(lines) })
     return { linked: true }
   } catch (e) {
     const batch = db.batch()
@@ -331,7 +359,7 @@ export const odaSubstitute = onCall(async (req: CallableRequest<{ entries?: unkn
 // back, never old values, which could lose another device's change or put a line back on an Entry
 // whose Oda Order has ended.
 export const odaSetPacks = onCall(async (req: CallableRequest<{ products?: unknown; starting?: unknown }>) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const request = packRequest(req.data)
   if (!request) throw new HttpsError('invalid-argument', 'No Pack Counts')
   const entryLines = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs.map((d) => ({ id: d.id, line: d.get('basket') as BasketLine }))
@@ -346,7 +374,7 @@ export const odaSetPacks = onCall(async (req: CallableRequest<{ products?: unkno
   })
   if (changes.length === 0) return { linked: true }
   try {
-    await callOda('manipulate_cart', { operations: changes.map(({ productId, quantity }) => ({ productId, quantity })) })
+    await callOda(email, 'manipulate_cart', { operations: changes.map(({ productId, quantity }) => ({ productId, quantity })) })
     return { linked: true }
   } catch (e) {
     await db.runTransaction(async (tx) => {
@@ -376,11 +404,11 @@ export const odaOrdered = onCall(async (req) => {
 // Cancelled: takes out of the Basket exactly what the In Basket Entries added, and leaves them
 // unchecked. Anything else in the Basket stays.
 export const odaCancel = onCall(async (req) => {
-  await requireFamily(req)
+  const email = await requireFamily(req)
   const docs = (await inBasket().get()).docs
   try {
     const operations = removeOperations(docs.map((d) => d.get('basket') as BasketLine))
-    if (operations.length > 0) await callOda('manipulate_cart', { operations })
+    if (operations.length > 0) await callOda(email, 'manipulate_cart', { operations })
   } catch (e) {
     if (e instanceof OdaAuthError) return { linked: false }
     logger.error('Oda cancel failed', e)

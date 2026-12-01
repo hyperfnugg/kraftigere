@@ -73,16 +73,19 @@ function add(db: Firestore, entry: object = newEntry(), ware: object | null = co
   return batch.commit()
 }
 
-describe('/config/odaLink', () => {
-  test('no client can read or write the Oda Link, not even a Family Member', async () => {
+describe('Oda Links', () => {
+  test("no client can read or write Kraft's Oda client or an Oda Link, not even the Family Member's own", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'config/odaLink'), { tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: 0 } })
+      await setDoc(doc(ctx.firestore(), 'config/odaClient'), { clientId: 'c' })
+      await setDoc(doc(ctx.firestore(), `odaLinks/${MEMBER}`), { tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: 0 } })
     })
     for (const db of [member(), outsider(), anon()]) {
-      await assertFails(getDoc(doc(db, 'config/odaLink')))
-      await assertFails(setDoc(doc(db, 'config/odaLink'), { tokens: {} }))
-      await assertFails(updateDoc(doc(db, 'config/odaLink'), { tokens: {} }))
-      await assertFails(deleteDoc(doc(db, 'config/odaLink')))
+      for (const path of ['config/odaClient', `odaLinks/${MEMBER}`]) {
+        await assertFails(getDoc(doc(db, path)))
+        await assertFails(setDoc(doc(db, path), { tokens: {} }))
+        await assertFails(updateDoc(doc(db, path), { tokens: {} }))
+        await assertFails(deleteDoc(doc(db, path)))
+      }
     }
   })
 })
