@@ -50,8 +50,8 @@ Middag works one week at a time: the AI makes the whole Menu, "Lag oppskrifter" 
 - [ ] **Wipe the old week data in production** with `node scripts/wipe-weeks.mjs kraftigere`, before or as this deploys. *(user)*
 - [x] **Tests:** `tests/unit/days.test.ts` for the date helpers, a day's state, Outdated, the week's one action (`weekAction`, moved out of Middag for it) and Iverksett lines over days; the `week`, `menu`, `outdated` and `confirm` e2e specs rewritten for days, and the dishes seeded in `pack-counts` and `substitutes` given dates. `openMiddag` pins the browser's clock to this week's Monday, since Middag plans from today on.
 - [x] **Commit: per-day Middag tests** *(manual)*, since it closes out user-visible behaviour.
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-middag-per-day.md plans/done/XX-middag-per-day.md`.
-- [ ] **Commit: complete middag-per-day milestone.** *(auto)*
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-middag-per-day.md plans/done/XX-middag-per-day.md`.
+- [x] **Commit: complete middag-per-day milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
