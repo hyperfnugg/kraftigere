@@ -4,21 +4,14 @@ import {
   OdaAuthError,
   addOperations,
   callbackUrl,
-  fillEntries,
+  fillRequest,
   odaClient,
-  onePackEach,
-  packChanges,
-  packRequest,
   pkce,
   removeOperations,
   resultsPerQuery,
   searchResults,
-  substituteEntries,
   summarizeCart,
-  unavailableProducts,
-  undoChange,
-  waitingLine,
-  type BasketLine,
+  offSaleProducts,
 } from '../../functions/src/oda'
 
 const BASE = 'https://oda.test'
@@ -223,199 +216,69 @@ describe('searchResults', () => {
   })
 })
 
-describe('fillEntries', () => {
-  test('takes the ids of the Entries', () => {
-    expect(fillEntries(['a', 'b'])).toEqual(['a', 'b'])
+describe('fillRequest', () => {
+  const packs = [{ productId: 430, count: 2 }, { productId: 7, count: 0 }]
+
+  test('takes the Entries and a Pack Count per Oda Product, 0 included', () => {
+    expect(fillRequest({ entries: ['a', 'b'], packs, x: 1 })).toEqual({ entries: ['a', 'b'], packs })
+    expect(fillRequest({ entries: ['a'], packs: [{ productId: 430, count: 20, name: 'x' }] })).toEqual({
+      entries: ['a'],
+      packs: [{ productId: 430, count: 20 }],
+    })
   })
 
-  test('refuses anything else', () => {
-    for (const id of ['', 'a/b', 7, 'x'.repeat(101), null]) expect(fillEntries([id])).toBeNull()
-    expect(fillEntries(['a', 'a'])).toBeNull()
-    expect(fillEntries([])).toBeNull()
-    expect(fillEntries(undefined)).toBeNull()
-    expect(fillEntries(Array.from({ length: 201 }, (_, i) => `e${i}`))).toBeNull()
+  test('refuses Entries that make no sense', () => {
+    for (const id of ['', 'a/b', 7, 'x'.repeat(101), null]) expect(fillRequest({ entries: [id], packs })).toBeNull()
+    expect(fillRequest({ entries: ['a', 'a'], packs })).toBeNull()
+    expect(fillRequest({ entries: [], packs })).toBeNull()
+    expect(fillRequest({ packs })).toBeNull()
+    expect(fillRequest(undefined)).toBeNull()
+    expect(fillRequest({ entries: Array.from({ length: 201 }, (_, i) => `e${i}`), packs })).toBeNull()
+  })
+
+  test('refuses Pack Counts that make no sense', () => {
+    for (const p of [{ productId: 0, count: 1 }, { productId: 1.5, count: 1 }, { productId: 1, count: -1 }, { productId: 1, count: 21 }, { productId: 1, count: 1.5 }, null]) {
+      expect(fillRequest({ entries: ['a'], packs: [p] })).toBeNull()
+    }
+    expect(fillRequest({ entries: ['a'], packs: [{ productId: 1, count: 1 }, { productId: 1, count: 2 }] })).toBeNull()
+    expect(fillRequest({ entries: ['a'] })).toBeNull()
   })
 })
 
-describe('removeOperations', () => {
-  test('takes out exactly the packs each Entry added', () => {
-    expect(removeOperations([{ productId: 430, quantity: 1 }, { productId: 7, quantity: 2 }])).toEqual([
-      { productId: 430, quantity: -1 },
-      { productId: 7, quantity: -2 },
+describe('Basket operations', () => {
+  test('adding puts in each count, and nothing for a count of 0', () => {
+    expect(addOperations([{ productId: 430, count: 2 }, { productId: 7, count: 0 }, { productId: 8, count: 1 }])).toEqual([
+      { productId: 430, quantity: 2 },
+      { productId: 8, quantity: 1 },
     ])
-    expect(removeOperations([])).toEqual([])
+  })
+
+  test('removing takes out exactly what was added', () => {
+    expect(removeOperations([{ productId: 430, quantity: 2 }, { productId: 8, quantity: 1 }])).toEqual([
+      { productId: 430, quantity: -2 },
+      { productId: 8, quantity: -1 },
+    ])
   })
 })
 
-describe('unavailableProducts', () => {
+describe('offSaleProducts', () => {
   const line = (id: number, availability: object) => ({ product: { id, availability }, quantity: 1 })
   // As oda.com answered on 2026-11-04.
   const offSale = { isAvailable: false, description: 'Ikke lenger tilgjengelig', code: 'not_for_sale' }
   const available = { isAvailable: true, description: '', code: 'available' }
 
-  test('finds what is unavailable, and whether it is Off Sale', () => {
-    const cart = { groups: [{ items: [line(1, available), line(2, offSale)] }, { items: [line(3, { isAvailable: false, code: 'sold_out' })] }] }
-    expect([...unavailableProducts(cart, [1, 2, 3])]).toEqual([
-      [2, { gone: true }],
-      [3, { gone: false }],
-    ])
-  })
-
-  test('counts a product the cart does not hold', () => {
-    expect([...unavailableProducts({ groups: [] }, [1])]).toEqual([[1, { gone: false }]])
+  test('finds the Off Sale products, in every group, and leaves what is unavailable for now to Oda', () => {
+    const cart = { groups: [{ items: [line(1, available), line(2, offSale)] }, { items: [line(3, { isAvailable: false, code: 'sold_out' }), line(4, offSale)] }] }
+    expect(offSaleProducts(cart, [1, 2, 3, 4])).toEqual([2, 4])
   })
 
   test('looks only at the products asked about', () => {
-    expect(unavailableProducts({ groups: [{ items: [line(1, available), line(2, offSale)] }] }, [1]).size).toBe(0)
+    expect(offSaleProducts({ groups: [{ items: [line(1, available), line(2, offSale)] }] }, [1])).toEqual([])
   })
 
-  test('reads nothing from an answer with no groups', () => {
-    expect(unavailableProducts({ url: 'x' }, [1]).size).toBe(0)
-    expect(unavailableProducts(null, [1]).size).toBe(0)
-  })
-})
-
-describe('substituteEntries', () => {
-  const product = { id: 901, name: 'Q Lettmelk', packText: '1 l' }
-
-  test('takes the fields it needs, and none is fine', () => {
-    expect(substituteEntries([])).toEqual([])
-    expect(substituteEntries([{ id: 'e1', quantity: 2, product: { ...product, price: 3 }, x: 1 }])).toEqual([{ id: 'e1', product }])
-  })
-
-  test('refuses what makes no sense', () => {
-    expect(substituteEntries('e1')).toBeNull()
-    expect(substituteEntries([{ id: 'a/b', product }])).toBeNull()
-    expect(substituteEntries([{ id: 'e1' }])).toBeNull()
-    expect(substituteEntries([{ id: 'e1', product: { ...product, id: 0 } }])).toBeNull()
-    expect(substituteEntries([{ id: 'e1', product: { ...product, name: 5 } }])).toBeNull()
-    expect(substituteEntries([{ id: 'e1', product: { ...product, packText: 'x'.repeat(501) } }])).toBeNull()
-    expect(substituteEntries([{ id: 'e1', product }, { id: 'e1', product }])).toBeNull()
-  })
-})
-
-describe('onePackEach', () => {
-  test('the first Entry on each Oda Product holds one pack, the others share it, none counted', () => {
-    expect(onePackEach([{ productId: 1, name: 'a' }, { productId: 2 }, { productId: 1, name: 'a' }])).toEqual([
-      { productId: 1, name: 'a', quantity: 1, uncounted: true },
-      { productId: 2, quantity: 1, uncounted: true },
-      { productId: 1, name: 'a', quantity: 0, uncounted: true, shared: true },
-    ])
-  })
-})
-
-describe('waitingLine', () => {
-  test('an unavailable line, shared or not, waits for a Substitute', () => {
-    const line = { productId: 1, quantity: 0, name: 'a', packText: 'b', shared: true, uncounted: true }
-    expect(waitingLine(line, false)).toEqual({ productId: 1, quantity: 0, name: 'a', packText: 'b' })
-    expect(waitingLine({ ...line, quantity: 1, shared: false }, true)).toEqual({ productId: 1, quantity: 0, name: 'a', packText: 'b', gone: true })
-  })
-})
-
-describe('packRequest', () => {
-  test('takes counts by product, and whether they are starting counts', () => {
-    expect(packRequest({ products: [{ productId: 1, count: 25, x: 1 }] })).toEqual({ products: [{ productId: 1, count: 25 }], starting: false })
-    expect(packRequest({ products: [{ productId: 1, count: 1 }], starting: true })?.starting).toBe(true)
-  })
-
-  test('refuses anything else', () => {
-    for (const count of [0, -1, 1.5, '2', null]) expect(packRequest({ products: [{ productId: 1, count }] })).toBeNull()
-    for (const productId of [0, 1.5, '1', null]) expect(packRequest({ products: [{ productId, count: 1 }] })).toBeNull()
-    expect(packRequest({ products: [{ productId: 1, count: 1 }, { productId: 1, count: 2 }] })).toBeNull()
-    expect(packRequest({ products: [] })).toBeNull()
-    expect(packRequest({ products: [null] })).toBeNull()
-    expect(packRequest({})).toBeNull()
-    expect(packRequest(null)).toBeNull()
-  })
-})
-
-describe('packChanges', () => {
-  const entry = (id: string, line: Partial<BasketLine>) => ({ id, line: { productId: 1, quantity: 0, ...line } })
-  const uncounted = [entry('a', { quantity: 1, uncounted: true }), entry('b', { shared: true, uncounted: true })]
-
-  test('moves the count to the first Entry, the others shared, and clears the mark', () => {
-    expect(packChanges(uncounted, [{ productId: 1, count: 3 }], true)).toEqual({
-      writes: [entry('a', { quantity: 3 }), entry('b', { shared: true })],
-      changes: [{ productId: 1, quantity: 2, count: 3, marked: ['a', 'b'] }],
-    })
-  })
-
-  test('two lines holding one product become one, by the difference', () => {
-    const lines = [entry('b', { quantity: 1, uncounted: true }), entry('a', { quantity: 1, uncounted: true })]
-    expect(packChanges(lines, [{ productId: 1, count: 1 }], true)).toEqual({
-      writes: [entry('a', { quantity: 1 }), entry('b', { shared: true })],
-      changes: [{ productId: 1, quantity: -1, count: 1, marked: ['a', 'b'] }],
-    })
-  })
-
-  test('no difference clears the mark with no change to the Basket', () => {
-    expect(packChanges(uncounted, [{ productId: 1, count: 1 }], true)).toEqual({
-      writes: [entry('a', { quantity: 1 }), entry('b', { shared: true })],
-      changes: [],
-    })
-  })
-
-  test('starting counts leave alone a product already counted', () => {
-    const counted = [entry('a', { quantity: 4 })]
-    expect(packChanges(counted, [{ productId: 1, count: 2 }], true)).toEqual({ writes: [], changes: [] })
-  })
-
-  test('a set count changes a product already counted', () => {
-    expect(packChanges([entry('a', { quantity: 4 })], [{ productId: 1, count: 2 }], false)?.changes).toEqual([
-      { productId: 1, quantity: -2, count: 2, marked: [] },
-    ])
-  })
-
-  test('ignores Left Out lines, lines waiting, and products with no packs', () => {
-    const lines = [entry('a', { quantity: 2 }), entry('b', { left: true }), entry('c', {}), entry('d', { productId: 2, left: true }), entry('e', { productId: 3 })]
-    expect(packChanges(lines, [{ productId: 1, count: 2 }, { productId: 2, count: 3 }, { productId: 3, count: 3 }, { productId: 4, count: 3 }], false)).toEqual({
-      writes: [entry('a', { quantity: 2 })],
-      changes: [],
-    })
-  })
-
-  test('refuses only raising above the most allowed', () => {
-    expect(packChanges([entry('a', { quantity: 20 })], [{ productId: 1, count: 21 }], false)).toBeNull()
-    expect(packChanges([entry('a', { quantity: 25 })], [{ productId: 1, count: 26 }], false)).toBeNull()
-    expect(packChanges([entry('a', { quantity: 25 })], [{ productId: 1, count: 24 }], false)?.changes[0].quantity).toBe(-1)
-    expect(packChanges([entry('a', { quantity: 25 })], [{ productId: 1, count: 25 }], false)?.changes).toEqual([])
-  })
-})
-
-describe('undoChange', () => {
-  const entry = (id: string, line: Partial<BasketLine>) => ({ id, line: { productId: 1, quantity: 0, ...line } })
-  const change = { productId: 1, quantity: 2, count: 3, marked: ['a', 'b'] }
-
-  test('takes back the difference and restores the mark', () => {
-    expect(undoChange([entry('a', { quantity: 3 }), entry('b', { shared: true })], change)).toEqual([
-      entry('a', { quantity: 1, uncounted: true }),
-      entry('b', { shared: true, uncounted: true }),
-    ])
-  })
-
-  test('takes back only its own difference when another device has changed the count', () => {
-    expect(undoChange([entry('a', { quantity: 5 }), entry('b', { shared: true })], change)).toEqual([
-      entry('a', { quantity: 3 }),
-      entry('b', { shared: true }),
-    ])
-  })
-
-  test('never leaves less than one pack', () => {
-    expect(undoChange([entry('a', { quantity: 1 })], change)).toEqual([entry('a', { quantity: 1 })])
-  })
-
-  test('does nothing for a line that is gone', () => {
-    expect(undoChange([], change)).toEqual([])
-    expect(undoChange([entry('c', { productId: 2, quantity: 3 })], change)).toEqual([])
-  })
-})
-
-describe('Basket operations', () => {
-  test('adding sends only the product and the packs, and only lines with packs', () => {
-    expect(addOperations([{ productId: 1, quantity: 2, name: 'x', packText: 'y' }, { productId: 1, quantity: 0, shared: true }])).toEqual([{ productId: 1, quantity: 2 }])
-  })
-
-  test('removing leaves out Entries with no packs', () => {
-    expect(removeOperations([{ productId: 1, quantity: 2, name: 'x' }, { productId: 2, quantity: 0, left: true }])).toEqual([{ productId: 1, quantity: -2 }])
+  test('reads nothing from an answer with no groups, or a product the cart does not hold', () => {
+    expect(offSaleProducts({ url: 'x' }, [1])).toEqual([])
+    expect(offSaleProducts(null, [1])).toEqual([])
+    expect(offSaleProducts({ groups: [] }, [1])).toEqual([])
   })
 })
