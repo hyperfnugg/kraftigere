@@ -32,7 +32,7 @@ async function put(name: string, oda: { id: number; packText: string }, grams?: 
       dishes: {
         arrayValue: {
           values: [
-            { mapValue: { fields: { week: str('2026-W45'), recipe: str('mon-0'), course: str('Middag'), grams: int(grams), pieces: { nullValue: null } } } },
+            { mapValue: { fields: { date: str('2026-11-02'), course: str('Middag'), grams: int(grams), pieces: { nullValue: null } } } },
           ],
         },
       },

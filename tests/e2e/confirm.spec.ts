@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MEMBERS, addEntry, dishes, entry, expectTab, listDocs, openMiddag, openTab, readDoc, reset, seed, signIn } from './helpers'
+import { MEMBERS, addEntry, dishes, entry, expectTab, listDocs, onMonday, openMiddag, openTab, readDoc, reset, seed, signIn } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -28,8 +28,7 @@ async function entries() {
     checked: e.checked.booleanValue,
     note: e.note?.stringValue,
     dishes: e.dishes?.arrayValue.values.map(({ mapValue: { fields: d } }) => ({
-      week: d.week.stringValue,
-      recipe: d.recipe.stringValue,
+      date: d.date.stringValue,
       course: d.course.stringValue,
       grams: num(d.grams),
       pieces: num(d.pieces),
@@ -39,6 +38,7 @@ async function entries() {
 
 // Signs in, adds to Groceries by hand, and makes this week's Recipes, ready for Iverksett.
 async function addThenMakeRecipes(page: Page, add: (page: Page) => Promise<void>) {
+  await onMonday(page)
   await signIn(page, MEMBERS[0])
   await add(page)
   await openTab(page, 'Middag')
@@ -64,9 +64,8 @@ test('Iverksett sends one Entry per Ware with its dishes, leaving out what is at
   const [løk] = await entries()
   expect(løk.ware).toBe('løk')
   expect(løk.dishes).toHaveLength(6)
-  expect(løk.dishes?.find((d) => d.recipe === 'mon-0')).toEqual({
-    week: expect.stringMatching(/^\d{4}-W\d{2}$/),
-    recipe: 'mon-0',
+  expect(løk.dishes?.[0]).toEqual({
+    date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     course: 'Fiskesuppe',
     grams: 200,
     pieces: 2,
@@ -142,6 +141,32 @@ test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
     .toEqual([[false, 6]])
 })
 
+test("a day is Iverksatt on its own, from its ✓ or its Recipe, and the week's ✓ takes the rest", async ({ page }) => {
+  await openMiddag(page, { recipes: true })
+  const løkDishes = async () => (await entries()).find((e) => e.text === 'løk')?.dishes?.map((d) => d.course)
+
+  await page.getByRole('button', { name: 'Iverksett tirsdag' }).click()
+  await expect(line(page, 'løk')).toContainText('løk · 200 g (2 stk) · tir')
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
+  await expect.poll(løkDishes).toEqual(['Taco'])
+  await expect(page.getByRole('button', { name: 'Iverksett tirsdag' })).toHaveCount(0)
+
+  // The Recipe takes you there too, for its day alone.
+  await page.getByRole('button', { name: 'Pizza', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pizza' }).getByRole('button', { name: '✓ Til handlelisten' }).click()
+  await expect(page.getByRole('dialog', { name: 'Pizza' })).toHaveCount(0)
+  // Løk and salt are waiting on the List now, so they have no lines: Pizza's dishes go to them.
+  await expect(screen(page).getByRole('button', { name: 'Til handlelisten' })).toBeEnabled()
+  await expect(screen(page).getByRole('group')).toHaveCount(0)
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
+  await expect.poll(løkDishes).toEqual(['Taco', 'Pizza'])
+
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
+  await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
+  await expect.poll(async () => (await løkDishes())?.length).toBe(6)
+  await expect(page.getByRole('button', { name: /^Iverksett/ })).toHaveCount(0)
+})
+
 // Iverksetter this week as the screen proposes it.
 async function confirmed(page: Page) {
   await openMiddag(page, { recipes: true })
@@ -154,7 +179,6 @@ async function confirmed(page: Page) {
 
 test('after Iverksett only the Recipes are edited, by hand, and Groceries stays as it was', async ({ page }) => {
   await confirmed(page)
-  await expect(page.getByRole('textbox', { name: 'Endring i menyen' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Taco', exact: true }).click()
   const view = page.getByRole('dialog', { name: 'Taco' })
@@ -174,7 +198,7 @@ test('after Iverksett only the Recipes are edited, by hand, and Groceries stays 
   const guidelines = page.getByRole('textbox', { name: 'Føringer' })
   await guidelines.fill('Fredag er taco.')
   await guidelines.blur()
-  await expect(page.getByRole('button', { name: /^Utdatert|^Lag på nytt/ })).toHaveCount(0)
+  await expect(dishes(page).getByText('utdatert')).toHaveCount(0)
 
   expect((await entries()).find((e) => e.text === 'løk')?.dishes?.map((d) => d.grams)).toEqual([200, 200, 200, 200, 200, 200])
 })

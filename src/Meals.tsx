@@ -22,6 +22,7 @@ import {
   dayOf,
   editDay,
   isLocked,
+  isPast,
   readLatest,
   readyToConfirm,
   renameRecipe,
@@ -32,6 +33,7 @@ import {
   setMadeRecipe,
   shownRecipe,
   updateRecipe,
+  weekAction,
   useGuidelines,
   useFirstStoredDay,
   useWeekDays,
@@ -358,13 +360,8 @@ function MenuSection({
   const [confirming, setConfirming] = useState<string[] | null>(null)
   const [guidelinesOpen, setGuidelinesOpen] = useState(false)
   const open = days.find((d) => d.date === openRecipe && shownRecipe(d))
-  // Days from today on that want a Recipe, for "Lag oppskrifter", and the Locked days not
-  // yet Confirmed, for the week's Iverksett once none want a Recipe.
-  const unmade = days.filter((d) => d.date >= today && wantsRecipe(d)).map((d) => d.date)
-  const ready = days.filter(readyToConfirm).map((d) => d.date)
-  // A day before today without a Recipe is done with: no dinner, or one without a Recipe, and
-  // read-only.
-  const past = (d: MealDay) => d.date < today && !shownRecipe(d)
+  const weekNext = weekAction(days, today)
+  const past = (d: MealDay) => isPast(d, today)
   const toggleEditing = (date: string) => setEditing(editing === date ? null : date)
 
   // Tapping a day opens its Recipe if it has one, and otherwise edits it. Its name always
@@ -410,26 +407,26 @@ function MenuSection({
     </GlyphButton>
   )
 
-  // The week's next step is its one action: Lag oppskrifter (the Pot) while a day from today on
-  // wants a Recipe, then Iverksett (✓) for every Locked day not yet Confirmed. The Main
-  // Action, so inverted. None once there's nothing left: no action is what says so.
+  // The week's next step is its one action (weekAction): Lag oppskrifter (the Pot), then
+  // Iverksett (✓). The Main Action, so inverted. None once there's nothing left: no action is
+  // what says so.
   const action =
-    unmade.length > 0 ? (
+    weekNext?.kind === 'make' ? (
       <Button
         glyph
         inverted
-        onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(unmade, p))}
+        onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(weekNext.dates, p))}
         disabled={!!busy}
         aria-label="Lag oppskrifter"
         title="Lag oppskrifter"
       >
         <Pot />
       </Button>
-    ) : ready.length > 0 ? (
+    ) : weekNext?.kind === 'confirm' ? (
       <Button
         glyph
         inverted
-        onClick={() => setConfirming(ready)}
+        onClick={() => setConfirming(weekNext.dates)}
         disabled={!!busy || ordering}
         aria-label="Iverksett"
         title="Iverksett"
@@ -461,7 +458,7 @@ function MenuSection({
             {'⚙︎'}
           </Button>
         </div>
-        {ordering && ready.length > 0 && (
+        {ordering && days.some(readyToConfirm) && (
           <Notice>
             <OdaOrderLink onClick={onOdaOrder} />
           </Notice>

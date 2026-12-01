@@ -9,13 +9,18 @@ test.beforeEach(async () => {
 const dish = (page: Page, name: string) => page.getByRole('group', { name: `Oppskrift ${name}`, exact: true })
 // A dish's name is a button once it has a Recipe.
 const withRecipe = (page: Page) => dishes(page).getByRole('button')
+const editor = (page: Page, day: string) => page.getByRole('form', { name: `Endre ${day}` })
+const meal = (page: Page) => page.getByRole('textbox', { name: 'Middag' })
+// A tap outside the editor, which saves and closes it.
+const tapOutside = (page: Page) => page.getByRole('heading').first().click()
 
-test("Middag makes this and next week's dish names, and Lag oppskrifter a Recipe for each, once", async ({
-  page,
-}) => {
+test('Middag gives each day from today on a dish, and Lag oppskrifter makes a Recipe for each', async ({ page }) => {
   await openMiddag(page)
   await expect(dishes(page)).toHaveText(['Fiskesuppe', 'Taco', 'Pasta med kjøttsaus', 'Pizza', 'Lammestek', 'Pannekaker'])
+  // The stub gives Thursday no dinner, which is Without Recipe.
   await expect(page.getByText('Ingen middag')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Lag oppskrift torsdag' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Lag oppskrift mandag' })).toBeVisible()
   await expect(withRecipe(page)).toHaveCount(0)
   // The week's one action is its next step.
   await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toHaveCount(0)
@@ -24,42 +29,113 @@ test("Middag makes this and next week's dish names, and Lag oppskrifter a Recipe
   await expect(withRecipe(page)).toHaveCount(6)
   await expect(page.getByRole('button', { name: 'Lag oppskrifter' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Iverksett mandag' })).toBeEnabled()
 
   await page.getByRole('button', { name: 'Neste uke' }).click()
   await expect(dishes(page)).toHaveCount(6)
   await expect(page.getByRole('button', { name: 'Lag oppskrifter' })).toBeEnabled()
 })
 
-test('before Lag oppskrifter a day is edited by tapping it, and ↻ makes it a new dish', async ({ page }) => {
+test("a day's editor opens on its dish, selected, typing replaces it, and ↻ asks for another", async ({ page }) => {
   await openMiddag(page)
   await page.getByRole('button', { name: 'Endre tirsdag' }).click()
-  // The Note comes first and has focus.
-  await expect(page.getByRole('textbox', { name: 'Notat' })).toBeFocused()
-  const meal = page.getByRole('textbox', { name: 'Middag' })
-  await expect(meal).toHaveValue('Taco')
-  await meal.fill('Fiskegrateng')
-  await meal.press('Enter')
+  await expect(meal(page)).toBeFocused()
+  expect(await meal(page).evaluate((i: HTMLInputElement) => [i.selectionStart, i.selectionEnd])).toEqual([0, 4])
+  await page.keyboard.type('Fiskegrateng')
+  await page.keyboard.press('Enter')
   await expect(dish(page, 'Fiskegrateng')).toBeVisible()
   await expect(dish(page, 'Taco')).toHaveCount(0)
 
-  // The stub puts the instruction on Thursday.
-  await page.getByRole('button', { name: 'Ny middag torsdag' }).click()
-  await expect(dish(page, 'Stub: Lag ny middag for torsdag ut fra notatet for dagen.')).toBeVisible()
-  await expect(page.getByText('Ingen middag')).toHaveCount(0)
+  // The stub puts the instruction in the dish. The editor stays open, and a tap outside closes it.
+  await page.getByRole('button', { name: 'Endre onsdag' }).click()
+  await editor(page, 'onsdag').getByRole('button', { name: 'Ny middag onsdag' }).click()
+  const another = 'Stub: Lag en annen middag for onsdag enn den som står der, ut fra notatet for dagen.'
+  await expect(meal(page)).toHaveValue(another)
+  await expect(editor(page, 'onsdag')).toBeVisible()
+  await tapOutside(page)
+  await expect(editor(page, 'onsdag')).toHaveCount(0)
+  await expect(dish(page, another)).toBeVisible()
+
+  // Clearing a dish is no dinner: Without Recipe.
+  await page.getByRole('button', { name: 'Endre fredag' }).click()
+  await meal(page).fill('')
+  await meal(page).press('Enter')
+  await expect(page.getByText('Ingen middag')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Endre fredag' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Uten oppskrift' })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Ny middag fredag' })).toHaveCount(0)
+  await tapOutside(page)
 
   await page.reload()
   await openTab(page, 'Middag')
   await expect(dish(page, 'Fiskegrateng')).toBeVisible()
-
-  // After Lag oppskrifter, days aren't edited from the Menu.
-  await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
-  await expect(withRecipe(page)).toHaveCount(7)
-  await expect(page.getByRole('button', { name: /^Endre |^Ny middag / })).toHaveCount(0)
 })
 
-test('a Recipe opens full screen from its day, and hand edits stay', async ({ page }) => {
+test("the editor's Lag oppskrift saves the dish as typed and makes its Recipe", async ({ page }) => {
+  await openMiddag(page)
+  await page.getByRole('button', { name: 'Endre onsdag' }).click()
+  await page.keyboard.type('Fiskegrateng')
+  await editor(page, 'onsdag').getByRole('button', { name: 'Lag oppskrift' }).click()
+  await expect(editor(page, 'onsdag')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Fiskegrateng', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Iverksett onsdag' })).toBeVisible()
+})
+
+test('a Recipe Locks its day, keeping its dish and Note, until Nullstill dag', async ({ page }) => {
+  await openMiddag(page)
+  await page.getByRole('button', { name: 'Lag oppskrift tirsdag' }).click()
+  await expect(page.getByRole('button', { name: 'Taco', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Iverksett tirsdag' })).toBeVisible()
+  // Its Recipe is made, but the other days still want theirs.
+  await expect(page.getByRole('button', { name: 'Lag oppskrifter' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await expect(meal(page)).toHaveAttribute('readonly')
+  await expect(page.getByRole('textbox', { name: 'Notat' })).toHaveAttribute('readonly')
+  await expect(page.getByRole('button', { name: 'Ny middag tirsdag' })).toHaveCount(0)
+  await tapOutside(page)
+
+  await page.getByRole('button', { name: 'Taco', exact: true }).click()
+  const view = page.getByRole('dialog', { name: 'Taco' })
+  page.once('dialog', (d) => d.accept())
+  await view.getByRole('button', { name: 'Nullstill dag' }).click()
+  await expect(view).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Taco', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Lag oppskrift tirsdag' })).toBeVisible()
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await expect(meal(page)).not.toHaveAttribute('readonly')
+})
+
+test('Uten oppskrift hides a Recipe, the dish can then change, and unmarking brings the Recipe back', async ({
+  page,
+}) => {
   await openMiddag(page, { recipes: true })
-  await page.getByText('Tirsdag').click()
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  // A Locked day's editor starts on the one thing to change there.
+  await expect(page.getByRole('checkbox', { name: 'Uten oppskrift' })).toBeFocused()
+  await page.getByRole('checkbox', { name: 'Uten oppskrift' }).check()
+  await tapOutside(page)
+  await expect(dish(page, 'Taco')).toContainText('uten oppskrift')
+  await expect(page.getByRole('button', { name: 'Taco', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Iverksett tirsdag' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await meal(page).fill('Rester')
+  await meal(page).press('Enter')
+  await expect(dish(page, 'Rester')).toContainText('uten oppskrift')
+
+  // Back comes the same Recipe, Outdated, since its dish changed.
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await page.getByRole('checkbox', { name: 'Uten oppskrift' }).uncheck()
+  await tapOutside(page)
+  await expect(page.getByRole('button', { name: 'Rester', exact: true })).toBeVisible()
+  await expect(dish(page, 'Rester')).toContainText('utdatert')
+  await expect(page.getByRole('button', { name: 'Iverksett tirsdag' })).toBeVisible()
+})
+
+test('a Recipe opens full screen from its dish, and hand edits stay', async ({ page }) => {
+  await openMiddag(page, { recipes: true })
+  await page.getByRole('button', { name: 'Taco', exact: true }).click()
   const view = page.getByRole('dialog', { name: 'Taco' })
   await expect(view.getByRole('heading', { name: 'Taco' })).toBeVisible()
   await view.getByRole('button', { name: 'Rediger' }).click()
@@ -85,9 +161,26 @@ test('a Recipe opens full screen from its day, and hand edits stay', async ({ pa
   await expect(amount).toHaveValue('350')
 })
 
+test('✎ renames a Recipe and its dish, without making it Outdated', async ({ page }) => {
+  await openMiddag(page, { recipes: true })
+  await page.getByRole('button', { name: 'Taco', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Taco' }).getByRole('button', { name: 'Endre navn' }).click()
+  const name = page.getByRole('textbox', { name: 'Navn' })
+  await expect(name).toBeFocused()
+  await name.fill('Fredagstaco')
+  await name.press('Enter')
+  const view = page.getByRole('dialog', { name: 'Fredagstaco' })
+  await expect(view.getByRole('heading', { name: 'Fredagstaco' })).toBeVisible()
+  await expect(view.getByText('utdatert')).toHaveCount(0)
+
+  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await expect(page.getByRole('button', { name: 'Fredagstaco', exact: true })).toBeVisible()
+  await expect(dishes(page).getByText('utdatert')).toHaveCount(0)
+})
+
 test('a Recipe step is inserted in the middle with its own Ingredients, and a step is removed', async ({ page }) => {
   await openMiddag(page, { recipes: true })
-  await page.getByText('Tirsdag').click()
+  await page.getByRole('button', { name: 'Taco', exact: true }).click()
   const view = page.getByRole('dialog', { name: 'Taco' })
   const step = (n: number) => view.getByRole('group', { name: `Steg ${n}`, exact: true })
   const text = (n: number) => view.getByRole('textbox', { name: `Fremgangsmåte steg ${n}` })

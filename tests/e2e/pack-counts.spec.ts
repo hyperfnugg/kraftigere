@@ -31,7 +31,7 @@ type Oda = { id: number; packText: string; packGrams?: number }
 type Line = { quantity: number; shared?: boolean }
 
 const dishFields = (grams: number) => ({
-  mapValue: { fields: { week: str('2026-W45'), recipe: str('mon-0'), course: str('Middag'), grams: int(grams), pieces: { nullValue: null } } },
+  mapValue: { fields: { date: str('2026-11-02'), course: str('Middag'), grams: int(grams), pieces: { nullValue: null } } },
 })
 
 // A Ware with this Oda Product, named after the Ware.

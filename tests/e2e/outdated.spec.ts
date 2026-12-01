@@ -6,46 +6,47 @@ test.beforeEach(async () => {
   await seed()
 })
 
-const outdatedMenu = (page: Page) => page.getByRole('button', { name: /^Utdatert/ })
 const outdatedRecipes = (page: Page) => dishes(page).getByText('utdatert')
 
-async function editGuidelines(page: Page) {
+test('editing Føringer marks every Recipe, beside its dish and its name, and a change from the AI clears it', async ({
+  page,
+}) => {
+  await openMiddag(page, { recipes: true })
+  await expect(outdatedRecipes(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Føringer' }).click()
   const guidelines = page.getByRole('textbox', { name: 'Føringer' })
   await guidelines.fill('Fredag er taco.')
   await guidelines.blur()
-}
-
-test('editing Føringer marks the Menu and every Recipe, and ↻ on a Recipe remakes it', async ({ page }) => {
-  await openMiddag(page, { recipes: true })
-  await expect(outdatedRecipes(page)).toHaveCount(0)
-  await editGuidelines(page)
-  await expect(outdatedMenu(page)).toHaveCount(1)
   await expect(outdatedRecipes(page)).toHaveCount(6)
 
   await page.getByRole('button', { name: 'Taco', exact: true }).click()
-  const remake = page.getByRole('button', { name: /^Lag oppskriften på nytt · utdatert/ })
-  // Cancelling the warning leaves it as it is.
-  page.once('dialog', (d) => d.dismiss())
-  await remake.click()
-  await expect(remake).toBeVisible()
-
-  page.once('dialog', (d) => {
-    expect(d.message()).toBe('Lag på nytt? Endringer du har gjort forsvinner.')
-    d.accept()
-  })
-  await remake.click()
-  await expect(page.getByRole('button', { name: 'Lag oppskriften på nytt', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '‹ Meny' }).click()
+  const view = page.getByRole('dialog', { name: 'Taco' })
+  await expect(view.getByText('utdatert')).toBeVisible()
+  await view.getByRole('textbox', { name: 'Endring i oppskriften Taco' }).fill('Mindre salt')
+  await view.getByRole('button', { name: 'Endre', exact: true }).click()
+  await expect(view.getByText('utdatert')).toHaveCount(0)
+  await view.getByRole('button', { name: '‹ Meny' }).click()
   await expect(outdatedRecipes(page)).toHaveCount(5)
 })
 
-test('remaking an Utdatert Menu clears its label', async ({ page }) => {
+test('a changed Day Note marks only its own day', async ({ page }) => {
   await openMiddag(page, { recipes: true })
-  await editGuidelines(page)
+  // A Locked day's Note is read-only, so the Recipe goes first.
+  await page.getByRole('button', { name: 'Taco', exact: true }).click()
   page.once('dialog', (d) => d.accept())
-  await outdatedMenu(page).click()
-  await expect(outdatedMenu(page)).toHaveCount(0)
-  // The stub makes the same Menu, so the Recipes stay, still Outdated.
-  await expect(outdatedRecipes(page)).toHaveCount(6)
+  await page.getByRole('dialog', { name: 'Taco' }).getByRole('button', { name: 'Nullstill dag' }).click()
+  await page.getByRole('button', { name: 'Lag oppskrift tirsdag' }).click()
+  await expect(page.getByRole('button', { name: 'Taco', exact: true })).toBeVisible()
+  await expect(outdatedRecipes(page)).toHaveCount(0)
+
+  // Uten oppskrift unlocks it for a moment, so the Note can change, and the Recipe comes back.
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await page.getByRole('checkbox', { name: 'Uten oppskrift' }).check()
+  await page.getByRole('heading').first().click()
+  await page.getByRole('button', { name: 'Endre tirsdag' }).click()
+  await page.getByRole('textbox', { name: 'Notat' }).fill('Gjester.')
+  await page.getByRole('checkbox', { name: 'Uten oppskrift' }).uncheck()
+  await page.getByRole('heading').first().click()
+  await expect(outdatedRecipes(page)).toHaveCount(1)
+  await expect(page.getByRole('group', { name: 'Oppskrift Taco', exact: true })).toContainText('utdatert')
 })

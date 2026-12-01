@@ -96,6 +96,20 @@ export const wantsRecipe = (d: DayDoc) => !!d.dish && !d.withoutRecipe && !d.rec
 // A day ready for Confirm: Locked and not Confirmed yet.
 export const readyToConfirm = (d: DayDoc) => isLocked(d) && !d.confirmedAt
 
+// A day before today without a Recipe is done with: no dinner, or one Without Recipe, and
+// read-only.
+export const isPast = (d: MealDay, today: string) => d.date < today && !shownRecipe(d)
+
+// The week's one action: "Lag oppskrifter" for the days from today on that want a Recipe,
+// then, once none do, Iverksett for every Locked day not yet Confirmed. None when the week
+// has nothing left to do.
+export function weekAction(days: MealDay[], today: string): { kind: 'make' | 'confirm'; dates: string[] } | null {
+  const unmade = days.filter((d) => d.date >= today && wantsRecipe(d)).map((d) => d.date)
+  if (unmade.length > 0) return { kind: 'make', dates: unmade }
+  const ready = days.filter(readyToConfirm).map((d) => d.date)
+  return ready.length > 0 ? { kind: 'confirm', dates: ready } : null
+}
+
 export type Guidelines = { text: string; updatedAt?: Timestamp }
 
 // The latest of the given times, ignoring missing ones.
