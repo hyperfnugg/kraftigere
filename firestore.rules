@@ -127,18 +127,11 @@ service cloud.firestore {
                                isWareName(request.resource.data.ware);
     }
 
-    // An In Basket Entry has a basket, which only the Oda functions write. It is locked until
-    // the Oda Order is Ordered or Cancelled. Locking the rest of Groceries meanwhile is the
-    // app's job: the rules can't ask whether any Entry is In Basket.
-    function notInBasket() {
-      return resource == null || !('basket' in resource.data);
-    }
-
     match /entries/{entryId} {
       allow read: if isFamily();
-      allow delete: if isFamily() && notInBasket();
+      allow delete: if isFamily();
       allow create: if isFamily() && isNewEntry(request.resource.data);
-      allow update: if isFamily() && notInBasket() && isEntryUpdate(resource.data, request.resource.data);
+      allow update: if isFamily() && isEntryUpdate(resource.data, request.resource.data);
     }
 
     // Guidelines: one text for the Family. updatedAt is when it last changed, for Outdated.

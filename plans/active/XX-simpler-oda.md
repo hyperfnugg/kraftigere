@@ -8,7 +8,7 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 
 - **Step 1, Oda Products.** Today's choosing, but a pick is saved on its Ware at once. "Neste" needs every ticked Entry's Ware to have an Oda Product ("Alle varer må ha et Oda-produkt").
 - **Step 2, Pack Counts.** One row per Oda Product with its Entries below and a `− n +` stepper from 0 to 20, starting at enough for the dishes, otherwise 1. Missing Pack Sizes are read by the AI when the step opens and saved on the Wares. Back keeps everything; a product already counted keeps its count, a new one gets a starting count.
-- **Step 3, filling.** One callable: skip Entries already checked off, put the counts (above 0) in the Basket, and check off the rest, those at 0 included. If Oda's answer shows a product Off Sale: take out every product the call added, whole, check nothing off, remove that product from its Ware, and go back to step 1 with a Notice; ticks and counts stay. A Notice names skipped Entries.
+- **Step 3, filling.** One callable: skip Entries already checked off, put the counts (above 0) in the Basket, and check off the rest, those at 0 included. If Oda's answer shows a product Off Sale: take out exactly what the call added, check nothing off, remove that product from its Ware, and go back to step 1 with a Notice; ticks and counts stay. A Notice names skipped Entries.
 - **The handover page.** "Handlekurven er fylt. Neste steg er ditt: bestill på oda.com." with the Main Action "Gå til handlekurven" (oda.com, new tab), the skipped Notice if any, and "Ferdig" back to step 1. In memory, like the steps.
 - **Personal Oda Links.** Tokens per Family Member, denied to clients; the registered Oda client stays shared. Every Oda callable uses the caller's link. "Koble til Oda" stays on the Oda tab; the ⋮ menu's personal section gets "Koble fra Oda" while linked, which forgets the tokens without asking.
 - **What goes.** `basket` on Entries and its rules, the Groceries lock and `OdaOrderLink`, `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, the Order Summary, `SubstituteStep`, and their helpers and tests. `config/odaLink`'s tokens, and any `basket` left in production.
@@ -17,7 +17,6 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 
 - Showing who in the Family has linked Oda.
 - Undo after filling, and following the order in Oda.
-- Taking out exactly the packs a fill added, rather than whole products, when undoing for Off Sale.
 - Revoking the approval on oda.com when unlinking.
 
 ## Steps
@@ -28,8 +27,8 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 - [x] **Commit: vision and design follow the new Oda Order.** *(auto)*
 - [x] **Personal Oda Links in the functions.** Tokens in one document per Family Member (by email, as the Auth emulator's uids change on every restart), the client registration shared, `odaLinkStart`/`odaCallback`/token refresh per caller. A callable to unlink, and one (or a field on `odaBasket`) saying whether the caller is linked. Rules deny the new documents to every client. Rules tests and unit tests.
 - [x] **Commit: Oda Links are personal.** *(manual)* — tokens, functions and rules.
-- [ ] **Filling in one call.** `odaFill` takes Entries and counts per Oda Product: skips checked Entries, `manipulate_cart` once, Off Sale undo with whole-product removal and the Ware's product removed, otherwise checks off the Entries. Remove `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, `BasketLine` and their helpers; `basket` leaves the Entry type and the rules. Unit and rules tests.
-- [ ] **Commit: filling checks off, and Kraft forgets the Basket.** *(manual)* — functions, rules and the real Basket.
+- [x] **Filling in one call.** `odaFill` takes Entries and counts per Oda Product: skips checked Entries, `manipulate_cart` once, Off Sale undo by negating its own operations and the Ware's product removed, otherwise checks off the Entries. Remove `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, `BasketLine` and their helpers; `basket` leaves the rules; the Entry type loses it with the UI, which still reads it. Unit and rules tests.
+- [x] **Commit: filling checks off, and Kraft forgets the Basket.** *(manual)* — functions, rules and the real Basket.
 - [ ] **The three steps and the handover page** on the Oda tab, state lifted so it survives switching tabs. Picks saved at once. The Groceries lock and `OdaOrderLink` go from Home, Shop and Middag. "Koble fra Oda" in the ⋮ menu.
 - [ ] **Try it on the dev server**, iterating on feedback, with real Oda: fill, a count of 0, a skipped Entry from a second account, an Off Sale product, unlinking and linking again. Skipped in AFK mode. *(user)*
 - [ ] **Tests.** e2e: rewrite `oda-order.spec.ts` and `pack-counts.spec.ts` for the three steps, delete `substitutes.spec.ts`, and update `hjem.spec.ts` and `scripts/seed.mjs`/`scripts/clear-basket.mjs` for personal links and no `basket`.

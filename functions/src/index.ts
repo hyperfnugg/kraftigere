@@ -11,21 +11,14 @@ import {
   OdaAuthError,
   addOperations,
   callbackUrl,
-  fillEntries,
+  fillRequest,
   odaClient,
-  onePackEach,
-  packChanges,
-  packRequest,
   pkce,
   removeOperations,
   resultsPerQuery,
   searchResults,
-  substituteEntries,
   summarizeCart,
-  unavailableProducts,
-  undoChange,
-  waitingLine,
-  type BasketLine,
+  offSaleProducts,
   type Registration,
   type Tokens,
 } from './oda.js'
@@ -205,9 +198,6 @@ async function callOda(email: string, name: string, args?: object) {
   return oda.callTool((await refreshOnce(email, client.clientId, tokens.refreshToken)).accessToken, name, args)
 }
 
-// The In Basket Entries. An Oda Order lasts as long as there are any.
-const inBasket = () => db.collection('entries').where('basket', '!=', null)
-
 // The Basket for Shop. Not linked, or a link Oda no longer accepts, both mean "Koble til Oda".
 export const odaBasket = onCall(async (req) => {
   const email = await requireFamily(req)
@@ -261,163 +251,61 @@ export const odaSuggest = onCall(async (req: CallableRequest<{ queries?: unknown
   }
 })
 
-// Fills the Basket with one pack of each Oda Product, which starts an Oda Order. The Order Summary
-// sets the counts afterwards. The Entries are claimed In Basket first, in a transaction that refuses if an Oda Order is already under
-// way, and released if Oda doesn't take them: a transaction can be retried, and a retried
-// manipulate_cart would add twice. Oda takes unavailable products too, and only its answer says
-// so, so those packs come straight back out, to wait for a Substitute.
-export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown }>) => {
+// Fills the caller's Basket with the Pack Counts of these Entries' Oda Products and checks the
+// Entries off, which ends the Oda Order: Kraft doesn't follow the Basket after that. Entries
+// already checked off, or gone, are skipped and named. A count of 0 puts nothing in, and its
+// Entries are still checked off. Filling is all or nothing: if Oda's answer, which is the full
+// cart, says a product is Off Sale, exactly what this call added comes back out, nothing is
+// checked off, and the Wares being filled with that product lose it. What's unavailable for now
+// is left to Oda. See docs/adr/0008-oda-order-ends-at-filling.md.
+export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown; packs?: unknown }>) => {
   const email = await requireFamily(req)
-  const chosen = fillEntries(req.data?.entries)
-  if (!chosen) throw new HttpsError('invalid-argument', 'No Entries')
-  const refs = chosen.map((id) => db.collection('entries').doc(id))
-  const { lines, wareRefs } = await db.runTransaction(async (tx) => {
-    if (!(await tx.get(inBasket().limit(1))).empty) throw new HttpsError('failed-precondition', 'Odabestilling pågår')
-    const entries = await tx.getAll(...refs)
-    if (entries.some((e) => !e.exists || e.get('checked'))) throw new HttpsError('failed-precondition', 'An Entry is gone or checked off')
-    const wares = await tx.getAll(...entries.map((e) => db.collection('wares').doc(e.get('ware'))))
-    if (wares.some((w) => w.get('neverOda') || typeof w.get('oda.id') !== 'number')) {
-      throw new HttpsError('failed-precondition', 'Alle varer må ha et Oda-produkt')
+  const request = fillRequest(req.data)
+  if (!request) throw new HttpsError('invalid-argument', 'No Entries')
+  const entries = await db.getAll(...request.entries.map((id) => db.collection('entries').doc(id)))
+  const waiting = entries.filter((e) => e.exists && !e.get('checked'))
+  const skipped = entries.filter((e) => e.exists && e.get('checked')).map((e) => e.get('text') as string)
+  if (waiting.length === 0) return { linked: true, skipped }
+
+  const wares = await db.getAll(...waiting.map((e) => db.collection('wares').doc(e.get('ware'))))
+  if (wares.some((w) => w.get('neverOda') || typeof w.get('oda.id') !== 'number')) {
+    throw new HttpsError('failed-precondition', 'Alle varer må ha et Oda-produkt')
+  }
+  const productIds = new Set(wares.map((w) => w.get('oda.id') as number))
+  if ([...productIds].some((id) => !request.packs.some((p) => p.productId === id))) {
+    throw new HttpsError('invalid-argument', 'No Pack Count')
+  }
+  const operations = addOperations(request.packs.filter((p) => productIds.has(p.productId)))
+
+  if (operations.length > 0) {
+    let cart: unknown
+    try {
+      cart = await callOda(email, 'manipulate_cart', { operations })
+    } catch (e) {
+      if (e instanceof OdaAuthError) return { linked: false }
+      logger.error('Oda manipulate_cart failed', e)
+      throw new HttpsError('unavailable', 'Oda svarer ikke')
     }
-    // Quantities are deltas, added to whatever the Basket holds.
-    const lines = onePackEach(wares.map((w) => ({ productId: w.get('oda.id'), name: w.get('oda.name'), packText: w.get('oda.packText') })))
-    entries.forEach((e, i) => tx.update(e.ref, { basket: lines[i] }))
-    return { lines, wareRefs: wares.map((w) => w.ref) }
-  })
-  let cart: unknown
-  try {
-    cart = await callOda(email, 'manipulate_cart', { operations: addOperations(lines) })
-  } catch (e) {
-    const batch = db.batch()
-    for (const ref of refs) batch.update(ref, { basket: FieldValue.delete() })
-    await batch.commit()
-    if (e instanceof OdaAuthError) return { linked: false }
-    logger.error('Oda manipulate_cart failed', e)
-    throw new HttpsError('unavailable', 'Oda svarer ikke')
+    const gone = offSaleProducts(cart, operations.map((o) => o.productId))
+    if (gone.length > 0) {
+      const lost = wares.filter((w) => gone.includes(w.get('oda.id')))
+      const batch = db.batch()
+      for (const w of lost) batch.update(w.ref, { oda: FieldValue.delete() })
+      await batch.commit()
+      try {
+        await callOda(email, 'manipulate_cart', { operations: removeOperations(operations) })
+      } catch (e) {
+        logger.error('Undoing a fill with an Off Sale product failed', e)
+        throw new HttpsError('unavailable', 'Sjekk handlekurven på oda.com')
+      }
+      return { linked: true, skipped, offSale: [...new Set(lost.map((w) => w.get('name') as string))] }
+    }
   }
-  const unavailable = unavailableProducts(cart, lines.map((l) => l.productId))
-  if (unavailable.size === 0) return { linked: true }
-  // If they can't come out they stay In Basket, and Oda says what to remove before paying.
-  try {
-    await callOda(email, 'manipulate_cart', { operations: removeOperations(lines.filter((l) => unavailable.has(l.productId))) })
-    const batch = db.batch()
-    lines.forEach((line, i) => {
-      const found = unavailable.get(line.productId)
-      if (!found) return
-      batch.update(refs[i], { basket: waitingLine(line, found.gone) })
-      // An Off Sale product is gone for good, and its Pack Size with it.
-      if (found.gone) batch.update(wareRefs[i], { oda: FieldValue.delete() })
-    })
-    await batch.commit()
-    return { linked: true, unavailable: refs.filter((_, i) => unavailable.has(lines[i].productId)).map((ref) => ref.id) }
-  } catch (e) {
-    logger.error('Taking unavailable products out failed', e)
-  }
-  return { linked: true }
-})
 
-// Ends the step after filling: the Substitutes go in the Basket, and every other Entry waiting for
-// one is Left Out. Claimed first and released if Oda doesn't take them, as in odaFill.
-export const odaSubstitute = onCall(async (req: CallableRequest<{ entries?: unknown }>) => {
-  const email = await requireFamily(req)
-  const picks = substituteEntries(req.data?.entries)
-  if (!picks) throw new HttpsError('invalid-argument', 'No Entries')
-  const { waiting, lines } = await db.runTransaction(async (tx) => {
-    const waiting = (await tx.get(inBasket())).docs.filter((d) => {
-      const line = d.get('basket') as BasketLine
-      return line.quantity === 0 && !line.left && !line.shared
-    })
-    if (picks.some((p) => !waiting.some((d) => d.id === p.id))) throw new HttpsError('failed-precondition', 'An Entry is no longer waiting')
-    const picked = waiting.filter((d) => picks.some((p) => p.id === d.id))
-    const lines = onePackEach(
-      picked.map((d) => {
-        const { id: productId, name, packText } = picks.find((p) => p.id === d.id)!.product
-        return { productId, name, packText }
-      }),
-    )
-    picked.forEach((d, i) => tx.update(d.ref, { basket: lines[i] }))
-    for (const d of waiting) if (!picked.includes(d)) tx.update(d.ref, { basket: { ...d.get('basket'), left: true } })
-    return { waiting, lines }
-  })
-  if (lines.length === 0) return { linked: true }
-  try {
-    await callOda(email, 'manipulate_cart', { operations: addOperations(lines) })
-    return { linked: true }
-  } catch (e) {
-    const batch = db.batch()
-    for (const d of waiting) batch.update(d.ref, { basket: d.get('basket') })
-    await batch.commit()
-    if (e instanceof OdaAuthError) return { linked: false }
-    logger.error('Oda manipulate_cart failed', e)
-    throw new HttpsError('unavailable', 'Oda svarer ikke')
-  }
-})
-
-// Sets Pack Counts on the Order Summary, by product: its starting counts, once, or one a Family
-// Member sets. It takes counts rather than differences, so two devices agree. The lines change
-// first and Oda after, as in odaFill, and if Oda doesn't take it only this call's differences come
-// back, never old values, which could lose another device's change or put a line back on an Entry
-// whose Oda Order has ended.
-export const odaSetPacks = onCall(async (req: CallableRequest<{ products?: unknown; starting?: unknown }>) => {
-  const email = await requireFamily(req)
-  const request = packRequest(req.data)
-  if (!request) throw new HttpsError('invalid-argument', 'No Pack Counts')
-  const entryLines = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs.map((d) => ({ id: d.id, line: d.get('basket') as BasketLine }))
-  const write = (tx: FirebaseFirestore.Transaction, lines: { id: string; line: BasketLine }[]) => {
-    for (const { id, line } of lines) tx.update(db.collection('entries').doc(id), { basket: line })
-  }
-  const changes = await db.runTransaction(async (tx) => {
-    const plan = packChanges(entryLines((await tx.get(inBasket())).docs), request.products, request.starting)
-    if (!plan) throw new HttpsError('invalid-argument', 'Too many packs')
-    write(tx, plan.writes)
-    return plan.changes
-  })
-  if (changes.length === 0) return { linked: true }
-  try {
-    await callOda(email, 'manipulate_cart', { operations: changes.map(({ productId, quantity }) => ({ productId, quantity })) })
-    return { linked: true }
-  } catch (e) {
-    await db.runTransaction(async (tx) => {
-      const lines = entryLines((await tx.get(inBasket())).docs)
-      for (const change of changes) write(tx, undoChange(lines, change))
-    })
-    if (e instanceof OdaAuthError) return { linked: false }
-    logger.error('Oda manipulate_cart failed', e)
-    throw new HttpsError('unavailable', 'Oda svarer ikke')
-  }
-})
-
-// Ordered: the Family Member placed the order in Oda, so the In Basket Entries are checked off.
-// Oda's order history isn't checked. Left Out Entries stay unchecked, for buying in a store.
-export const odaOrdered = onCall(async (req) => {
-  await requireFamily(req)
   const batch = db.batch()
-  for (const d of (await inBasket().get()).docs) {
-    const line = d.get('basket') as BasketLine
-    if (line.quantity > 0 || line.shared) {
-      batch.update(d.ref, { checked: true, checkedAt: FieldValue.serverTimestamp(), basket: FieldValue.delete() })
-    } else batch.update(d.ref, { basket: FieldValue.delete() })
-  }
+  for (const e of waiting) batch.update(e.ref, { checked: true, checkedAt: FieldValue.serverTimestamp() })
   await batch.commit()
-})
-
-// Cancelled: takes out of the Basket exactly what the In Basket Entries added, and leaves them
-// unchecked. Anything else in the Basket stays.
-export const odaCancel = onCall(async (req) => {
-  const email = await requireFamily(req)
-  const docs = (await inBasket().get()).docs
-  try {
-    const operations = removeOperations(docs.map((d) => d.get('basket') as BasketLine))
-    if (operations.length > 0) await callOda(email, 'manipulate_cart', { operations })
-  } catch (e) {
-    if (e instanceof OdaAuthError) return { linked: false }
-    logger.error('Oda cancel failed', e)
-    throw new HttpsError('unavailable', 'Oda svarer ikke')
-  }
-  const batch = db.batch()
-  for (const d of docs) batch.update(d.ref, { basket: FieldValue.delete() })
-  await batch.commit()
-  return { linked: true }
+  return { linked: true, skipped }
 })
 
 // Flash-Lite, fast and cheap. On 2026-10-23, 3.8 Flash hung past a minute at LOW once, and
