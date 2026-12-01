@@ -38,8 +38,8 @@ Middag works one week at a time: the AI makes the whole Menu, "Lag oppskrifter" 
 
 ## Steps
 
-- [ ] **CONTEXT.md:** rewrite Day Note, Menu, Meal, Confirm, Outdated and Meals for per-day state, and add "Uten oppskrift" (a term for a day left out of Recipes) and the day's lock and "Nullstill dag".
-- [ ] **Commit: per-day Middag terms** *(auto)*
+- [x] **CONTEXT.md:** rewrite Day Note, Menu, Meal, Confirm, Outdated and Meals for per-day state, and add "Uten oppskrift" (a term for a day left out of Recipes) and the day's lock and "Nullstill dag".
+- [x] **Commit: per-day Middag terms** *(auto)*
 - [ ] **Data model and rules:** day documents keyed by date with their Recipe, in `src/weeks.ts` (or a renamed module), and Firestore rules checking one day at a time: locked and sent states, the mark, Day Note frozen when locked. Wipe the old week data on the emulator and in production.
 - [ ] **Commit: day documents and rules** *(manual)*, since it touches security rules and wipes data.
 - [ ] **AI per day:** auto-fill of never-stored days from today on, ↻ per day, and batch "Lag oppskrifter" over the open days (`src/ai.ts`, `functions/src/index.ts`, `src/Meals.tsx`).

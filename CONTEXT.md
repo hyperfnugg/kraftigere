@@ -73,17 +73,27 @@ _UI_: "Føringer"
 _Avoid_: Preferences, profile, rules
 
 **Day Note**:
-Guidance for planning one day of one particular week, such as guests or someone away, shown next to the day. It can be edited until the week's Recipes are made.
+Guidance for planning one day, such as guests or someone away, shown next to the day. It can be edited until the day is Locked.
 _UI_: "Notat"
 _Avoid_: Note (that is on an Entry), Week Notes (the single note on a whole week it replaced)
 
 **Menu**:
-Which Meal is eaten on which day of one week. The AI makes it, dish names only, from the Guidelines and Day Notes as soon as the week is this week or next. A Family Member adjusts the days, then has the AI make every Recipe at once ("Lag oppskrifter"), after which the days are no longer edited from the Menu.
+Which Meal is eaten on which day of one week. Each day has its own state and goes on at its own pace; the week only groups seven days. The AI gives a dish name to each day from today on that has never had one, from the Guidelines, its Day Note and the week's other dishes, as soon as the week is this week or next, and ↻ asks it for another. "Lag oppskrifter" has the AI make the Recipe of every day from today on that has a Meal and none yet, and Locks each of them. Days before today are left as they are.
 _UI_: "Meny"
 _Avoid_: Meal plan, plan, week plan
 
+**Without Recipe**:
+A day whose Meal needs no Recipe, such as "Rester" or eating out, or with no name at all for no dinner. Clearing a day's dish makes it one. The AI gives it no dish, "Lag oppskrifter" and Confirm pass it by, and it sends nothing to Groceries. Marking a day with a Recipe hides that Recipe, and unmarking brings the same Recipe back. It can be changed until the day is Confirmed.
+_UI_: "Uten oppskrift", a toggle when editing the day
+_Avoid_: Skipped, excluded, day off
+
+**Locked**:
+The state of a day that has a Recipe, made by the AI or placed from a Favourite. Its Meal and Day Note are no longer edited from the Menu, but its Recipe can be edited by hand or made again. Resetting the day drops the Recipe and unlocks it, until it is Confirmed.
+_UI_: "Nullstill dag", in the Recipe
+_Avoid_: Frozen, done
+
 **Meal**:
-The dinner eaten on one day of a Menu: one dish for now, with its own Recipe, though older weeks may have several courses. A day can have no Meal.
+The dinner eaten on one day of a Menu: one dish, with its own Recipe unless the day is Without Recipe. A day can have no Meal.
 _UI_: "middag"
 _Avoid_: Dinner, dish
 
@@ -108,13 +118,13 @@ _UI_: "Ingrediens"
 _Avoid_: Grocery, item
 
 **Confirm**:
-The moment a Family Member is done with a week's Recipes, which sends their Ingredients to Groceries: each Ware's Entry gets the dishes that need it, with their grams and stk. A Ware already waiting on the List isn't shown at Confirm; its dishes are just added. It happens once per week. Afterwards the week can still be edited by hand, but without the AI, and the edits don't change Groceries.
-_UI_: "Iverksett" (✓ on Middag, and its screen); the screen's Main Action is "Til handlelisten"
+Sending the Ingredients of one or more Locked days' Recipes to Groceries: each Ware's Entry gets the dishes that need it, with their grams and stk. A Ware already waiting on the List isn't shown at Confirm; its dishes are just added. It happens once per day and can't be undone. Afterwards the day's Recipe can still be edited by hand, but the edits don't change Groceries. ✓ on a day Confirms that day; the week's ✓ Confirms every Locked day not yet Confirmed, and is offered once every day from today on that wants a Recipe has one.
+_UI_: "Iverksett" (✓ on a day and on the week in Middag, and its screen); the screen's Main Action is "Til handlelisten"
 _Avoid_: Commit, submit, finalize
 
 **Outdated**:
-The state of a Menu whose Guidelines changed after it was made, or of a Recipe whose Guidelines, Day Note or own Meal changed after it was made. A Recipe placed from a Favourite is never Outdated by the Guidelines or a Day Note. It stays as it is until a Family Member asks the AI to remake it, which loses their hand edits. A changed Day Note never changes the Meal itself.
-_UI_: "Utdatert" on the Menu, "utdatert" next to a dish, and ↻ ("Lag oppskriften på nytt") on the Recipe
+The state of a Recipe whose Guidelines, Day Note or own Meal changed after it was made. A Recipe placed from a Favourite is never Outdated by the Guidelines or a Day Note. It stays as it is until a Family Member asks the AI to remake it, which loses their hand edits. A changed Day Note never changes the Meal itself.
+_UI_: "utdatert" next to a dish, and ↻ ("Lag oppskriften på nytt") on the Recipe
 _Avoid_: Stale, dirty
 
 ### Tabs
