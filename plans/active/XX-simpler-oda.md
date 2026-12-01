@@ -1,0 +1,49 @@
+# Simpler Oda
+
+**Status:** ready-for-human · enhancement
+
+The Oda Order becomes three steps on one device, ending at filling: an Oda Product for each chosen Entry's Ware, the Pack Counts, then filling the Basket, which checks those Entries off, and a handover page to oda.com. Kraft stops following the Basket after that, so the `basket` lines on Entries, the lock on Groceries, Substitutes, the Order Summary, Ordered and Cancelled all go. Each Family Member links their own Oda account and fills their own Basket. Decisions are in [ADR 0008](../../docs/adr/0008-oda-order-ends-at-filling.md); terms in `CONTEXT.md`'s Oda section.
+
+## Scope
+
+- **Step 1, Oda Products.** Today's choosing, but a pick is saved on its Ware at once. "Neste" needs every ticked Entry's Ware to have an Oda Product ("Alle varer må ha et Oda-produkt").
+- **Step 2, Pack Counts.** One row per Oda Product with its Entries below and a `− n +` stepper from 0 to 20, starting at enough for the dishes, otherwise 1. Missing Pack Sizes are read by the AI when the step opens and saved on the Wares. Back keeps everything; a product already counted keeps its count, a new one gets a starting count.
+- **Step 3, filling.** One callable: skip Entries already checked off, put the counts (above 0) in the Basket, and check off the rest, those at 0 included. If Oda's answer shows a product Off Sale: take out every product the call added, whole, check nothing off, remove that product from its Ware, and go back to step 1 with a Notice; ticks and counts stay. A Notice names skipped Entries.
+- **The handover page.** "Handlekurven er fylt. Neste steg er ditt: bestill på oda.com." with the Main Action "Gå til handlekurven" (oda.com, new tab), the skipped Notice if any, and "Ferdig" back to step 1. In memory, like the steps.
+- **Personal Oda Links.** Tokens per Family Member, denied to clients; the registered Oda client stays shared. Every Oda callable uses the caller's link. "Koble til Oda" stays on the Oda tab; the ⋮ menu's personal section gets "Koble fra Oda" while linked, which forgets the tokens without asking.
+- **What goes.** `basket` on Entries and its rules, the Groceries lock and `OdaOrderLink`, `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, the Order Summary, `SubstituteStep`, and their helpers and tests. `config/odaLink`'s tokens, and any `basket` left in production.
+
+## Out of scope
+
+- Showing who in the Family has linked Oda.
+- Undo after filling, and following the order in Oda.
+- Taking out exactly the packs a fill added, rather than whole products, when undoing for Off Sale.
+- Revoking the approval on oda.com when unlinking.
+
+## Steps
+
+- [x] **Glossary, ADR 0008, amendments to ADRs 0005 and 0006, and ROADMAP.** From the grilling on 2026-12-01.
+- [x] **Commit: the Oda Order ends at filling, and Oda Links are personal, in the docs.** *(auto)*
+- [ ] **Vision and DESIGN.md.** `docs/vision/groceries-and-meals.md`'s Oda section and `DESIGN.md`'s Oda parts follow the glossary: three steps, the handover page, no Order Summary or Substitutes.
+- [ ] **Commit: vision and design follow the new Oda Order.** *(auto)*
+- [ ] **Personal Oda Links in the functions.** Tokens in one document per Family Member (by uid), the client registration shared, `odaLinkStart`/`odaCallback`/token refresh per caller. A callable to unlink, and one (or a field on `odaBasket`) saying whether the caller is linked. Rules deny the new documents to every client. Rules tests and unit tests.
+- [ ] **Commit: Oda Links are personal.** *(manual)* — tokens, functions and rules.
+- [ ] **Filling in one call.** `odaFill` takes Entries and counts per Oda Product: skips checked Entries, `manipulate_cart` once, Off Sale undo with whole-product removal and the Ware's product removed, otherwise checks off the Entries. Remove `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, `BasketLine` and their helpers; `basket` leaves the Entry type and the rules. Unit and rules tests.
+- [ ] **Commit: filling checks off, and Kraft forgets the Basket.** *(manual)* — functions, rules and the real Basket.
+- [ ] **The three steps and the handover page** on the Oda tab, state lifted so it survives switching tabs. Picks saved at once. The Groceries lock and `OdaOrderLink` go from Home, Shop and Middag. "Koble fra Oda" in the ⋮ menu.
+- [ ] **Try it on the dev server**, iterating on feedback, with real Oda: fill, a count of 0, a skipped Entry from a second account, an Off Sale product, unlinking and linking again. Skipped in AFK mode. *(user)*
+- [ ] **Tests.** e2e: rewrite `oda-order.spec.ts` and `pack-counts.spec.ts` for the three steps, delete `substitutes.spec.ts`, and update `hjem.spec.ts` and `scripts/seed.mjs`/`scripts/clear-basket.mjs` for personal links and no `basket`.
+- [ ] **Commit: the Oda Order in three steps.** *(manual)* — user-visible.
+- [ ] **Clean up production.** A one-off script removes `basket` from Entries and deletes `config/odaLink`'s tokens, per ADR 0003. *(user)* runs it after deploy.
+- [ ] **Commit: production clean-up script.** *(manual)*
+- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-simpler-oda.md plans/done/XX-simpler-oda.md`.
+- [ ] **Commit: complete the simpler Oda milestone.** *(auto)*
+- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+
+## Done when
+
+- A Family Member links their own Oda account, picks products, sets counts, fills, and lands on the handover page; the filled Entries are checked off and nothing about the Oda Order remains in Firestore.
+- An Off Sale product leaves the Basket and Groceries as they were before the fill, and step 1 asks for a new product for that Ware only.
+- No Entry has a `basket`, Groceries is never locked, and no code path removes packs except the Off Sale undo.
+- "Koble fra Oda" forgets the caller's tokens only.
+- `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the e2e suite pass.
