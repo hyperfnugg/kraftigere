@@ -108,16 +108,16 @@ A tappable box with a text label, for any action that isn't the Main Action.
 _Look_: `<Button>`: no fill, 1px black border, square, black text, 44px tall; `small` (36px, `text-sm`) for those in Rows and Chips.
 
 **Main Action**:
-The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog. On Middag it's the week's next step as an inverted Glyph Box in the Top Bar: ☰ "Lag oppskrifter", then ✓ "Iverksett".
+The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog. On Middag it's the week's next step as an inverted Glyph Box in the Top Bar: the Pot, "Lag oppskrifter", while a day from today on wants a Recipe, then ✓ "Iverksett" for every Locked day not yet Confirmed, then none. A single day's Pot and ✓ are Glyph Buttons, not Main Actions.
 _Look_: `<MainAction>`: a Button inverted: black fill, white text.
 
 **Glyph Button**:
-An action shown as a single text glyph instead of words: ✕, ×, ↻, ☆, ‹, ›, −, +, ↕. Always has a Norwegian `aria-label`.
+An action shown as a single text glyph instead of words: ✕, ×, ↻, ☆, ‹, ›, −, +, ↕, ✎ (renaming a Recipe), and beside a day on Middag the Pot, "Lag oppskrift", while it wants a Recipe, then ✓ "Iverksett". Always has a Norwegian `aria-label`.
 _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit area of at least 44×44px.
 _Avoid_: icon, emoji
 
 **Glyph Box**:
-A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, on Middag ☰ "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar, and on the Oda tab the drawn Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
+A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, on Middag the Pot "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar, and on the Oda tab the drawn Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
 _Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in a 44px square (wider only when stretched, like ⌂ in the Tab Bar); where a Glyph Box sometimes isn't, its space stays, so what's beside it keeps its width; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
 _Avoid_: icon button
 

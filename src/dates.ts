@@ -40,6 +40,26 @@ export function weekDates(id: string) {
   return `${monday.getDate()}.${sameMonth ? '' : month(monday)}–${sunday.getDate()}.${month(sunday)}`
 }
 
+// A day's id, like 2026-11-30, from its local date.
+export function dateId(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// The local date of a day's id.
+export function parseDateId(id: string) {
+  const [y, m, d] = id.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+// The ids of the week's seven days, Monday first.
+export function weekDateIds(weekId: string) {
+  const monday = weekMonday(weekId)
+  return Array.from({ length: 7 }, (_, i) =>
+    dateId(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)),
+  )
+}
+
 // "fre. 23. okt 14:05"
 export function timeLabel(d: Date) {
   const weekday = ['søn.', 'man.', 'tir.', 'ons.', 'tor.', 'fre.', 'lør.'][d.getDay()]

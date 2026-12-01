@@ -3,15 +3,13 @@ import { callable, startAppCheck, useEmulators } from './firebase'
 import {
   DAYS,
   DAY_NAMES,
-  MAX_COURSES,
   MAX_STEPS,
   MAX_STEP_INGREDIENTS,
   MAX_STEP_INSTRUCTIONS,
   type Day,
   type Ingredient,
-  type Menu,
   type Recipe,
-} from './weeks'
+} from './days'
 
 // Gemini, through the generate function, which only Family Members may call. It keeps the model
 // and answers { stub: true } in the emulator, unless real Gemini is on there
@@ -53,50 +51,47 @@ function contextPrompt({ guidelines, dayNotes, weekLabel }: Context) {
   ].join('\n\n')
 }
 
-function menuText(menu: Menu) {
-  return DAYS.map((d) => `${DAY_NAMES[d]}: ${menu[d].join(' + ') || '(ingen middag)'}`).join('\n')
+// The week's dishes, a day's undefined when it has none yet and empty when it has no dinner.
+export type Dishes = Partial<Record<Day, string>>
+
+function dishesText(dishes: Dishes) {
+  const text = (d: Day) => (dishes[d] === undefined ? '(ikke bestemt)' : dishes[d] || '(ingen middag)')
+  return DAYS.map((d) => `${DAY_NAMES[d]}: ${text(d)}`).join('\n')
 }
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.trim().slice(0, max) : '')
 
-// A Menu: dinner for each day of the week, each a list of courses. With a current Menu and
-// an instruction, the Menu is remade from them.
-export async function makeMenu(context: Context, change?: { current: Menu; instruction: string }): Promise<Menu> {
+// A dish for each of the given days, from the Guidelines, Day Notes and the week's other
+// dishes, which stay as they are. With an instruction, it is followed for those days.
+export async function makeDishes(context: Context, current: Dishes, days: Day[], instruction?: string): Promise<Dishes> {
+  const names = days.map((d) => DAY_NAMES[d].toLowerCase()).join(', ')
   const prompt = [
-    'Du planlegger middager for en familie, én middag for hver dag i uka, mandag til søndag.',
-    'Hver middag er én rett.',
-    'En dag kan stå uten middag hvis føringene eller notatene tilsier det.',
+    'Du planlegger middager for en familie, mandag til søndag. Hver middag er én rett.',
+    'En dag kan stå uten middag hvis føringene eller notatene tilsier det; da er retten tom.',
     'Skriv på norsk bokmål. Gi hver rett et kort navn, uten oppskrift.',
+    'Varier rettene gjennom uka.',
     contextPrompt(context),
-    change && `Nåværende meny:\n${menuText(change.current)}`,
-    change && `Endre menyen slik: ${change.instruction}\nBehold resten som det er.`,
+    `Uka slik den er nå:\n${dishesText(current)}`,
+    `Lag middag for: ${names}. De andre dagene står som de er.`,
+    instruction && `Følg dette: ${instruction}`,
   ]
     .filter(Boolean)
     .join('\n\n')
   const answer = await generateJson(
     prompt,
     4000,
-    object(
-      Object.fromEntries(
-        DAYS.map((d) => [d, array(string(), { description: `Rettene ${DAY_NAMES[d].toLowerCase()}`, maxItems: MAX_COURSES })]),
-      ),
-    ),
+    object(Object.fromEntries(days.map((d) => [d, string(`Retten ${DAY_NAMES[d].toLowerCase()}`)]))),
   )
-  if ('stub' in answer) return stubMenu(change)
+  if ('stub' in answer) return stubDishes(days, instruction)
   const json = answer.json as Partial<Record<Day, unknown>>
-  return Object.fromEntries(
-    DAYS.map((d) => {
-      const courses = Array.isArray(json[d]) ? json[d] : []
-      return [d, courses.map((c) => clean(c, 200)).filter(Boolean).slice(0, MAX_COURSES)]
-    }),
-  ) as Menu
+  return Object.fromEntries(days.map((d) => [d, clean(json[d], 200)]))
 }
 
-// A Recipe for one course of a day's Meal. With a current Recipe and an instruction, the
-// Recipe is remade from them.
+// A Recipe for a day's dish. With a current Recipe and an instruction, the Recipe is remade
+// from them.
 export async function makeRecipe(
   context: Context,
-  dish: { day: Day; meal: string[]; course: string },
+  dish: { day: Day; course: string },
   change?: { current: Recipe; instruction: string },
 ): Promise<Recipe> {
   const prompt = [
@@ -112,8 +107,7 @@ export async function makeRecipe(
     'Skriv hver ingrediens slik at det går fram hvor streng den er, for eksempel "melk, hel" eller "melk, hvilken som helst". Ta bare med det som gjør den til noe annet å kjøpe: "smør", ikke "smør, meieri", og "salt", ikke "salt, koksalt".',
     INGREDIENT_ORDER,
     contextPrompt(context),
-    `Middagen ${DAY_NAMES[dish.day].toLowerCase()}: ${dish.meal.join(' + ')}`,
-    `Retten: ${dish.course}`,
+    `Middagen ${DAY_NAMES[dish.day].toLowerCase()}: ${dish.course}`,
     change && `Nåværende oppskrift:\n${JSON.stringify(change.current)}`,
     change && `Endre oppskriften slik: ${change.instruction}\nBehold resten som det er.`,
   ]
@@ -247,17 +241,17 @@ function stubPackSize({ packText }: { packText: string }) {
 
 // The stubs answer at once with fixed content, and an instruction shows up in what they
 // return.
-function stubMenu(change?: { current: Menu; instruction: string }): Menu {
-  if (change) return { ...change.current, thu: [`Stub: ${change.instruction}`.slice(0, 200)] }
-  return {
-    mon: ['Fiskesuppe'],
-    tue: ['Taco'],
-    wed: ['Pasta med kjøttsaus'],
-    thu: [],
-    fri: ['Pizza'],
-    sat: ['Lammestek'],
-    sun: ['Pannekaker'],
+function stubDishes(days: Day[], instruction?: string): Dishes {
+  const dishes: Record<Day, string> = {
+    mon: 'Fiskesuppe',
+    tue: 'Taco',
+    wed: 'Pasta med kjøttsaus',
+    thu: '',
+    fri: 'Pizza',
+    sat: 'Lammestek',
+    sun: 'Pannekaker',
   }
+  return Object.fromEntries(days.map((d) => [d, instruction ? `Stub: ${instruction}`.slice(0, 200) : dishes[d]]))
 }
 
 // A Ware named as the wording. The stub's answer, and the fallback when Gemini leaves a

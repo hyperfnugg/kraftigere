@@ -19,8 +19,8 @@ import {
 import { useEffect, useState } from 'react'
 import { db } from './firebase'
 
-// One dish Iverksett added an Entry for: its Recipe, by week and id, and what it needs.
-export type Dish = { week: string; recipe: string; course: string; grams: number | null; pieces: number | null }
+// One dish Iverksett added an Entry for: its day, by date, and what its Recipe needs.
+export type Dish = { date: string; course: string; grams: number | null; pieces: number | null }
 
 export type Entry = {
   id: string

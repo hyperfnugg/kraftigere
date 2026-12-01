@@ -2,22 +2,23 @@ import { collection, doc, getDocs, serverTimestamp, writeBatch } from 'firebase/
 import { type Dish, type Entry, type Ware, wareId } from './entries'
 import { piecesOf, sumKnown } from './amounts'
 import { db } from './firebase'
-import { DAYS, type Day, type StoredRecipe } from './weeks'
+import type { Recipe } from './days'
 
 // A remembered match: the Ware, by id, an Ingredient wording went to last.
 export type MatchDoc = { wording: string; ware: string }
 
-// One wording of an Ingredient, as it appears in the week's Recipes.
+// One wording of an Ingredient, as it appears in the days' Recipes.
 export type Wording = { key: string; text: string }
 
-// One line of the Iverksett screen: everything the week's Ingredients matched to one Ware,
-// with the wordings that went to it, the Recipe and amount of each, and the days they serve.
+// One line of the Iverksett screen: everything the days' Ingredients matched to one Ware,
+// with the wordings that went to it, the day (by date) and amount of each, and the days
+// they serve, in order.
 export type Line = {
   key: string
   name: string
   wordings: Wording[]
-  amounts: { recipe: string; course: string; grams: number | null; pieces: number | null }[]
-  days: Day[]
+  amounts: { date: string; course: string; grams: number | null; pieces: number | null }[]
+  days: string[]
 }
 
 // The Family's Wares, remembered matches and Entries, read once for Iverksett.
@@ -38,18 +39,12 @@ export function waitingEntry(line: Line, entries: Entry[]) {
   return entries.find((e) => e.ware === line.key && !e.checked)
 }
 
-// The week's Ingredients, from every step of every Recipe, with the Recipe and day each
-// serves. Wordings are keyed like Wares, so "Løk" and "løk " are one wording.
-export function weekIngredients(recipes: Record<string, StoredRecipe>) {
-  return Object.values(recipes).flatMap((r) =>
-    r.steps.flatMap((s) =>
-      s.ingredients.map((ing) => ({
-        ...ing,
-        recipe: r.id,
-        course: r.course,
-        day: r.id.split('-')[0] as Day,
-        key: wareId(ing.text),
-      })),
+// The days' Ingredients, from every step of each day's Recipe, with the day each serves.
+// Wordings are keyed like Wares, so "Løk" and "løk " are one wording.
+export function dayIngredients(days: { date: string; recipe: Recipe }[]) {
+  return days.flatMap(({ date, recipe }) =>
+    recipe.steps.flatMap((s) =>
+      s.ingredients.map((ing) => ({ ...ing, date, course: recipe.course, key: wareId(ing.text) })),
     ),
   )
 }
@@ -59,9 +54,9 @@ export function rememberedMatch(m: MatchDoc, wares: Ware[]) {
   return wares.find((w) => w.id === m.ware)?.name ?? m.ware
 }
 
-// The lines for the week's Ingredients, given the Ware name each wording matches.
+// The lines for the days' Ingredients, given the Ware name each wording matches.
 export function makeLines(
-  ingredients: ReturnType<typeof weekIngredients>,
+  ingredients: ReturnType<typeof dayIngredients>,
   matches: Record<string, string>,
   wares: Ware[],
 ) {
@@ -73,12 +68,12 @@ export function makeLines(
     const name = wares.find((w) => w.id === key)?.name ?? match
     const line = lines.get(key) ?? { key, name, wordings: [], amounts: [], days: [] }
     if (!line.wordings.some((w) => w.key === ing.key)) line.wordings.push({ key: ing.key, text: ing.text })
-    line.amounts.push({ recipe: ing.recipe, course: ing.course, grams: ing.grams, pieces: piecesOf(ing.measure) })
-    if (!line.days.includes(ing.day)) line.days.push(ing.day)
+    line.amounts.push({ date: ing.date, course: ing.course, grams: ing.grams, pieces: piecesOf(ing.measure) })
+    if (!line.days.includes(ing.date)) line.days.push(ing.date)
     lines.set(key, line)
   }
   return [...lines.values()]
-    .map((l) => ({ ...l, days: DAYS.filter((d) => l.days.includes(d)) }))
+    .map((l) => ({ ...l, days: l.days.toSorted() }))
     .sort((a, b) => a.name.localeCompare(b.name, 'nb'))
 }
 
@@ -87,16 +82,12 @@ export function startsTicked(line: Line, wares: Ware[]) {
   return !wares.find((w) => w.id === line.key)?.usuallyAtHome
 }
 
-// A line's dishes: one per Recipe in day order, with what that Recipe needs added up.
-export function dishesOf(line: Line, week: string): Dish[] {
-  // Recipe ids are like tue-0: the day, then the course.
-  const order = (id: string) => DAYS.indexOf(id.split('-')[0] as Day) * 10 + Number(id.split('-')[1])
-  const recipes = [...new Set(line.amounts.map((a) => a.recipe))].sort((a, b) => order(a) - order(b))
-  return recipes.map((recipe) => {
-    const amounts = line.amounts.filter((a) => a.recipe === recipe)
+// A line's dishes: one per day in order, with what that day's Recipe needs added up.
+export function dishesOf(line: Line): Dish[] {
+  return line.days.map((date) => {
+    const amounts = line.amounts.filter((a) => a.date === date)
     return {
-      week,
-      recipe,
+      date,
       course: amounts[0].course,
       grams: sumKnown(amounts.map((a) => a.grams)),
       pieces: sumKnown(amounts.map((a) => a.pieces)),
@@ -104,11 +95,11 @@ export function dishesOf(line: Line, week: string): Dish[] {
   })
 }
 
-// Iverksetts the week in one batch: the dishes added to each waiting Entry, an Entry for
+// Iverksetts the days in one batch: the dishes added to each waiting Entry, an Entry for
 // each other ticked line replacing a Checked one, new Wares, remembered matches that
-// changed, usuallyAtHome where it changed, and confirmedAt.
-export function confirmWeek(
-  weekId: string,
+// changed, usuallyAtHome where it changed, and each day's confirmedAt.
+export function confirmDays(
+  dates: string[],
   lines: (Line & { ticked: boolean })[],
   family: Awaited<ReturnType<typeof readFamilyMatches>>,
 ) {
@@ -122,7 +113,7 @@ export function confirmWeek(
     const waiting = waitingEntry(line, family.entries)
     if (waiting) {
       batch.update(doc(db, 'entries', waiting.id), {
-        dishes: [...(waiting.dishes ?? []), ...dishesOf(line, weekId)].slice(-50),
+        dishes: [...(waiting.dishes ?? []), ...dishesOf(line)].slice(-50),
       })
       continue
     }
@@ -135,12 +126,12 @@ export function confirmWeek(
       batch.set(doc(collection(db, 'entries')), {
         text: line.name,
         ware: line.key,
-        dishes: dishesOf(line, weekId),
+        dishes: dishesOf(line),
         checked: false,
         createdAt: serverTimestamp(),
       })
     }
   }
-  batch.update(doc(db, 'weeks', weekId), { confirmedAt: serverTimestamp() })
+  for (const date of dates) batch.update(doc(db, 'days', date), { confirmedAt: serverTimestamp() })
   return batch.commit()
 }

@@ -132,7 +132,7 @@ function List({ user }: { user: User }) {
         {tab === 'Home' && <Home entries={entries} ordering={ordering} onOdaOrder={() => setTab('Oda')} onDishes={setDishesOf} />}
         {mealsOpened && (
           <div className={tab === 'Meals' ? 'contents' : 'hidden'}>
-            <MealsTab key={links} openAt={recipeLink} ordering={ordering} onOdaOrder={() => setTab('Oda')} />
+            <MealsTab key={links} openAt={recipeLink?.date ?? null} ordering={ordering} onOdaOrder={() => setTab('Oda')} />
           </div>
         )}
         {tab === 'Shop' && <Shop entries={entries} ordering={ordering} onOdaOrder={() => setTab('Oda')} onDishes={setDishesOf} />}

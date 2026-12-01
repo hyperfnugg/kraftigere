@@ -3,34 +3,32 @@ import { makeMatches } from './ai'
 import { formatAmount } from './amounts'
 import {
   type Line,
-  confirmWeek,
+  confirmDays,
+  dayIngredients,
   makeLines,
   readFamilyMatches,
   rememberedMatch,
   startsTicked,
   waitingEntry,
-  weekIngredients,
 } from './matching'
 import { wareName } from './entries'
-import { DAY_SHORT, type StoredRecipe } from './weeks'
+import { DAY_SHORT, dayOf, type Recipe } from './days'
 import { Button, ErrorLine, MainAction, StatusLine, TopBar } from './ui'
 
 type Family = Awaited<ReturnType<typeof readFamilyMatches>>
 
-// Iverksett: the week's Ingredients as one line per Ware, filling the screen above the
-// tabs. Remembered matches are used as they are, and the AI matches the rest. Ticked
-// lines go to Groceries.
+// Iverksett: the Ingredients of one or more days' Recipes as one line per Ware, filling the
+// screen above the tabs. Remembered matches are used as they are, and the AI matches the
+// rest. Ticked lines go to Groceries, and the days are Confirmed.
 export function ConfirmView({
-  weekId,
-  recipes,
+  days,
   onClose,
 }: {
-  weekId: string
-  recipes: Record<string, StoredRecipe>
+  days: { date: string; recipe: Recipe }[]
   onClose: () => void
 }) {
   // The Recipes as they were when the screen opened.
-  const [ingredients] = useState(() => weekIngredients(recipes))
+  const [ingredients] = useState(() => dayIngredients(days))
   const [family, setFamily] = useState<Family | null>(null)
   const [matches, setMatches] = useState<Record<string, string>>({})
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
@@ -79,7 +77,7 @@ export function ConfirmView({
 
   function confirm() {
     if (!family || !lines) return
-    confirmWeek(weekId, lines.map((l) => ({ ...l, ticked: ticked(l) })), family).catch(console.error)
+    confirmDays(days.map((d) => d.date), lines.map((l) => ({ ...l, ticked: ticked(l) })), family).catch(console.error)
     onClose()
   }
 
@@ -125,7 +123,7 @@ export function ConfirmView({
                 >
                   {line.name}
                   <span className="text-muted">
-                    {[formatAmount(line.amounts), line.days.map((d) => DAY_SHORT[d]).join(', ')]
+                    {[formatAmount(line.amounts), line.days.map((d) => DAY_SHORT[dayOf(d)]).join(', ')]
                       .filter(Boolean)
                       .map((t) => ` · ${t}`)}
                   </span>

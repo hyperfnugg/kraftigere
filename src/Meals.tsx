@@ -10,40 +10,39 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { makeMenu, makeRecipe, warmUp } from './ai'
+import { makeDishes, makeRecipe, warmUp } from './ai'
 import { ConfirmView } from './Confirm'
-import { addWeeks, isoWeekId, timeLabel, weekDates, weekLabel, weekName } from './dates'
+import { addWeeks, dateId, isoWeekId, parseDateId, weekDateIds, weekDates, weekLabel, weekName } from './dates'
 import { formatNumber, measureText } from './amounts'
 import {
-  DAYS,
   DAY_NAMES,
   MAX_STEP_INGREDIENTS,
   MAX_STEP_INSTRUCTIONS,
   MAX_STEPS,
-  recipeId,
-  menuOutdatedSince,
+  dayOf,
+  editDay,
+  isLocked,
   readLatest,
+  readyToConfirm,
+  renameRecipe,
   recipeOutdatedSince,
+  resetDay,
   setGuidelines,
-  setMadeMenu,
+  setMadeDishes,
   setMadeRecipe,
-  setMeal,
-  setDayNote,
+  shownRecipe,
   updateRecipe,
   useGuidelines,
-  useMenuWeeks,
-  useRecipes,
-  useWeek,
-  type Day,
+  useFirstStoredDay,
+  useWeekDays,
+  wantsRecipe,
   type Guidelines,
   type Ingredient,
-  type Menu,
+  type MealDay,
   type Recipe,
   type Step,
-  type StoredRecipe,
-  type Week,
-} from './weeks'
-import { Button, ErrorLine, GlyphButton, Notice, StatusLine, TextButton, TopBar } from './ui'
+} from './days'
+import { Button, ErrorLine, GlyphButton, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -83,8 +82,6 @@ export function SavedText({
   )
 }
 
-// "What's for dinner": planning the week's Menu from Guidelines and Day Notes, and cooking
-// from its Recipes. A dish tapped on the List opens with its Recipe.
 // Says an Oda Order is under way, and goes to it.
 export function OdaOrderLink({ onClick }: { onClick: () => void }) {
   return (
@@ -94,34 +91,41 @@ export function OdaOrderLink({ onClick }: { onClick: () => void }) {
   )
 }
 
+// A day's name, like "mandag".
+const dayName = (date: string) => DAY_NAMES[dayOf(date)].toLowerCase()
+
+// "What's for dinner": planning a week's days from Guidelines and Day Notes, and cooking from
+// their Recipes. A dish tapped on the List opens at its day's Recipe (openAt, a date).
 // ordering: an Oda Order lasts, so Iverksett waits.
 export function MealsTab({
   openAt,
   ordering,
   onOdaOrder,
 }: {
-  openAt: { week: string; recipe: string } | null
+  openAt: string | null
   ordering: boolean
   onOdaOrder: () => void
 }) {
-  const [weekId, setWeekId] = useState(() => openAt?.week ?? isoWeekId(new Date()))
-  const menuWeeks = useMenuWeeks()
+  const [weekId, setWeekId] = useState(() => isoWeekId(openAt ? parseDateId(openAt) : new Date()))
   const guidelines = useGuidelines()
-  const week = useWeek(weekId)?.week
-  const { recipes } = useRecipes(weekId)
+  const week = useWeekDays(weekId)
 
   useEffect(warmUp, [])
 
-  // This week and the next, and earlier weeks that have a Menu. Week ids sort by time.
+  // This week and the next, and earlier weeks back to the first that has a stored day. Week
+  // ids sort by time.
+  const today = dateId(new Date())
   const thisWeek = isoWeekId(new Date())
   const nextWeek = addWeeks(thisWeek, 1)
-  const shown = [...new Set([...menuWeeks.filter((id) => id < thisWeek), thisWeek, nextWeek])]
-  const previous = shown.filter((id) => id < weekId).at(-1)
-  const next = shown.find((id) => id > weekId)
+  const dates = weekDateIds(weekId)
+  const first = useFirstStoredDay()
+  const firstWeek = first ? isoWeekId(parseDateId(first)) : thisWeek
+  const previous = weekId > thisWeek || firstWeek < weekId ? addWeeks(weekId, -1) : undefined
+  const next = weekId < nextWeek ? addWeeks(weekId, 1) : undefined
 
-  // This week and the next get their Menu and Recipes made as soon as they're missing.
-  const thisJob = useAutoMake(thisWeek)
-  const nextJob = useAutoMake(nextWeek)
+  // Days of this week and the next, from today on, get a dish as soon as they're missing.
+  const thisJob = useAutoMake(thisWeek, today)
+  const nextJob = useAutoMake(nextWeek, today)
   const pastJob = useJob()
   const job = weekId === thisWeek ? thisJob : weekId === nextWeek ? nextJob : pastJob
 
@@ -157,11 +161,11 @@ export function MealsTab({
           switcher={switcher}
           key={`menu-${weekId}`}
           weekId={weekId}
-          week={week}
+          days={week.days}
+          today={today}
           guidelines={guidelines}
-          recipes={recipes}
           job={job}
-          openAt={openAt?.week === weekId ? openAt.recipe : undefined}
+          openAt={openAt && dates.includes(openAt) ? openAt : undefined}
           ordering={ordering}
           onOdaOrder={onOdaOrder}
         />
@@ -178,18 +182,18 @@ function GlyphBoxSpace() {
 }
 
 // The day's one dish, or none.
-function parseMeal(text: string) {
-  const dish = text.trim().replace(/\s+/g, ' ').slice(0, 200)
-  return dish ? [dish] : []
+function parseDish(text: string) {
+  return text.trim().replace(/\s+/g, ' ').slice(0, 200)
 }
 
 type Job = ReturnType<typeof useJob>
 type Progress = (label: string) => void
-// Marks days and Recipe ids as being made, or done.
+// Marks days (their dish) and Recipes as being made, or done.
 type Mark = (keys: string[], on: boolean) => void
+const recipeKey = (date: string) => `recipe:${date}`
 
 // Runs one AI job at a time for a part of the week, showing what's going on: a label, and
-// which days and Recipes are being made.
+// which dishes and Recipes are being made.
 function useJob() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -255,113 +259,67 @@ function Instruct({
   )
 }
 
-// Remakes after a warning that hand edits go.
-function confirmRemake(onRemake: () => void) {
-  if (window.confirm('Lag på nytt? Endringer du har gjort forsvinner.')) onRemake()
-}
-
-// "Utdatert" on the Menu, with when it became so. Tapping it remakes.
-function Outdated({ since, disabled, onRemake }: { since: Timestamp; disabled: boolean; onRemake: () => void }) {
-  return (
-    // A Notice that's also a Button: its text in amber, its box black.
-    <Button small onClick={() => confirmRemake(onRemake)} disabled={disabled} className="self-start">
-      <span className={disabled ? '' : 'text-accent'}>Utdatert · {timeLabel(since.toDate())}</span>
-    </Button>
-  )
-}
-
-// What the AI makes the week's Menu and Recipes from, as of now.
+// What the AI makes dishes and Recipes from, as of now: the Guidelines and the week's days.
 async function readContext(weekId: string) {
   const latest = await readLatest(weekId)
   const context = {
     guidelines: latest.guidelines.text,
-    dayNotes: latest.week.dayNotes ?? {},
+    dayNotes: Object.fromEntries(latest.days.filter((d) => d.note).map((d) => [dayOf(d.date), d.note!])),
     weekLabel: weekLabel(weekId),
   }
-  return { week: latest.week, context }
+  return { days: latest.days, context }
 }
 
-// Makes the Menu, dish names only, from the latest Guidelines and Day Notes. Courses that
-// changed lose their Recipes.
-async function makeWeekMenu(weekId: string, recipes: Record<string, StoredRecipe>) {
-  const { week, context } = await readContext(weekId)
-  const before = week.menu
-  const made: Menu = await makeMenu(context)
-  setMadeMenu(weekId, made, before, recipes).catch(console.error)
+// Dishes for the given days of the week, from the latest Guidelines, Day Notes and the
+// week's dishes, following the instruction if there is one. A day that has a dish shows it,
+// so ↻ can ask for another.
+async function makeDayDishes(weekId: string, dates: string[], instruction?: string) {
+  const { days, context } = await readContext(weekId)
+  const known = days.filter((d) => d.dish !== undefined)
+  const current = Object.fromEntries(known.map((d) => [dayOf(d.date), d.dish!]))
+  const made = await makeDishes(context, current, dates.map(dayOf), instruction)
+  setMadeDishes(Object.fromEntries(dates.map((date) => [date, made[dayOf(date)] ?? '']))).catch(console.error)
 }
 
-// Writes a Recipe for each of the courses, all at once, counting them as they land.
-async function makeWeekRecipes(
-  weekId: string,
-  courses: { day: Day; course: number }[],
-  progress: Progress,
-  mark: Mark,
-) {
-  const { week, context } = await readContext(weekId)
-  mark(courses.map(({ day, course }) => recipeId(day, course)), true)
+// Writes a Recipe for each of the days, all at once, counting them as they land. Each
+// Locks its day.
+async function makeDayRecipes(weekId: string, dates: string[], progress: Progress, mark: Mark) {
+  const { days, context } = await readContext(weekId)
+  mark(dates.map(recipeKey), true)
   let done = 0
-  progress(`Lager oppskrifter … 0 av ${courses.length}`)
+  const label = dates.length === 1 ? 'Lager oppskrift' : 'Lager oppskrifter'
+  progress(`${label} … 0 av ${dates.length}`)
   const results = await Promise.allSettled(
-    courses.map(async ({ day, course }) => {
+    dates.map(async (date) => {
       try {
-        const meal = week.menu?.[day] ?? []
-        const recipe = await makeRecipe(context, { day, meal, course: meal[course] })
-        setMadeRecipe(weekId, recipeId(day, course), recipe).catch(console.error)
-        progress(`Lager oppskrifter … ${++done} av ${courses.length}`)
+        const dish = days.find((d) => d.date === date)?.dish
+        if (!dish) return
+        const recipe = await makeRecipe(context, { day: dayOf(date), course: dish })
+        setMadeRecipe(date, recipe).catch(console.error)
+        progress(`${label} … ${++done} av ${dates.length}`)
       } finally {
-        mark([recipeId(day, course)], false)
+        mark([recipeKey(date)], false)
       }
     }),
   )
   if (results.some((r) => r.status === 'rejected')) throw new Error('Some Recipes failed')
 }
 
-// Makes the week's Menu, names only, if it has none. Recipes wait for "Lag oppskrifter".
-// Tried once while the tab is open, so a failure doesn't retry forever.
-function useAutoMake(weekId: string) {
+// Gives a dish to each day of the week from today on that has never been stored. Recipes
+// wait for "Lag oppskrifter". Tried once while the tab is open, so a failure doesn't retry
+// forever.
+function useAutoMake(weekId: string, today: string) {
   const job = useJob()
-  const week = useWeek(weekId)
+  const week = useWeekDays(weekId)
   const tried = useRef(false)
   useEffect(() => {
-    if (!week?.synced || job.busy || week.week.menu || week.week.confirmedAt || tried.current) return
+    if (!week?.synced || job.busy || tried.current) return
+    const dates = week.days.filter((d) => !d.stored && d.date >= today).map((d) => d.date)
+    if (dates.length === 0) return
     tried.current = true
-    job.run('Lager meny …', () => job.track([...DAYS], () => makeWeekMenu(weekId, {})))
+    job.run('Lager meny …', () => job.track(dates, () => makeDayDishes(weekId, dates)))
   })
   return job
-}
-
-// A bare ↻: tapping it remakes, after the warning. Amber when what it remakes is Outdated.
-function Remake({
-  label,
-  since,
-  disabled,
-  onRemake,
-}: {
-  label: string
-  since?: Timestamp
-  disabled: boolean
-  onRemake: () => void
-}) {
-  const title = since ? `${label} · utdatert ${timeLabel(since.toDate())}` : label
-  return (
-    <GlyphButton
-      onClick={() => confirmRemake(onRemake)}
-      disabled={disabled}
-      aria-label={title}
-      title={title}
-      className={`text-2xl ${since ? 'text-accent' : ''}`}
-    >
-      ↻
-    </GlyphButton>
-  )
-}
-
-// A new Meal for the day from the AI, following its Note.
-async function suggestMeal(weekId: string, day: Day) {
-  const { week, context } = await readContext(weekId)
-  const instruction = `Lag ny middag for ${DAY_NAMES[day].toLowerCase()} ut fra notatet for dagen.`
-  const made = await makeMenu(context, week.menu ? { current: week.menu, instruction } : undefined)
-  return made[day]
 }
 
 // Shows that something is being made, in words: no ⏳ or spinner.
@@ -375,9 +333,9 @@ function Working() {
 
 function MenuSection({
   weekId,
-  week,
+  days,
+  today,
   guidelines,
-  recipes,
   job,
   openAt,
   ordering,
@@ -385,9 +343,9 @@ function MenuSection({
   switcher,
 }: {
   weekId: string
-  week: Week
+  days: MealDay[]
+  today: string
   guidelines: Guidelines
-  recipes: Record<string, StoredRecipe>
   job: Job
   openAt?: string
   ordering: boolean
@@ -395,91 +353,94 @@ function MenuSection({
   switcher: ReactNode
 }) {
   const { busy, error, run, pending } = job
-  const [openRecipe, setOpenRecipe] = useState<{ day: Day; course: number } | null>(() => {
-    if (!openAt) return null
-    const [day, course] = openAt.split('-')
-    return { day: day as Day, course: Number(course) }
-  })
-  const [editing, setEditing] = useState<Day | null>(null)
-  const [confirming, setConfirming] = useState(false)
+  const [openRecipe, setOpenRecipe] = useState<string | null>(openAt ?? null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<string[] | null>(null)
   const [guidelinesOpen, setGuidelinesOpen] = useState(false)
-  const menu = week.menu
-  // After Confirm the Ingredients are bought: the Menu and Day Notes are fixed, only
-  // Recipes are edited by hand, with no AI, and nothing is Outdated.
-  const confirmed = !!week.confirmedAt
-  const menuOutdated = !confirmed && menuOutdatedSince(week, guidelines)
-  const open = openRecipe && recipes[recipeId(openRecipe.day, openRecipe.course)]
-  // "Lag oppskrifter" runs once: after that, a Recipe is made or remade from its screen.
-  const recipesStarted = Object.keys(recipes).length > 0
-  // Iverksett needs a Recipe for every course.
-  const ready = !!menu && DAYS.every((d) => menu[d].every((_, i) => recipes[recipeId(d, i)]))
-  const allCourses = menu ? DAYS.flatMap((day) => menu[day].map((_, course) => ({ day, course }))) : []
-  // Days are edited until "Lag oppskrifter", and tapping one edits it. After that, editing
-  // belongs to the Recipes.
-  const daysEditable = !recipesStarted && !confirmed
-  const toggleEditing = (d: Day) => setEditing(editing === d ? null : d)
-  // After that, tapping anywhere on a day opens its Recipe, if it has one.
-  const recipeToOpen = (d: Day) => {
-    const course = daysEditable ? -1 : (menu?.[d].findIndex((_, i) => recipes[recipeId(d, i)]) ?? -1)
-    return course >= 0 ? { day: d, course } : null
-  }
-  function onDayClick(d: Day, e: MouseEvent) {
-    // Taps inside the open editor are for its fields.
-    if (daysEditable && !(e.target as Element).closest('form')) toggleEditing(d)
-    const target = recipeToOpen(d)
-    if (target) setOpenRecipe(target)
+  const open = days.find((d) => d.date === openRecipe && shownRecipe(d))
+  // Days from today on that want a Recipe, for "Lag oppskrifter", and the Locked days not
+  // yet Confirmed, for the week's Iverksett once none want a Recipe.
+  const unmade = days.filter((d) => d.date >= today && wantsRecipe(d)).map((d) => d.date)
+  const ready = days.filter(readyToConfirm).map((d) => d.date)
+  // A day before today without a Recipe is done with: no dinner, or one without a Recipe, and
+  // read-only.
+  const past = (d: MealDay) => d.date < today && !shownRecipe(d)
+  const toggleEditing = (date: string) => setEditing(editing === date ? null : date)
+
+  // Tapping a day opens its Recipe if it has one, and otherwise edits it. Its name always
+  // edits it, until it's Confirmed. Taps inside the open editor are for its fields.
+  function onDayClick(d: MealDay, e: MouseEvent) {
+    if ((e.target as Element).closest('form')) return
+    if (shownRecipe(d)) setOpenRecipe(d.date)
+    else if (!d.confirmedAt && !past(d)) toggleEditing(d.date)
   }
 
-  // ↻ beside a day, until "Lag oppskrifter": a new dish from the AI, following the day's
-  // Note, saved at once.
-  const suggestButton = (day: Day) => (
+  const makeRecipes = (dates: string[], progress: Progress) => makeDayRecipes(weekId, dates, progress, job.mark)
+
+  // ↻ beside the dish in the day's editor: a new dish from the AI, following the day's Note,
+  // saved at once.
+  const suggest = (date: string) =>
+    run('Lager middag …', () =>
+      job.track([date], () => makeDayDishes(weekId, [date], `Lag en annen middag for ${dayName(date)} enn den som står der, ut fra notatet for dagen.`)),
+    )
+
+  // The Pot beside a day that wants a Recipe: makes it, which Locks the day.
+  const makeButton = (date: string) => (
     <GlyphButton
-      onClick={() =>
-        run('Lager middag …', () =>
-          job.track([day], async () => {
-            const meal = await suggestMeal(weekId, day)
-            if (menu) setMeal(weekId, day, meal, menu[day], recipes).catch(console.error)
-          }),
-        )
-      }
+      onClick={() => run('Lager oppskrift …', (p) => makeRecipes([date], p))}
       disabled={!!busy}
-      aria-label={`Ny middag ${DAY_NAMES[day].toLowerCase()}`}
-      title="Ny middag"
+      aria-label={`Lag oppskrift ${dayName(date)}`}
+      title="Lag oppskrift"
       className="text-2xl"
     >
-      ↻
+      <Pot />
     </GlyphButton>
   )
 
-  const make = () => job.track([...DAYS], () => makeWeekMenu(weekId, recipes))
-  const makeRecipes = (courses: { day: Day; course: number }[], progress: Progress) =>
-    makeWeekRecipes(weekId, courses, progress, job.mark)
-
-  // The week's next step is its one action: Lag oppskrifter (☰), then Iverksett (✓), the Main
-  // Action, so inverted. None once Iverksatt: no action is what says so.
-  const action = !menu || confirmed ? null : !recipesStarted ? (
-    <Button
-      glyph
-      inverted
-      onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(allCourses, p))}
-      disabled={!!busy}
-      aria-label="Lag oppskrifter"
-      title="Lag oppskrifter"
-    >
-      ☰
-    </Button>
-  ) : (
-    <Button
-      glyph
-      inverted
-      onClick={() => setConfirming(true)}
-      disabled={!!busy || !ready || ordering}
-      aria-label="Iverksett"
+  // ✓ beside a Locked day: Iverksett for that day alone.
+  const confirmButton = (date: string) => (
+    <GlyphButton
+      onClick={() => setConfirming([date])}
+      disabled={!!busy || ordering}
+      aria-label={`Iverksett ${dayName(date)}`}
       title="Iverksett"
+      className="text-2xl"
     >
       ✓
-    </Button>
+    </GlyphButton>
   )
+
+  // The week's next step is its one action: Lag oppskrifter (the Pot) while a day from today on
+  // wants a Recipe, then Iverksett (✓) for every Locked day not yet Confirmed. The Main
+  // Action, so inverted. None once there's nothing left: no action is what says so.
+  const action =
+    unmade.length > 0 ? (
+      <Button
+        glyph
+        inverted
+        onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(unmade, p))}
+        disabled={!!busy}
+        aria-label="Lag oppskrifter"
+        title="Lag oppskrifter"
+      >
+        <Pot />
+      </Button>
+    ) : ready.length > 0 ? (
+      <Button
+        glyph
+        inverted
+        onClick={() => setConfirming(ready)}
+        disabled={!!busy || ordering}
+        aria-label="Iverksett"
+        title="Iverksett"
+      >
+        ✓
+      </Button>
+    ) : null
+
+  const confirmDays = confirming
+    ?.map((date) => days.find((d) => d.date === date))
+    .flatMap((d) => (d && shownRecipe(d) ? [{ date: d.date, recipe: d.recipe! }] : []))
 
   return (
     <section className={sectionClass}>
@@ -497,10 +458,10 @@ function MenuSection({
             aria-label="Føringer"
             title="Føringer"
           >
-            {'\u2699\uFE0E'}
+            {'⚙︎'}
           </Button>
         </div>
-        {ordering && !confirmed && (
+        {ordering && ready.length > 0 && (
           <Notice>
             <OdaOrderLink onClick={onOdaOrder} />
           </Notice>
@@ -517,116 +478,122 @@ function MenuSection({
           rows={6}
         />
       )}
-      {menuOutdated && (
-        <Outdated since={menuOutdated} disabled={!!busy} onRemake={() => run('Lager meny …', () => make())} />
-      )}
-      {DAYS.map((d) => (
-        <div key={d} className="flex min-h-11 items-center gap-3 border-b border-line py-2">
-          <div
-            onClick={(e) => onDayClick(d, e)}
-            className={`flex min-w-0 flex-1 flex-col gap-1 ${daysEditable || recipeToOpen(d) ? 'cursor-pointer' : ''}`}
-          >
-            <span
-              {...(daysEditable && {
-                role: 'button',
-                tabIndex: 0,
-                'aria-expanded': editing === d,
-                'aria-label': `Endre ${DAY_NAMES[d].toLowerCase()}`,
-                onKeyDown: (e: KeyboardEvent) => {
-                  if (e.key !== 'Enter') return
-                  // Otherwise the Enter lands in the Note as it gets focus.
-                  e.preventDefault()
-                  toggleEditing(d)
-                },
-              })}
-              className="text-sm text-muted"
+      {days.map((d) => {
+        const recipe = shownRecipe(d)
+        const confirmed = !!d.confirmedAt
+        const locked = isLocked(d)
+        const outdated = recipe && !confirmed && recipeOutdatedSince(d, guidelines)
+        const makingDish = pending.includes(d.date)
+        const makingRecipe = pending.includes(recipeKey(d.date))
+        const done = past(d)
+        // A dish shown: on a past day only one that was Without Recipe, like "Rester".
+        const dish = done && !d.withoutRecipe ? undefined : d.dish
+        // A day with no dinner, which a past day without a Recipe or such a dish is.
+        const noDinner = done ? !dish : d.stored && !d.dish
+        return (
+          <div key={d.date} className="flex min-h-11 items-center gap-3 border-b border-line py-2">
+            <div
+              onClick={(e) => onDayClick(d, e)}
+              className={`flex min-w-0 flex-1 flex-col gap-1 ${(!confirmed && !done) || recipe ? 'cursor-pointer' : ''}`}
             >
-              {DAY_NAMES[d]}
-              {week.dayNotes?.[d] && <span className="text-muted"> · {week.dayNotes[d]}</span>}
-            </span>
-            {editing === d && daysEditable && (
-              <DayEditor
-                day={d}
-                note={week.dayNotes?.[d] ?? ''}
-                courses={menu?.[d]}
-                onSave={(note, courses) => {
-                  if (note !== (week.dayNotes?.[d] ?? '')) setDayNote(weekId, d, note).catch(console.error)
-                  if (menu && courses && courses.join('\n') !== menu[d].join('\n')) {
-                    setMeal(weekId, d, courses, menu[d], recipes).catch(console.error)
-                  }
-                  setEditing(null)
-                }}
-              />
-            )}
-            {menu && (
-              <>
-                {menu[d].length === 0 && <div className="text-faint">Ingen middag</div>}
-                {menu[d].map((course, i) => {
-                  const id = recipeId(d, i)
-                  const recipe = recipes[id]
-                  const outdated = recipe && !confirmed && recipeOutdatedSince(recipe, d, week, guidelines)
-                  return (
-                    <div
-                      key={id}
-                      role="group"
-                      aria-label={`Oppskrift ${course}`}
-                      className="flex items-center gap-2"
-                    >
-                      {recipe ? (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => e.key === 'Enter' && setOpenRecipe({ day: d, course: i })}
-                          className="text-lg wrap-anywhere"
-                        >
-                          {course}
-                        </span>
-                      ) : (
-                        <span className="text-lg text-faint wrap-anywhere">{course}</span>
-                      )}
-                      {pending.includes(id) && <Working />}
-                      {/* After "Lag oppskrifter", a changed course gets its Recipe here. */}
-                      {!recipe && recipesStarted && !confirmed && !pending.includes(id) && (
-                        <Button
-                          small
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            run('Lager oppskrift …', (p) => makeRecipes([{ day: d, course: i }], p))
-                          }}
-                          disabled={!!busy}
-                        >
-                          Lag oppskrift
-                        </Button>
-                      )}
-                      {outdated && !pending.includes(id) && (
-                        <span className="text-sm text-accent">utdatert</span>
-                      )}
-                    </div>
-                  )
+              <span
+                {...(!confirmed && !done && {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-expanded': editing === d.date,
+                  'aria-label': `Endre ${dayName(d.date)}`,
+                  onClick: (e: MouseEvent) => {
+                    e.stopPropagation()
+                    toggleEditing(d.date)
+                  },
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key !== 'Enter') return
+                    // Otherwise the Enter lands in the dish as it gets focus.
+                    e.preventDefault()
+                    toggleEditing(d.date)
+                  },
                 })}
-              </>
+                className="text-sm text-muted"
+              >
+                {DAY_NAMES[dayOf(d.date)]}
+                {d.note && <span className="text-muted"> · {d.note}</span>}
+              </span>
+              {editing === d.date && !confirmed && !done && (
+                <DayEditor
+                  date={d.date}
+                  note={d.note ?? ''}
+                  dish={d.dish ?? ''}
+                  withoutRecipe={!!d.withoutRecipe}
+                  locked={locked}
+                  busy={!!busy}
+                  makingDish={makingDish}
+                  onSave={(edit, close = true) => {
+                    if (Object.keys(edit).length > 0) editDay(d.date, edit).catch(console.error)
+                    if (close) setEditing(null)
+                  }}
+                  onSuggest={() => suggest(d.date)}
+                  onMakeRecipe={
+                    d.recipe || d.confirmedAt ? undefined : () => run('Lager oppskrift …', (p) => makeRecipes([d.date], p))
+                  }
+                />
+              )}
+              {/* While the day is edited, its dish is in the editor. */}
+              {noDinner && editing !== d.date && <div className="text-faint">Ingen middag</div>}
+              {dish && editing !== d.date && (
+                <div role="group" aria-label={`Oppskrift ${dish}`} className="flex items-center gap-2">
+                  {recipe ? (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && setOpenRecipe(d.date)}
+                      className="text-lg wrap-anywhere"
+                    >
+                      {dish}
+                    </span>
+                  ) : (
+                    <span className={`text-lg wrap-anywhere ${d.withoutRecipe ? '' : 'text-faint'}`}>{dish}</span>
+                  )}
+                  {d.withoutRecipe && <span className="text-sm text-muted">uten oppskrift</span>}
+                  {outdated && !makingRecipe && <span className="text-sm text-accent">utdatert</span>}
+                </div>
+              )}
+            </div>
+            {/* The day's next step: the Pot while it wants a Recipe, then ✓ until it's Confirmed, and
+                Lager … while its Recipe is made. */}
+            {/* None while the day is edited, so the editor has the width; it has its own. */}
+            {editing === d.date || done ? null : makingRecipe ? (
+              <Working />
+            ) : readyToConfirm(d) ? (
+              confirmButton(d.date)
+            ) : (
+              wantsRecipe(d) && makeButton(d.date)
             )}
           </div>
-          {/* ⏳ while the day's dish is made, or ↻ for a new one, beside the whole day. */}
-          {pending.includes(d) ? <Working /> : daysEditable && menu && suggestButton(d)}
-        </div>
-      ))}
-      {openRecipe && open && (
+        )
+      })}
+      {open && (
         <RecipeView
           weekId={weekId}
-          day={openRecipe.day}
-          recipe={open}
-          outdated={confirmed ? undefined : recipeOutdatedSince(open, openRecipe.day, week, guidelines)}
-          ai={!confirmed}
+          day={open}
+          outdated={open.confirmedAt ? undefined : recipeOutdatedSince(open, guidelines)}
           job={job}
-          onRemake={(p) => makeRecipes([openRecipe], p)}
           onClose={() => setOpenRecipe(null)}
+          onConfirm={
+            readyToConfirm(open) && !ordering
+              ? () => {
+                  // Iverksett goes back to the Menu, so the Recipe closes behind it.
+                  setOpenRecipe(null)
+                  setConfirming([open.date])
+                }
+              : undefined
+          }
         />
       )}
-      {confirming && !ordering && <ConfirmView weekId={weekId} recipes={recipes} onClose={() => setConfirming(false)} />}
+      {confirmDays && !ordering && <ConfirmView days={confirmDays} onClose={() => setConfirming(null)} />}
     </section>
   )
 }
+
 
 // Wide enough for the Recipe as a table, as on a tablet held horizontally.
 const wideQuery = window.matchMedia('(min-width: 40rem)')
@@ -770,39 +737,47 @@ function RecipeSteps({ steps, wide }: { steps: Step[]; wide: boolean }) {
   )
 }
 
+
 // A Recipe filling the screen above the tabs, to cook from, with a way back to the Menu.
-// Its steps are read-only, with the form behind "Rediger".
+// Its steps are read-only, with the form behind "Rediger". Until the day is Confirmed the AI
+// can remake it, and "Nullstill dag" drops it, which unlocks the day.
 function RecipeView({
   weekId,
   day,
-  recipe,
   outdated,
-  ai,
   job,
-  onRemake,
   onClose,
+  onConfirm,
 }: {
   weekId: string
-  day: Day
-  recipe: StoredRecipe
+  day: MealDay
   outdated?: Timestamp
-  ai: boolean
   job: Job
-  onRemake: (progress: Progress) => Promise<void>
   onClose: () => void
+  // Iverksett for the day, there while it's Locked and not yet Confirmed.
+  onConfirm?: () => void
 }) {
   const { busy, error, run, pending } = job
   const wide = useWide()
   const [editing, setEditing] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   useWakeLock()
+  const recipe = day.recipe!
+  const ai = !day.confirmedAt
+  const making = pending.includes(recipeKey(day.date))
 
   async function remake(instruction: string) {
-    const { week, context } = await readContext(weekId)
-    const meal = week.menu?.[day] ?? []
-    const course = meal[Number(recipe.id.split('-')[1])] ?? recipe.course
+    const { days, context } = await readContext(weekId)
+    const course = days.find((d) => d.date === day.date)?.dish || recipe.course
     const current = { course: recipe.course, servings: recipe.servings, steps: recipe.steps }
-    const made = await makeRecipe(context, { day, meal, course }, { current, instruction })
-    setMadeRecipe(weekId, recipe.id, made).catch(console.error)
+    const made = await makeRecipe(context, { day: dayOf(day.date), course }, { current, instruction })
+    setMadeRecipe(day.date, made).catch(console.error)
+  }
+
+  function reset() {
+    if (!window.confirm('Nullstille dagen? Oppskriften forsvinner, og middagen kan endres igjen.')) return
+    resetDay(day.date).catch(console.error)
+    onClose()
   }
 
   return (
@@ -817,25 +792,44 @@ function RecipeView({
           <Button small onClick={onClose}>
             ‹ Meny
           </Button>
-          <Button small onClick={() => setEditing(!editing)}>
-            {editing ? 'Ferdig' : 'Rediger'}
-          </Button>
+          <div className="flex gap-2">
+            <Button small onClick={() => setEditing(!editing)}>
+              {editing ? 'Ferdig' : 'Rediger'}
+            </Button>
+            {onConfirm && (
+              <Button small onClick={onConfirm} disabled={!!busy || making}>
+                ✓ Til handlelisten
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="text-sm text-muted">{DAY_NAMES[day]}</div>
+        <div className="text-sm text-muted">{DAY_NAMES[dayOf(day.date)]}</div>
         <div className="flex items-center gap-2">
-          <h2 className="text-xl font-bold">{recipe.course}</h2>
-          {pending.includes(recipe.id) && <Working />}
-          {ai && !pending.includes(recipe.id) && (
-            <Remake
-              label="Lag oppskriften på nytt"
-              since={outdated}
-              disabled={!!busy}
-              onRemake={() => run('Lager oppskrift …', onRemake)}
+          {renaming ? (
+            <RecipeName
+              name={recipe.course}
+              onSave={(name) => {
+                if (name && name !== recipe.course) renameRecipe(day.date, name).catch(console.error)
+                setRenaming(false)
+              }}
             />
+          ) : (
+            <h2 className="text-xl font-bold">{recipe.course}</h2>
           )}
+          {making ? (
+            <Working />
+          ) : (
+            !renaming && (
+              // ✎ with U+FE0E, so phones draw the text glyph, not the emoji.
+              <GlyphButton onClick={() => setRenaming(true)} disabled={!!busy} aria-label="Endre navn" className="text-2xl">
+                {'\u270E\uFE0E'}
+              </GlyphButton>
+            )
+          )}
+          {outdated && !making && <span className="text-sm text-accent">utdatert</span>}
         </div>
         {editing ? (
-          <RecipeEditor weekId={weekId} recipe={recipe} />
+          <RecipeEditor date={day.date} recipe={recipe} madeAt={day.madeAt} />
         ) : (
           <>
             <div className="text-muted">{recipe.servings} porsjoner</div>
@@ -849,6 +843,11 @@ function RecipeView({
             onInstruct={(instruction) => run('Endrer oppskrift …', () => remake(instruction))}
           />
         )}
+        {ai && (
+          <Button small onClick={reset} disabled={!!busy || making} className="self-start">
+            Nullstill dag
+          </Button>
+        )}
         {busy && <StatusLine>{busy}</StatusLine>}
         {error && <ErrorLine>{error}</ErrorLine>}
       </div>
@@ -856,26 +855,96 @@ function RecipeView({
   )
 }
 
-// The day's Meal and Note, edited under the day. Saved, and closed, on Enter or when focus
-// leaves the editor. The Meal is only saved if it was edited, as the Menu may arrive while
-// the editor is open.
+// The Recipe's name as a field, in place of its heading. Saved on Enter or when focus leaves
+// it, Escape keeps the name as it was.
+function RecipeName({ name, onSave }: { name: string; onSave: (name: string) => void }) {
+  const [draft, setDraft] = useState(name)
+  return (
+    <input
+      autoFocus
+      aria-label="Navn"
+      value={draft}
+      maxLength={200}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') onSave(parseDish(draft))
+        if (e.key === 'Escape') onSave(name)
+      }}
+      onBlur={() => document.hasFocus() && onSave(parseDish(draft))}
+      className="min-w-0 flex-1 p-1 text-xl font-bold"
+    />
+  )
+}
+
+// The day's Note, dish and Without Recipe, edited under the day. Saved, and closed, on Enter
+// or when focus leaves the editor. Only what was edited is saved, as the dish may arrive
+// while the editor is open. A Locked day keeps its Note and dish; only Without Recipe
+// changes.
 function DayEditor({
-  day,
+  date,
   note,
-  courses,
+  dish,
+  withoutRecipe,
+  locked,
+  busy,
+  makingDish,
   onSave,
+  onSuggest,
+  onMakeRecipe,
 }: {
-  day: Day
+  date: string
   note: string
-  courses?: string[]
-  onSave: (note: string, courses?: string[]) => void
+  dish: string
+  withoutRecipe: boolean
+  locked: boolean
+  busy: boolean
+  makingDish: boolean
+  // close is false when saving before ↻, which keeps the editor open.
+  onSave: (edit: { note?: string; dish?: string; withoutRecipe?: boolean }, close?: boolean) => void
+  onSuggest: () => void
+  // There while the day has no Recipe and isn't Confirmed.
+  onMakeRecipe?: () => void
 }) {
-  const [noteDraft, setNoteDraft] = useState(note)
-  const [coursesDraft, setCoursesDraft] = useState<string | null>(null)
-  const save = () => onSave(noteDraft.trim(), coursesDraft === null ? undefined : parseMeal(coursesDraft))
+  const [noteDraft, setNoteDraft] = useState<string | null>(null)
+  const [dishDraft, setDishDraft] = useState<string | null>(null)
+  const [withoutDraft, setWithoutDraft] = useState<boolean | null>(null)
+  // Opened on a day that isn't Locked, the dish has focus and is selected, so typing replaces
+  // it. A Locked day's focus goes to Without Recipe, the one thing to change there.
+  const dishInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (locked) return
+    dishInput.current?.focus()
+    dishInput.current?.select()
+    // Only as the editor opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const edits = () => {
+    const n = noteDraft?.trim()
+    const d = dishDraft === null ? undefined : parseDish(dishDraft)
+    return {
+      ...(n !== undefined && n !== note && { note: n }),
+      ...(d !== undefined && d !== dish && { dish: d }),
+      ...(withoutDraft !== null && withoutDraft !== withoutRecipe && { withoutRecipe: withoutDraft }),
+    }
+  }
+  const save = () => onSave(edits())
+  // "Lag oppskrift" for the dish as typed, which is saved first.
+  const canMake = !!onMakeRecipe && !!parseDish(dishDraft ?? dish) && !(withoutDraft ?? withoutRecipe)
+  // ↻: the Note as typed is saved first, since the new dish follows it. The typed dish gives
+  // way to the one that comes.
+  function suggest() {
+    const { note: n, withoutRecipe: w } = edits()
+    onSave({ ...(n !== undefined && { note: n }), ...(w !== undefined && { withoutRecipe: w }) }, false)
+    setDishDraft(null)
+    onSuggest()
+    // ↻ gives way to "Lager …", and focus would go with it without a blur, so the editor
+    // wouldn't close on a tap outside. The dish keeps it instead.
+    dishInput.current?.focus()
+  }
   return (
     <form
-      aria-label={`Endre ${DAY_NAMES[day].toLowerCase()}`}
+      aria-label={`Endre ${dayName(date)}`}
       onSubmit={(e) => {
         e.preventDefault()
         save()
@@ -887,35 +956,78 @@ function DayEditor({
         }
       }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) save()
+        // Not when the whole window loses focus, to another app or tab: focus comes back to
+        // the editor on return.
+        if (!e.currentTarget.contains(e.relatedTarget) && document.hasFocus()) save()
       }}
       className={`${sectionClass} border border-black p-2`}
     >
+      {/* The dish first, as it stands on the Menu, with ↻ beside it. */}
+      <div className="flex items-center gap-2">
+        <input
+          ref={dishInput}
+          aria-label="Middag"
+          value={dishDraft ?? dish}
+          onChange={(e) => setDishDraft(e.target.value)}
+          readOnly={locked}
+          maxLength={200}
+          placeholder="Ingen middag"
+          className="min-w-0 flex-1 p-2 text-lg"
+        />
+        {makingDish ? (
+          <Working />
+        ) : (
+          !locked &&
+          !(withoutDraft ?? withoutRecipe) && (
+            <GlyphButton
+              type="button"
+              onClick={suggest}
+              disabled={busy}
+              aria-label={`Ny middag ${dayName(date)}`}
+              className="text-2xl"
+            >
+              ↻
+            </GlyphButton>
+          )
+        )}
+      </div>
       <label className={sectionClass}>
         <span className="text-sm text-muted">Notat</span>
         <textarea
-          autoFocus
           aria-label="Notat"
-          value={noteDraft}
+          value={noteDraft ?? note}
           onChange={(e) => setNoteDraft(e.target.value)}
+          readOnly={locked}
           rows={2}
           maxLength={5000}
           placeholder="Gjester, hvem som er borte, rester som skal brukes."
           className={textareaClass}
         />
       </label>
-      {courses && (
-        <label className={sectionClass}>
-          <span className="text-sm text-muted">Middag</span>
-          <input
-            aria-label="Middag"
-            value={coursesDraft ?? courses.join(' + ')}
-            onChange={(e) => setCoursesDraft(e.target.value)}
-            maxLength={200}
-            placeholder="Ingen middag"
-            className="p-2 text-base"
-          />
-        </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          type="checkbox"
+          autoFocus={locked}
+          aria-label="Uten oppskrift"
+          checked={withoutDraft ?? withoutRecipe}
+          onChange={(e) => setWithoutDraft(e.target.checked)}
+          className="size-6"
+        />
+        Uten oppskrift
+      </label>
+      {canMake && (
+        <Button
+          type="button"
+          small
+          onClick={() => {
+            save()
+            onMakeRecipe!()
+          }}
+          disabled={busy}
+          className="self-start"
+        >
+          <Pot /> Lag oppskrift
+        </Button>
       )}
     </form>
   )
@@ -976,10 +1088,11 @@ const amountText = (n: number | null) => (n === null ? '' : String(n).replace('.
 
 const newIngredient: Ingredient = { text: 'ny ingrediens', grams: null, measure: '' }
 
+
 // A Recipe edited as a form: servings, then each step's Ingredient rows and text, each
 // saved as you leave it. Steps can be added anywhere and removed, but not moved.
-function RecipeEditor({ weekId, recipe }: { weekId: string; recipe: StoredRecipe }) {
-  const save = (fields: Partial<Recipe>) => updateRecipe(weekId, recipe.id, fields).catch(console.error)
+function RecipeEditor({ date, recipe, madeAt: made }: { date: string; recipe: Recipe; madeAt?: Timestamp }) {
+  const save = (fields: Partial<Recipe>) => updateRecipe(date, fields).catch(console.error)
   // The steps are saved whole, so each edit builds on the last one saved until a snapshot
   // shows it: leaving one field for the next saves both before either is shown, and a
   // snapshot can arrive without the latest save. Not after the AI remade the Recipe.
@@ -988,7 +1101,7 @@ function RecipeEditor({ weekId, recipe }: { weekId: string; recipe: StoredRecipe
     if (saved.current && JSON.stringify(recipe.steps) === JSON.stringify(saved.current.steps)) saved.current = null
   }, [recipe.steps])
   function saveSteps(edit: (steps: Step[]) => Step[]) {
-    const madeAt = recipe.madeAt?.toMillis()
+    const madeAt = made?.toMillis()
     const last = saved.current?.madeAt === madeAt ? saved.current : null
     const steps = edit(last?.steps ?? recipe.steps)
     saved.current = { steps, madeAt }

@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 // Each stub Recipe has 200 g (2 stk) løk and salt to taste, and the stub matches each wording to a
 // Ware of its name.
 
-const screen = (page: Page) => page.getByRole('dialog', { name: 'Iverksett' })
+const screen = (page: Page) => page.getByRole('dialog', { name: 'Iverksett', exact: true })
 const line = (page: Page, name: string) => screen(page).getByRole('group', { name, exact: true })
 // Opens an Entry's editor by tapping its name. The name and the dishes' button share one
 // element, so a click in its middle can land on the button, depending on the fonts (it does on CI).
@@ -44,12 +44,12 @@ async function addThenMakeRecipes(page: Page, add: (page: Page) => Promise<void>
   await openTab(page, 'Middag')
   await expect(dishes(page)).toHaveCount(6)
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
 }
 
 test('Iverksett sends one Entry per Ware with its dishes, leaving out what is at home', async ({ page }) => {
   await openMiddag(page, { recipes: true })
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   // Six Recipes with løk, one a day.
   await expect(line(page, 'løk')).toContainText('løk · 1200 g (12 stk) · man, tir, ons, fre, lør, søn')
   await expect(line(page, 'salt')).toContainText('salt · man, tir, ons, fre, lør, søn')
@@ -58,7 +58,7 @@ test('Iverksett sends one Entry per Ware with its dishes, leaving out what is at
   await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(screen(page)).toHaveCount(0)
   // Iverksatt: the week has no action left.
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toHaveCount(0)
 
   await expect.poll(async () => (await entries()).map((e) => e.text)).toEqual(['løk'])
   const [løk] = await entries()
@@ -77,15 +77,15 @@ test('Iverksett sends one Entry per Ware with its dishes, leaving out what is at
   // Salt starts unticked next week. Løk is waiting on the List, so its line is left off.
   await page.getByRole('button', { name: 'Neste uke' }).click()
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await expect(line(page, 'salt').getByRole('checkbox')).not.toBeChecked()
   await expect(line(page, 'løk')).toHaveCount(0)
 })
 
 test('a corrected match is used next week without the AI', async ({ page }) => {
   await openMiddag(page, { recipes: true })
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await line(page, 'løk').getByRole('button').click()
   await screen(page).getByRole('textbox', { name: 'Vare' }).fill('løk, rød')
   await screen(page).getByRole('button', { name: 'Lagre' }).click()
@@ -99,8 +99,8 @@ test('a corrected match is used next week without the AI', async ({ page }) => {
   // løk, rød shows the remembered match. Salt is waiting too, so no line is shown.
   await page.getByRole('button', { name: 'Neste uke' }).click()
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await expect(screen(page).getByRole('button', { name: 'Til handlelisten' })).toBeVisible()
   await expect(screen(page).getByRole('group')).toHaveCount(0)
   await expect(line(page, 'løk, rød')).toHaveCount(0)
@@ -115,7 +115,7 @@ test('a Ware already waiting on the List is left off the screen, and gets the di
     await page.getByRole('textbox', { name: 'Notat' }).fill('store')
     await page.getByRole('textbox', { name: 'Notat' }).press('Enter')
   })
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await expect(line(page, 'salt')).toBeVisible()
   await expect(line(page, 'løk')).toHaveCount(0)
   await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
@@ -133,7 +133,7 @@ test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
     await entry(page, 'løk').getByRole('checkbox').click()
     await expect(entry(page, 'løk').getByRole('checkbox')).toBeChecked()
   })
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await expect(line(page, 'løk')).toBeVisible()
   await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
 
@@ -145,10 +145,10 @@ test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
 // Iverksetter this week as the screen proposes it.
 async function confirmed(page: Page) {
   await openMiddag(page, { recipes: true })
-  await page.getByRole('button', { name: 'Iverksett' }).click()
+  await page.getByRole('button', { name: 'Iverksett', exact: true }).click()
   await screen(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(screen(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toHaveCount(0)
   await expect.poll(async () => (await entries()).length).toBe(2)
 }
 

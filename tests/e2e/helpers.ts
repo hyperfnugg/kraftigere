@@ -143,16 +143,26 @@ export async function linkOda(page: Page) {
   await expect(page.getByRole('link', { name: /^Oda: \d+ varer i handlekurven$/ })).toBeVisible()
 }
 
+// Middag plans the days from today on, so the browser's clock stands still at noon on this
+// week's Monday: every day of the week is ahead.
+export async function onMonday(page: Page) {
+  const d = new Date()
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  d.setHours(12, 0, 0, 0)
+  await page.clock.setFixedTime(d)
+}
+
 // The week's dish names (the stub gives six days a dish, Thursday none).
 export const dishes = (page: Page) => page.getByRole('group', { name: /^Oppskrift / })
 
 // Signs in, opens Middag and waits for this week's dish names. With recipes, also makes
 // the Recipes and waits until Iverksett is possible.
 export async function openMiddag(page: Page, { recipes = false } = {}) {
+  await onMonday(page)
   await signIn(page, MEMBERS[0])
   await openTab(page, 'Middag')
   await expect(dishes(page)).toHaveCount(6)
   if (!recipes) return
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
-  await expect(page.getByRole('button', { name: 'Iverksett' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
 }

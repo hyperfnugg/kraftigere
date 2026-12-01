@@ -40,14 +40,15 @@ Middag works one week at a time: the AI makes the whole Menu, "Lag oppskrifter" 
 
 - [x] **CONTEXT.md:** rewrite Day Note, Menu, Meal, Confirm, Outdated and Meals for per-day state, and add "Uten oppskrift" (a term for a day left out of Recipes) and the day's lock and "Nullstill dag".
 - [x] **Commit: per-day Middag terms** *(auto)*
-- [ ] **Data model and rules:** day documents keyed by date with their Recipe, in `src/weeks.ts` (or a renamed module), and Firestore rules checking one day at a time: locked and sent states, the mark, Day Note frozen when locked. Wipe the old week data on the emulator and in production.
-- [ ] **Commit: day documents and rules** *(manual)*, since it touches security rules and wipes data.
-- [ ] **AI per day:** auto-fill of never-stored days from today on, ↻ per day, and batch "Lag oppskrifter" over the open days (`src/ai.ts`, `functions/src/index.ts`, `src/Meals.tsx`).
-- [ ] **Middag UI:** per-day state on the Menu, the "Uten oppskrift" toggle in the day's edit, "Nullstill dag" in the Recipe view, ✓ per day, and the week's one action in the Top Bar. Drop the Menu-level "Utdatert". Update `DESIGN.md`.
-- [ ] **Iverksett over a set of days** (`src/Confirm.tsx`, `src/entries.ts`), marking each day sent.
-- [ ] **Commit: Middag works per day** *(auto)*
-- [ ] **Try it on the dev server**, iterating on feedback. Skipped in AFK mode. *(user)*
-- [ ] **Tests:** unit tests for the day state and the week's action, rules tests, and the Middag and Confirm e2e specs rewritten (`tests/e2e/week.spec.ts`, `tests/e2e/menu.spec.ts`, `tests/e2e/confirm.spec.ts`).
+- [x] **Data model and rules:** `src/days.ts` (was `src/weeks.ts`) stores one document per date in `days/`, with its Recipe in it; the rules check one day at a time (Locked, Confirmed, Without Recipe, stamps) and `weeks` is gone. Rules tests rewritten.
+- [x] **AI per day:** auto-fill of never-stored days from today on, ↻ per day, and batch "Lag oppskrifter" over the open days (`src/ai.ts`, `src/Meals.tsx`). A day the AI gives no dinner, or whose dish is cleared by hand, is Without Recipe. ↻ asks for a dish other than the day's current one.
+- [x] **Middag UI:** per-day state on the Menu, the "Uten oppskrift" toggle in the day's edit, "Nullstill dag" in the Recipe view, ✓ per day, and the week's one action in the Top Bar. The Menu-level "Utdatert" is gone. Tapping a day's name edits it; tapping its dish opens the Recipe. `DESIGN.md` updated.
+- [x] **Iverksett over a set of days** (`src/Confirm.tsx`, `src/matching.ts`), marking each day Confirmed. An Entry's dishes point to their day by date.
+- [x] **Wipe script** `scripts/wipe-weeks.mjs`: removes `weeks/` with their Recipes and the dishes on Entries that pointed to them.
+- [x] **Commit: Middag works per day** *(manual)*, since it changes security rules and user-visible behaviour. The steps above landed as one change: the data model can't change without the screens that use it.
+- [x] **Try it on the dev server**, iterating on feedback. *(user)* What changed from it: each day's next step is a Glyph Button beside it, the Pot ("Lag oppskrift") then ✓, and none while the day is edited; the editor opens on the dish, selected, with ↻ beside it and a Pot "Lag oppskrift" button; it stays open when the window loses focus. The Recipe has "✓ Til handlelisten" and ✎ to rename it (dish too, not Outdated) instead of ↻. Past days without a Recipe are read-only "Ingen middag". ‹ steps back a week at a time to the first stored day, as Firestore can't scan document ids descending.
+- [ ] **Wipe the old week data in production** with `node scripts/wipe-weeks.mjs kraftigere`, before or as this deploys. *(user)*
+- [ ] **Tests:** unit tests for the day state and the week's action, and the Middag and Confirm e2e specs rewritten (`week`, `menu`, `confirm`, `outdated`, `recipe`). `openMiddag` already pins the browser's clock to this week's Monday, since Middag plans from today on.
 - [ ] **Commit: per-day Middag tests** *(manual)*, since it closes out user-visible behaviour.
 - [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-middag-per-day.md plans/done/XX-middag-per-day.md`.
 - [ ] **Commit: complete middag-per-day milestone.** *(auto)*
