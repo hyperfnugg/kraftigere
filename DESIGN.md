@@ -25,11 +25,11 @@ _Look_: a square white box with a 1px black border, no shadow, its tabs as full-
 _Avoid_: Menu (that's the week's dinners), overflow
 
 **Top Bar**:
-What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action; on the Oda tab each step's actions: the Basket and "Fyll handlekurven", then "Legg i handlekurven" and "Hopp over", then the next step with "Bestilt" and "Avbryt". A Status or Error Line goes under them.
+What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action; on the Oda tab each step's actions: the Basket and "Neste", then "‹ Tilbake" and "Fyll handlekurven". A Status or Error Line goes under them.
 _Look_: `<TopBar>`: white, a `line` rule below, sticky at the top.
 
 **Avatar**:
-The signed-in Family Member's initials in More, opening who's signed in and "Logg ut".
+The signed-in Family Member's initials in More, opening who's signed in, "Koble fra Oda" while their Oda Link works, and "Logg ut".
 _Look_: the one round thing in the app, since it stands for a person; `subtle` fill, black initials.
 
 **Dialog**:
@@ -144,7 +144,7 @@ _Look_: `<ErrorLine>`: `danger` text, directly under the control that failed.
 
 ## States
 
-Each UI state has one look, wherever it appears. Domain states (Checked, Outdated, In Basket) keep their names from `CONTEXT.md` and borrow these looks.
+Each UI state has one look, wherever it appears. Domain states (Checked, Outdated) keep their names from `CONTEXT.md` and borrow these looks.
 
 **Current**:
 The Tab you're on.
@@ -177,7 +177,7 @@ _Look_: one `muted` line saying what would be here, such as "Ingen varer".
 
 ### Transitions
 
-Every action goes **Ready → Busy → Ready**. On success the change itself shows; there is no success message. On failure an Error Line appears under the control, and clears on the next try. Changes are instant: no animations, no transitions.
+Every action goes **Ready → Busy → Ready**. On success the change itself shows; there is no success message. The one exception is a handover to another site: after "Fyll handlekurven" the Oda tab says the Basket is filled and the next step is on oda.com, with "Gå til handlekurven" as its Main Action, since leaving Kraft must be explicit. On failure an Error Line appears under the control, and clears on the next try. Changes are instant: no animations, no transitions.
 
 ## Rules
 
