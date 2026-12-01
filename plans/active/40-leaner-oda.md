@@ -24,7 +24,7 @@ Decide which Oda Order concepts to keep, remove the rest end to end (UI, callabl
 - [ ] **Try it on the dev server**, iterating on feedback. Skipped in AFK mode. *(user)*
 - [ ] **Tests:** rules tests and Oda e2e specs updated to the kept flow.
 - [ ] **Commit: leaner Oda Order** *(manual)*, since it touches security rules and user-visible behaviour.
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-leaner-oda.md plans/done/XX-leaner-oda.md`.
+- [ ] **Move plan to `plans/done/`.** `git mv plans/active/40-leaner-oda.md plans/done/40-leaner-oda.md`.
 - [ ] **Commit: complete leaner-oda milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 

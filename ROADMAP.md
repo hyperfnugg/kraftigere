@@ -6,7 +6,7 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 - [Dependency maintenance](plans/active/05-dependency-maintenance.md)
 - [Favourite recipes](plans/active/35-favourite-recipes.md)
-- [Leaner Oda](plans/active/XX-leaner-oda.md): strip the Oda Order down to the parts the Family uses.
+- [Leaner Oda](plans/active/40-leaner-oda.md): strip the Oda Order down to the parts the Family uses.
 
 ## Next
 
