@@ -24,10 +24,10 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 
 - [x] **Glossary, ADR 0008, amendments to ADRs 0005 and 0006, and ROADMAP.** From the grilling on 2026-12-01.
 - [x] **Commit: the Oda Order ends at filling, and Oda Links are personal, in the docs.** *(auto)*
-- [ ] **Vision and DESIGN.md.** `docs/vision/groceries-and-meals.md`'s Oda section and `DESIGN.md`'s Oda parts follow the glossary: three steps, the handover page, no Order Summary or Substitutes.
-- [ ] **Commit: vision and design follow the new Oda Order.** *(auto)*
-- [ ] **Personal Oda Links in the functions.** Tokens in one document per Family Member (by uid), the client registration shared, `odaLinkStart`/`odaCallback`/token refresh per caller. A callable to unlink, and one (or a field on `odaBasket`) saying whether the caller is linked. Rules deny the new documents to every client. Rules tests and unit tests.
-- [ ] **Commit: Oda Links are personal.** *(manual)* — tokens, functions and rules.
+- [x] **Vision and DESIGN.md.** `docs/vision/groceries-and-meals.md`'s Oda section and `DESIGN.md`'s Oda parts follow the glossary: three steps, the handover page, no Order Summary or Substitutes.
+- [x] **Commit: vision and design follow the new Oda Order.** *(auto)*
+- [x] **Personal Oda Links in the functions.** Tokens in one document per Family Member (by email, as the Auth emulator's uids change on every restart), the client registration shared, `odaLinkStart`/`odaCallback`/token refresh per caller. A callable to unlink, and one (or a field on `odaBasket`) saying whether the caller is linked. Rules deny the new documents to every client. Rules tests and unit tests.
+- [x] **Commit: Oda Links are personal.** *(manual)* — tokens, functions and rules.
 - [ ] **Filling in one call.** `odaFill` takes Entries and counts per Oda Product: skips checked Entries, `manipulate_cart` once, Off Sale undo with whole-product removal and the Ware's product removed, otherwise checks off the Entries. Remove `odaSubstitute`, `odaSetPacks`, `odaOrdered`, `odaCancel`, `BasketLine` and their helpers; `basket` leaves the Entry type and the rules. Unit and rules tests.
 - [ ] **Commit: filling checks off, and Kraft forgets the Basket.** *(manual)* — functions, rules and the real Basket.
 - [ ] **The three steps and the handover page** on the Oda tab, state lifted so it survives switching tabs. Picks saved at once. The Groceries lock and `OdaOrderLink` go from Home, Shop and Middag. "Koble fra Oda" in the ⋮ menu.
