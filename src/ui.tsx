@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 
 // The parts DESIGN.md names that recur across screens. Each takes a className for layout only:
 // a second utility for a property one of these sets doesn't reliably win.
@@ -29,6 +29,18 @@ export function Button({
 // The one action a screen or Dialog exists for.
 export function MainAction(props: ButtonProps) {
   return <Button inverted {...props} />
+}
+
+// A Main Action that leaves Kraft for another site, in a new tab: a link that looks like one.
+export function MainActionLink({ className = '', ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a
+      target="_blank"
+      rel="noreferrer"
+      {...props}
+      className={`inline-flex min-h-11 items-center border border-black bg-black px-4 py-2 text-base text-white no-underline ${className}`}
+    />
+  )
 }
 
 // A bare glyph with a hit area of at least 44px. Takes its colour from around it; always give
