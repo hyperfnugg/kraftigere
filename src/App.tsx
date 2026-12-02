@@ -1231,9 +1231,13 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
   const [answered, setAnswered] = useState(new Set<string>())
   // Pack Counts the Family Member has set, by Oda Product. The others start from the dishes.
   const [counts, setCounts] = useState<Record<number, number>>({})
-  // After an Off Sale product, above step 1; after skipping, on the handover page.
+  // After an Off Sale product, in step 1's Top Bar; after skipping, on the handover page.
   const [notice, setNotice] = useState('')
   useEffect(warmUp, [])
+  // Each step starts at the top, so after an Off Sale product "Nye varer" is in view.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [step])
 
   const { chosen } = chooseRows(entries, wares, ticks)
 
@@ -1486,7 +1490,7 @@ function ProductsStep({
 
   return (
     <>
-      {/* The Basket and the next step stay in reach however long the list is. */}
+      {/* The Basket, the next step and what to notice stay in reach however long the list is. */}
       <TopBar className="gap-2">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">{basketLine}</div>
@@ -1494,10 +1498,10 @@ function ProductsStep({
             Neste
           </MainAction>
         </div>
+        {notice && <Notice>{notice}</Notice>}
         {tried && lacking.size > 0 && <ErrorLine>Alle varer må ha et Oda-produkt</ErrorLine>}
         {error && <ErrorLine>{error}</ErrorLine>}
       </TopBar>
-      {notice && <Notice>{notice}</Notice>}
       {section('Nye varer', fresh, awaiting ? 'Finner Oda-produkter …' : undefined)}
       {section('Tidligere kjøpte varer', known)}
       {outside.length > 0 && (
