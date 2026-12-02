@@ -1290,6 +1290,9 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
           setPicks((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id))))
           for (const id of ids) suggested.current.delete(id)
           setAnswered((all) => new Set([...all].filter((id) => !ids.has(id))))
+          // Still chosen, though without an Oda Product they would start unticked.
+          const lost = chosen.filter((r) => r.ware && ids.has(r.ware.id)).map((r) => [r.entry.id, true])
+          setTicks((all) => ({ ...all, ...Object.fromEntries(lost) }))
           setNotice(`Ikke lenger tilgjengelig på Oda: ${names.join(', ')}. Velg et nytt Oda-produkt. Handlekurven er ikke endret.`)
           setStep('products')
         }}

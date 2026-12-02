@@ -31,10 +31,11 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 - [x] **Commit: filling checks off, and Kraft forgets the Basket.** *(manual)* — functions, rules and the real Basket.
 - [x] **The three steps and the handover page** on the Oda tab, kept mounted once opened so it survives switching tabs, as Middag is. Picks are saved on their Wares at "Neste", so rows don't jump between sections while choosing. The Groceries lock and `OdaOrderLink` go from Home, Shop and Middag. "Koble fra Oda" in the ⋮ menu.
 - [ ] **Try it on the dev server**, iterating on feedback, with real Oda: fill, a count of 0, a skipped Entry from a second account, an Off Sale product, unlinking and linking again. Skipped in AFK mode. *(user)*
-- [ ] **Tests.** e2e: rewrite `oda-order.spec.ts` and `pack-counts.spec.ts` for the three steps, delete `substitutes.spec.ts`, and update `hjem.spec.ts` and `scripts/seed.mjs`/`scripts/clear-basket.mjs` for personal links and no `basket`.
-- [ ] **Commit: the Oda Order in three steps.** *(manual)* — user-visible.
-- [ ] **Clean up production.** A one-off script removes `basket` from Entries and deletes `config/odaLink`'s tokens, per ADR 0003. *(user)* runs it after deploy.
-- [ ] **Commit: production clean-up script.** *(manual)*
+- [x] **Tests.** e2e: `oda-order.spec.ts` and `pack-counts.spec.ts` rewritten for the three steps, the handover, Off Sale, a count of 0, an Entry checked off elsewhere, and Koble fra Oda; `substitutes.spec.ts` deleted. The UI landed in its own commit first, with these after.
+- [x] **Commit: the Oda Order in three steps.** *(manual)* — user-visible.
+- [x] **Clean up production script.** `scripts/clear-basket.mjs` becomes `scripts/clean-up-oda-order.mjs`: removes `basket` from Entries and deletes `config/odaLink`, per ADR 0003. Tried on an empty emulator.
+- [x] **Commit: Oda e2e for the three steps, and the production clean-up script.** *(auto)* — the user said to commit at good spots.
+- [ ] **Run the clean-up in production** after deploy: `node scripts/clean-up-oda-order.mjs kraftigere`. Everyone links Oda again. *(user)*
 - [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-simpler-oda.md plans/done/XX-simpler-oda.md`.
 - [ ] **Commit: complete the simpler Oda milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
