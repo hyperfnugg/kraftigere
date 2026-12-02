@@ -131,7 +131,7 @@ function Specimen() {
 
       <Term name="Text Button" note="Reads as the text around it.">
         <div>
-          Neste steg er ditt: <TextButton className="underline">Odabestilling pågår</TextButton>
+          <TextButton className="font-bold">▸ Utenfor Oda (3)</TextButton>
         </div>
       </Term>
 
