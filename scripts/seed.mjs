@@ -77,18 +77,23 @@ export async function seed() {
   await restoreOdaLink()
 }
 
-// In `npm run dev`, the Oda Link the function mirrored to ODA_LINK_FILE comes back, so a
-// restart stays linked. The e2e emulators don't set ODA_LINK_FILE.
+// In `npm run dev`, Kraft's Oda client and each Family Member's tokens, which the functions
+// mirrored to ODA_LINK_FILE, come back, so a restart stays linked. A file from before Oda Links
+// were personal has no `links`, so only its client comes back. The e2e emulators don't set
+// ODA_LINK_FILE.
 async function restoreOdaLink() {
   const file = process.env.ODA_LINK_FILE
   if (!file || !existsSync(file)) return
-  const res = await request(`${documents}/config/odaLink`, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ fields: toFields(JSON.parse(readFileSync(file, 'utf8'))) }),
-  })
-  if (!res.ok) throw new Error(`Oda Link restore failed: ${res.status} ${await res.text()}`)
-  console.log('Restored the Oda Link')
+  const { client, links = {} } = JSON.parse(readFileSync(file, 'utf8'))
+  const writes = [
+    ...(client ? [['config/odaClient', client]] : []),
+    ...Object.entries(links).filter(([, tokens]) => tokens).map(([email, tokens]) => [`odaLinks/${email}`, { tokens }]),
+  ]
+  for (const [path, data] of writes) {
+    const res = await request(`${documents}/${path}`, { method: 'PATCH', headers, body: JSON.stringify({ fields: toFields(data) }) })
+    if (!res.ok) throw new Error(`Oda Link restore failed: ${res.status} ${await res.text()}`)
+  }
+  console.log(`Restored Oda: ${client ? 'the client' : 'no client'}; links for ${Object.keys(links).join(', ') || 'nobody'}`)
 }
 
 // Plain JSON objects, strings and numbers as Firestore REST fields.

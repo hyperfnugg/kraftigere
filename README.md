@@ -18,7 +18,7 @@
 - Installs to the home screen and works offline; changes sync when back online.
 - Dinner for this week and next: Gemini names a dish for each day from the Family's Guidelines and Day Notes, and writes the Recipes when the Family asks. The Family adjusts the days, edits Recipes by hand or by instructing Gemini, and cooks from them: a Modernist Cuisine-style table of Steps on a tablet, stacked on a phone.
 - Iverksett sends a week's Ingredients to the shopping List, one Entry per Ware with the dishes that need it, leaving out what's at home. Gemini matches Ingredients, and the Family's corrections are remembered.
-- The Oda tab fills the Family's Basket on oda.com from the shopping List, through the Oda Link, and Avbryt takes out only the packs it added. The Family orders on oda.com and marks it Bestilt.
+- The Oda tab fills a Family Member's own Basket on oda.com from the shopping List, through their own Oda Link, in three steps: Oda Products, Pack Counts, then filling, which checks those Entries off. They order on oda.com.
 
 ## Stack
 
@@ -43,4 +43,4 @@ Access is limited to a hand-maintained allowlist of family Google accounts — n
 - Firestore security rules gate every read and write on the list by checking `request.auth.token.email in get(/databases/$(database)/documents/config/family).data.members`.
 - Adding or removing a family member is a one-field edit in the Firebase console.
 - Anyone signed in with a non-allowlisted Google account sees a "not authorized" screen; they cannot read or write the list.
-- The Oda functions check the same list before every call. The Oda Link (`/config/odaLink`) is closed to every client; only the functions read it.
+- The Oda functions check the same list before every call. The Oda Links (`/odaLinks/{email}`) and Kraft's registration with Oda (`/config/odaClient`) are closed to every client; only the functions read them.

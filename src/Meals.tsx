@@ -44,7 +44,7 @@ import {
   type Recipe,
   type Step,
 } from './days'
-import { Button, ErrorLine, GlyphButton, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
+import { Button, ErrorLine, GlyphButton, Pot, StatusLine, TopBar } from './ui'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -84,30 +84,12 @@ export function SavedText({
   )
 }
 
-// Says an Oda Order is under way, and goes to it.
-export function OdaOrderLink({ onClick }: { onClick: () => void }) {
-  return (
-    <TextButton onClick={onClick} className="underline">
-      Odabestilling pågår
-    </TextButton>
-  )
-}
-
 // A day's name, like "mandag".
 const dayName = (date: string) => DAY_NAMES[dayOf(date)].toLowerCase()
 
 // "What's for dinner": planning a week's days from Guidelines and Day Notes, and cooking from
 // their Recipes. A dish tapped on the List opens at its day's Recipe (openAt, a date).
-// ordering: an Oda Order lasts, so Iverksett waits.
-export function MealsTab({
-  openAt,
-  ordering,
-  onOdaOrder,
-}: {
-  openAt: string | null
-  ordering: boolean
-  onOdaOrder: () => void
-}) {
+export function MealsTab({ openAt }: { openAt: string | null }) {
   const [weekId, setWeekId] = useState(() => isoWeekId(openAt ? parseDateId(openAt) : new Date()))
   const guidelines = useGuidelines()
   const week = useWeekDays(weekId)
@@ -168,8 +150,6 @@ export function MealsTab({
           guidelines={guidelines}
           job={job}
           openAt={openAt && dates.includes(openAt) ? openAt : undefined}
-          ordering={ordering}
-          onOdaOrder={onOdaOrder}
         />
       )}
     </>
@@ -340,8 +320,6 @@ function MenuSection({
   guidelines,
   job,
   openAt,
-  ordering,
-  onOdaOrder,
   switcher,
 }: {
   weekId: string
@@ -350,8 +328,6 @@ function MenuSection({
   guidelines: Guidelines
   job: Job
   openAt?: string
-  ordering: boolean
-  onOdaOrder: () => void
   switcher: ReactNode
 }) {
   const { busy, error, run, pending } = job
@@ -398,7 +374,7 @@ function MenuSection({
   const confirmButton = (date: string) => (
     <GlyphButton
       onClick={() => setConfirming([date])}
-      disabled={!!busy || ordering}
+      disabled={!!busy}
       aria-label={`Iverksett ${dayName(date)}`}
       title="Iverksett"
       className="text-2xl"
@@ -427,7 +403,7 @@ function MenuSection({
         glyph
         inverted
         onClick={() => setConfirming(weekNext.dates)}
-        disabled={!!busy || ordering}
+        disabled={!!busy}
         aria-label="Iverksett"
         title="Iverksett"
       >
@@ -458,11 +434,6 @@ function MenuSection({
             {'⚙︎'}
           </Button>
         </div>
-        {ordering && days.some(readyToConfirm) && (
-          <Notice>
-            <OdaOrderLink onClick={onOdaOrder} />
-          </Notice>
-        )}
         {busy && <StatusLine>{busy}</StatusLine>}
         {error && <ErrorLine>{error}</ErrorLine>}
       </TopBar>
@@ -576,7 +547,7 @@ function MenuSection({
           job={job}
           onClose={() => setOpenRecipe(null)}
           onConfirm={
-            readyToConfirm(open) && !ordering
+            readyToConfirm(open)
               ? () => {
                   // Iverksett goes back to the Menu, so the Recipe closes behind it.
                   setOpenRecipe(null)
@@ -586,7 +557,7 @@ function MenuSection({
           }
         />
       )}
-      {confirmDays && !ordering && <ConfirmView days={confirmDays} onClose={() => setConfirming(null)} />}
+      {confirmDays && <ConfirmView days={confirmDays} onClose={() => setConfirming(null)} />}
     </section>
   )
 }

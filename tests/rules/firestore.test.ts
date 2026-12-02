@@ -73,16 +73,19 @@ function add(db: Firestore, entry: object = newEntry(), ware: object | null = co
   return batch.commit()
 }
 
-describe('/config/odaLink', () => {
-  test('no client can read or write the Oda Link, not even a Family Member', async () => {
+describe('Oda Links', () => {
+  test("no client can read or write Kraft's Oda client or an Oda Link, not even the Family Member's own", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'config/odaLink'), { tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: 0 } })
+      await setDoc(doc(ctx.firestore(), 'config/odaClient'), { clientId: 'c' })
+      await setDoc(doc(ctx.firestore(), `odaLinks/${MEMBER}`), { tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: 0 } })
     })
     for (const db of [member(), outsider(), anon()]) {
-      await assertFails(getDoc(doc(db, 'config/odaLink')))
-      await assertFails(setDoc(doc(db, 'config/odaLink'), { tokens: {} }))
-      await assertFails(updateDoc(doc(db, 'config/odaLink'), { tokens: {} }))
-      await assertFails(deleteDoc(doc(db, 'config/odaLink')))
+      for (const path of ['config/odaClient', `odaLinks/${MEMBER}`]) {
+        await assertFails(getDoc(doc(db, path)))
+        await assertFails(setDoc(doc(db, path), { tokens: {} }))
+        await assertFails(updateDoc(doc(db, path), { tokens: {} }))
+        await assertFails(deleteDoc(doc(db, path)))
+      }
     }
   })
 })
@@ -160,7 +163,9 @@ describe('/entries shape', () => {
   })
 })
 
-describe('/entries In Basket', () => {
+// Before ADR 0008 an Oda Order put a basket on its Entries and locked them. The clean-up removes
+// any left in production; until then they don't lock anything.
+describe('/entries with a basket left from an earlier Oda Order', () => {
   const basket = { productId: 430, quantity: 1 }
 
   beforeEach(async () => {
@@ -175,18 +180,11 @@ describe('/entries In Basket', () => {
     await assertFails(updateDoc(doc(member(), 'entries/e2'), { basket: deleteField() }))
   })
 
-  test('an In Basket Entry cannot be checked off, changed or removed', async () => {
+  test('the Entry can be checked off, changed and removed', async () => {
     const e2 = doc(member(), 'entries/e2')
-    await assertSucceeds(getDoc(e2))
-    await assertFails(updateDoc(e2, { checked: true, checkedAt: serverTimestamp() }))
-    await assertFails(updateDoc(e2, { note: 'lots' }))
-    await assertFails(deleteDoc(e2))
-  })
-
-  test('other Entries can still be changed and removed', async () => {
-    const e1 = doc(member(), 'entries/e1')
-    await assertSucceeds(updateDoc(e1, { note: 'lots' }))
-    await assertSucceeds(deleteDoc(e1))
+    await assertSucceeds(updateDoc(e2, { checked: true, checkedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(e2, { note: 'lots' }))
+    await assertSucceeds(deleteDoc(e2))
   })
 })
 
