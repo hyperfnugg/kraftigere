@@ -5,14 +5,10 @@ import { callable } from './firebase'
 
 export type Basket = { linked: false } | { linked: true; items: number; url: string }
 type Linked = { linked: boolean }
-type SubstituteEntry = { id: string; product: { id: number; name: string; packText: string } }
+type Filled = { linked: false } | { linked: true; skipped: string[]; offSale?: string[] }
 
 const odaBasket = callable<void, Basket>('odaBasket')
-const odaFill = callable<{ entries: string[] }, Linked & { unavailable?: string[] }>('odaFill')
-const odaSubstitute = callable<{ entries: SubstituteEntry[] }, Linked>('odaSubstitute')
-const odaSetPacks = callable<{ products: { productId: number; count: number }[]; starting: boolean }, Linked>('odaSetPacks')
-const odaOrdered = callable<void, void>('odaOrdered')
-const odaCancel = callable<void, Linked>('odaCancel')
+const odaFill = callable<{ entries: string[]; packs: { productId: number; count: number }[] }, Filled>('odaFill')
 const odaLinkStart = callable<void, { url: string }>('odaLinkStart')
 
 // A product_search result: an Oda Product with today's price and availability.
@@ -42,35 +38,16 @@ export function parseOdaUrl(text: string) {
   return m ? { id: Number(m[1]), words: (m[2] ?? '').replaceAll('-', ' ') } : null
 }
 
-// Fills the Basket with one pack of each Oda Product, which starts the Oda Order. Says which Entries
-// turned out unavailable.
-export async function fillBasket(entries: string[]) {
-  return (await odaFill({ entries })).data
+// Fills the Family Member's own Basket with these Pack Counts and checks the Entries off, which ends
+// the Oda Order. Names the Entries skipped as already checked off, or, if a product turned out Off
+// Sale, the Wares that lost it, in which case nothing was filled or checked off.
+export async function fillBasket(entries: string[], packs: { productId: number; count: number }[]) {
+  return (await odaFill({ entries, packs })).data
 }
 
-// Ends the step after filling: these go in the Basket, and any other Entry waiting is Left Out.
-export async function substituteBasket(entries: SubstituteEntry[]) {
-  return (await odaSubstitute({ entries })).data.linked
-}
-
-// Sets Pack Counts by Oda Product, in the real Basket. Starting counts only touch products not yet
-// counted, so they never overwrite a count someone has set.
-export async function setPacks(products: { productId: number; count: number }[], starting = false) {
-  return (await odaSetPacks({ products, starting })).data.linked
-}
-
-// Ordered: checks off the In Basket Entries.
-export async function orderedOda() {
-  await odaOrdered()
-}
-
-// Cancelled: empties the Basket and leaves the In Basket Entries unchecked.
-export async function cancelOda() {
-  return (await odaCancel()).data.linked
-}
-
-// The Basket, read once when Shop opens. 'error' when Oda or the function doesn't answer.
-export function useBasket() {
+// The Family Member's Basket, read when the screen opens and again whenever `refresh` changes.
+// 'error' when Oda or the function doesn't answer. What was read last shows until the next arrives.
+export function useBasket(refresh?: unknown) {
   const [basket, setBasket] = useState<Basket | 'error' | null>(null)
   useEffect(() => {
     let current = true
@@ -81,7 +58,7 @@ export function useBasket() {
     return () => {
       current = false
     }
-  }, [])
+  }, [refresh])
   return basket
 }
 

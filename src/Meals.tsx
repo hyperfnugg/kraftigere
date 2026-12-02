@@ -43,7 +43,7 @@ import {
   type StoredRecipe,
   type Week,
 } from './weeks'
-import { Button, ErrorLine, GlyphButton, Notice, StatusLine, TextButton, TopBar } from './ui'
+import { Button, ErrorLine, GlyphButton, StatusLine, TopBar } from './ui'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -85,25 +85,7 @@ export function SavedText({
 
 // "What's for dinner": planning the week's Menu from Guidelines and Day Notes, and cooking
 // from its Recipes. A dish tapped on the List opens with its Recipe.
-// Says an Oda Order is under way, and goes to it.
-export function OdaOrderLink({ onClick }: { onClick: () => void }) {
-  return (
-    <TextButton onClick={onClick} className="underline">
-      Odabestilling pågår
-    </TextButton>
-  )
-}
-
-// ordering: an Oda Order lasts, so Iverksett waits.
-export function MealsTab({
-  openAt,
-  ordering,
-  onOdaOrder,
-}: {
-  openAt: { week: string; recipe: string } | null
-  ordering: boolean
-  onOdaOrder: () => void
-}) {
+export function MealsTab({ openAt }: { openAt: { week: string; recipe: string } | null }) {
   const [weekId, setWeekId] = useState(() => openAt?.week ?? isoWeekId(new Date()))
   const menuWeeks = useMenuWeeks()
   const guidelines = useGuidelines()
@@ -162,8 +144,6 @@ export function MealsTab({
           recipes={recipes}
           job={job}
           openAt={openAt?.week === weekId ? openAt.recipe : undefined}
-          ordering={ordering}
-          onOdaOrder={onOdaOrder}
         />
       )}
     </>
@@ -380,8 +360,6 @@ function MenuSection({
   recipes,
   job,
   openAt,
-  ordering,
-  onOdaOrder,
   switcher,
 }: {
   weekId: string
@@ -390,8 +368,6 @@ function MenuSection({
   recipes: Record<string, StoredRecipe>
   job: Job
   openAt?: string
-  ordering: boolean
-  onOdaOrder: () => void
   switcher: ReactNode
 }) {
   const { busy, error, run, pending } = job
@@ -473,7 +449,7 @@ function MenuSection({
       glyph
       inverted
       onClick={() => setConfirming(true)}
-      disabled={!!busy || !ready || ordering}
+      disabled={!!busy || !ready}
       aria-label="Iverksett"
       title="Iverksett"
     >
@@ -500,11 +476,6 @@ function MenuSection({
             {'\u2699\uFE0E'}
           </Button>
         </div>
-        {ordering && !confirmed && (
-          <Notice>
-            <OdaOrderLink onClick={onOdaOrder} />
-          </Notice>
-        )}
         {busy && <StatusLine>{busy}</StatusLine>}
         {error && <ErrorLine>{error}</ErrorLine>}
       </TopBar>
@@ -623,7 +594,7 @@ function MenuSection({
           onClose={() => setOpenRecipe(null)}
         />
       )}
-      {confirming && !ordering && <ConfirmView weekId={weekId} recipes={recipes} onClose={() => setConfirming(false)} />}
+      {confirming && <ConfirmView weekId={weekId} recipes={recipes} onClose={() => setConfirming(false)} />}
     </section>
   )
 }
