@@ -169,12 +169,10 @@ export function useWares() {
   return wares
 }
 
-// Up to 5 Staples that aren't already waiting on the List, for what's typed: names starting
-// with it first, then names containing it, each ordered by how often they're added. With
+// Up to 5 Staples for what's typed, waiting on the List or not: names starting with it first, then names containing it, each ordered by how often they're added. With
 // nothing typed, the most added.
-export function suggest(wares: Ware[], text: string, entries: Entry[]) {
-  const waiting = new Set(entries.filter((e) => !e.checked).map((e) => e.ware))
-  const staples = wares.filter((w) => isStaple(w) && !waiting.has(w.id))
+export function suggest(wares: Ware[], text: string) {
+  const staples = wares.filter(isStaple)
   const byCount = (a: Ware, b: Ware) => b.addCount - a.addCount
   const t = wareId(text)
   if (!t) return staples.sort(byCount).slice(0, 5)

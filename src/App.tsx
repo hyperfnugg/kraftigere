@@ -299,6 +299,7 @@ function Home({
   onDishes: (entry: Entry) => void
 }) {
   const wares = useWares()
+  // What's typed, without the completion shown after it.
   const [text, setText] = useState('')
   const [open, setOpen] = useState<{ entryId: string; note: string } | null>(null)
 
@@ -312,15 +313,36 @@ function Home({
     .toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))
 
   // The Staples suggested for what's typed, none until something is: + beside the field
-  // has the most added. Adding takes picking one, or +.
-  const typedWare = wares.find((w) => w.id === wareId(typed))
-  const choices = typed ? suggest(wares, typed, entries).map((w) => ({ id: w.id, name: w.name })) : []
+  // has the most added. Those waiting are suggested too, and picking one opens its Entry.
+  const choices = typed ? suggest(wares, typed).map((w) => ({ id: w.id, name: w.name })) : []
   const [picking, setPicking] = useState(false)
 
-  // + adds what's typed as it is. With nothing typed, it opens the most added Staples to
+  // The field completes what's typed to the first choice starting with it, the rest selected
+  // so typing goes on over it. Deleting drops the completion until the next character.
+  const [completing, setCompleting] = useState(true)
+  const completion = completing
+    ? choices.find((c) => c.name.length > text.length && c.name.toLowerCase().startsWith(text.toLowerCase()))
+    : undefined
+  const value = completion ? text + completion.name.slice(text.length) : text
+  useLayoutEffect(() => {
+    const field = addField.current
+    if (completion && field && document.activeElement === field) field.setSelectionRange(text.length, value.length)
+  }, [completion, text.length, value.length])
+
+  // What the field shows, as the Staple of that name if there is one.
+  const shown = typedName(value)
+  const shownWare = wares.find((w) => w.id === wareId(shown))
+
+  function type(next: string, deleting = false) {
+    setText(next)
+    setCompleting(!deleting)
+    setActive(-1)
+  }
+
+  // + adds what the field shows. With nothing typed, it opens the most added Staples to
   // pick several at once.
   function plus() {
-    if (typed) add(typedWare?.name ?? typed)
+    if (shown) add(shownWare?.name ?? shown)
     else {
       setActive(-1)
       setPicking(true)
@@ -335,7 +357,7 @@ function Home({
   // is cut off, and are measured out of the keyboard's reach.
   const chipRow = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ count: Infinity, height: 0 })
-  const shown = Math.min(fit.count, choices.length)
+  const fitting = Math.min(fit.count, choices.length)
   useLayoutEffect(() => {
     const row = chipRow.current
     if (!row) return
@@ -353,15 +375,18 @@ function Home({
   })
 
   function onAddKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown' && shown > 0) {
+    if (e.key === 'ArrowDown' && fitting > 0) {
       e.preventDefault()
-      setActive(Math.min(active + 1, shown - 1))
+      setActive(Math.min(active + 1, fitting - 1))
     } else if (e.key === 'ArrowUp' && active >= 0) {
       e.preventDefault()
       setActive(active - 1)
     } else if (e.key === 'Escape' && highlighted) {
       e.nativeEvent.stopPropagation()
       setActive(-1)
+    } else if (e.key === 'Escape' && completion) {
+      e.nativeEvent.stopPropagation()
+      setCompleting(false)
     } else if (e.key === 'Escape' && text) {
       e.nativeEvent.stopPropagation()
       setText('')
@@ -372,15 +397,15 @@ function Home({
   function add(name: string) {
     const waiting = addEntry(name, entries, wares)
     if (waiting) setOpen({ entryId: waiting.id, note: waiting.note ?? '' })
-    setText('')
-    setActive(-1)
+    type('')
   }
 
-  // Enter adds only a highlighted choice. Otherwise it goes to the List, keeping the
-  // filter, which on a phone also puts the keyboard away.
+  // Enter adds a highlighted choice, or else what the field shows, like +. With nothing
+  // typed it goes to the List, which on a phone also puts the keyboard away.
   function onEnter(e: FormEvent) {
     e.preventDefault()
     if (highlighted) add(highlighted.name)
+    else if (shown) add(shownWare?.name ?? shown)
     else if (currentId) focusRow(currentId)
     else addField.current?.blur()
   }
@@ -419,8 +444,7 @@ function Home({
       if (row) focusRow(row.id, onPots.current)
     } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()
-      setText(text + e.key)
-      setActive(-1)
+      type(text + e.key)
       addField.current?.focus()
     }
   }
@@ -471,17 +495,14 @@ function Home({
           <div className="relative flex flex-1">
             <input
               ref={addField}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value)
-                setActive(-1)
-              }}
+              value={value}
+              onChange={(e) => type(e.target.value, (e.nativeEvent as InputEvent).inputType?.startsWith('delete'))}
               onKeyDown={onAddKeyDown}
               role="combobox"
               aria-expanded={choices.length > 0}
               enterKeyHint="done"
               aria-controls={listId}
-              aria-autocomplete="list"
+              aria-autocomplete="both"
               aria-activedescendant={highlighted ? `${listId}-${active}` : undefined}
               maxLength={100}
               placeholder="Hva trenger vi?"
@@ -494,8 +515,7 @@ function Home({
                 aria-label="Tøm"
                 title="Tøm"
                 onClick={() => {
-                  setText('')
-                  setActive(-1)
+                  type('')
                   addField.current?.focus()
                 }}
                 className="absolute inset-y-0 right-0 w-10 text-xl leading-none"
@@ -528,7 +548,7 @@ function Home({
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
-                aria-hidden={i >= shown || undefined}
+                aria-hidden={i >= fitting || undefined}
                 tabIndex={-1}
                 onClick={() => add(s.name)}
                 // A long name is cut short rather than pushing past the row.
