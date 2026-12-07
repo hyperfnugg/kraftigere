@@ -164,6 +164,31 @@ service cloud.firestore {
              recipe.steps is list && recipe.steps.size() <= 30;
     }
 
+    // A Favourite: a copy of a Recipe the Family likes. No two share a name, which the app
+    // keeps to, as rules can't query. Its name, servings and steps are replaced by ☆ on a
+    // Recipe of that name, or saved back by "Lagre". uses only goes up, at Confirm, by at most a week's days.
+    function isFavouriteContents(f) {
+      return f.name is string && f.name.size() >= 1 && f.name.size() <= 200 &&
+             f.servings is int && f.servings >= 1 && f.servings <= 50 &&
+             f.steps is list && f.steps.size() <= 30;
+    }
+
+    match /favourites/{favouriteId} {
+      allow read, delete: if isFamily();
+      allow create: if isFamily() &&
+                       request.resource.data.keys().hasOnly(['name', 'servings', 'steps', 'uses']) &&
+                       request.resource.data.keys().hasAll(['name', 'servings', 'steps', 'uses']) &&
+                       isFavouriteContents(request.resource.data) &&
+                       request.resource.data.uses == 0;
+      allow update: if isFamily() &&
+                       ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'servings', 'steps']) &&
+                         isFavouriteContents(request.resource.data)) ||
+                        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses']) &&
+                         request.resource.data.uses is int &&
+                         request.resource.data.uses > resource.data.uses &&
+                         request.resource.data.uses <= resource.data.uses + 7));
+    }
+
     // Locked: the day has a Recipe that Without Recipe doesn't hide.
     function isLocked(day) {
       return 'recipe' in day && day.get('withoutRecipe', false) != true;
@@ -174,16 +199,18 @@ service cloud.firestore {
     // the AI last made the Recipe, and hand edits leave it alone. A Locked day keeps its dish
     // and Note. confirmedAt is when the day was Confirmed, which happens once, to a Locked
     // day; after that only its Recipe changes, by hand. Renaming a Locked day's Recipe renames
-    // its dish too, unstamped, since what the Recipe was made from hasn't changed.
+    // its dish too, unstamped, since what the Recipe was made from hasn't changed. favourite is
+    // the Favourite the Recipe was placed from or made into, which existed when it was set; it
+    // goes with the Recipe.
     function isRename(before, after, changed) {
       return isLocked(before) && isLocked(after) && after.dish == after.recipe.course &&
-             !changed.hasAny(['dishAt', 'note', 'noteAt', 'withoutRecipe', 'madeAt', 'confirmedAt']);
+             !changed.hasAny(['dishAt', 'note', 'noteAt', 'withoutRecipe', 'madeAt', 'confirmedAt', 'favourite']);
     }
 
     function isDay(before, after) {
       let changed = after.diff(before).affectedKeys();
       let renamed = changed.hasAny(['dish']) && isRename(before, after, changed);
-      return after.keys().hasOnly(['dish', 'dishAt', 'note', 'noteAt', 'withoutRecipe', 'recipe', 'madeAt', 'confirmedAt']) &&
+      return after.keys().hasOnly(['dish', 'dishAt', 'note', 'noteAt', 'withoutRecipe', 'recipe', 'madeAt', 'confirmedAt', 'favourite']) &&
              (!('dish' in after) || (after.dish is string && after.dish.size() <= 200)) &&
              ('dish' in after) == ('dishAt' in after) && stampedIfChanged(changed, 'dishAt', after) &&
              (!changed.hasAny(['dish']) || after.dishAt == request.time || renamed) &&
@@ -193,6 +220,9 @@ service cloud.firestore {
              (!('withoutRecipe' in after) || after.withoutRecipe is bool) &&
              (!('recipe' in after) || isRecipe(after.recipe)) &&
              ('recipe' in after) == ('madeAt' in after) && stampedIfChanged(changed, 'madeAt', after) &&
+             (!('favourite' in after) || (after.favourite is string && 'recipe' in after)) &&
+             (!changed.hasAny(['favourite']) || !('favourite' in after) ||
+              existsAfter(/databases/$(database)/documents/favourites/$(after.favourite))) &&
              (!isLocked(before) || (!changed.hasAny(['dishAt', 'note', 'noteAt']) &&
                                     (!changed.hasAny(['dish']) || renamed))) &&
              (!changed.hasAny(['confirmedAt']) ||

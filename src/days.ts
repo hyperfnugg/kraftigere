@@ -80,6 +80,9 @@ export type DayDoc = {
   // The Recipe, and when the AI last made it; hand edits leave madeAt alone.
   recipe?: Recipe
   madeAt?: Timestamp
+  // The Favourite (by id) the Recipe was placed from, or made into. Remade by the AI, it's
+  // no longer from it.
+  favourite?: string
   // When the day was Confirmed. It happens once.
   confirmedAt?: Timestamp
 }
@@ -230,9 +233,9 @@ export function setMadeDishes(dishes: Record<string, string>) {
   return batch.commit()
 }
 
-// A Recipe the AI made, which Locks the day.
+// A Recipe the AI made, which Locks the day. It's no longer from a Favourite.
 export function setMadeRecipe(date: string, recipe: Recipe) {
-  return setDoc(dayRef(date), { recipe, madeAt: serverTimestamp() }, { merge: true })
+  return setDoc(dayRef(date), { recipe, madeAt: serverTimestamp(), favourite: deleteField() }, { merge: true })
 }
 
 // A Recipe edited by hand: only the fields that changed, so two people editing different
@@ -249,5 +252,5 @@ export function renameRecipe(date: string, name: string) {
 
 // "Nullstill dag": drops the Recipe, which unlocks the day.
 export function resetDay(date: string) {
-  return updateDoc(dayRef(date), { recipe: deleteField(), madeAt: deleteField() })
+  return updateDoc(dayRef(date), { recipe: deleteField(), madeAt: deleteField(), favourite: deleteField() })
 }

@@ -398,6 +398,57 @@ describe('/entries made by Iverksett', () => {
   })
 })
 
+describe('/favourites', () => {
+  const favourite = (db: Firestore, id = 'taco') => doc(db, `favourites/${id}`)
+  const contents = (fields: object = {}) => ({
+    name: 'Taco',
+    servings: 4,
+    steps: [{ ingredients: [{ text: 'kjøttdeig', grams: 400, measure: '' }], instructions: ['Stek kjøttet.'] }],
+    ...fields,
+  })
+  const made = (fields: object = {}) => ({ ...contents(), uses: 0, ...fields })
+
+  test('a Family Member can read, make and remove a Favourite, a non-member cannot', async () => {
+    await assertSucceeds(setDoc(favourite(member()), made()))
+    await assertSucceeds(getDocs(collection(member(), 'favourites')))
+    await assertFails(getDocs(collection(outsider(), 'favourites')))
+    await assertFails(setDoc(favourite(outsider(), 'suppe'), made({ name: 'Suppe' })))
+    await assertFails(deleteDoc(favourite(outsider())))
+    await assertSucceeds(deleteDoc(favourite(member())))
+  })
+
+  test('a Favourite in the wrong shape, or made with uses, is refused', async () => {
+    await assertFails(setDoc(favourite(member()), made({ name: '' })))
+    await assertFails(setDoc(favourite(member()), made({ servings: 0 })))
+    await assertFails(setDoc(favourite(member()), made({ servings: 2.5 })))
+    await assertFails(setDoc(favourite(member()), made({ steps: 'Stek kjøttet.' })))
+    await assertFails(setDoc(favourite(member()), made({ steps: Array(31).fill({ ingredients: [], instructions: [] }) })))
+    await assertFails(setDoc(favourite(member()), made({ uses: 3 })))
+    await assertFails(setDoc(favourite(member()), made({ rating: 5 })))
+    await assertFails(setDoc(favourite(member()), contents()))
+  })
+
+  test('its contents can be replaced, keeping its uses', async () => {
+    await assertSucceeds(setDoc(favourite(member()), made()))
+    await assertSucceeds(updateDoc(favourite(member()), contents({ name: 'taco', servings: 6 })))
+    await assertSucceeds(updateDoc(favourite(member()), { servings: 2, steps: [] }))
+    await assertFails(updateDoc(favourite(member()), { servings: 0 }))
+    await assertFails(updateDoc(favourite(member()), { ...contents(), rating: 5 }))
+    // Made again, its uses would start over.
+    await assertSucceeds(updateDoc(favourite(member()), { uses: increment(1) }))
+    await assertFails(setDoc(favourite(member()), made()))
+  })
+
+  test('uses only go up, by at most a week of days, and on their own', async () => {
+    await assertSucceeds(setDoc(favourite(member()), made()))
+    await assertSucceeds(updateDoc(favourite(member()), { uses: increment(1) }))
+    await assertSucceeds(updateDoc(favourite(member()), { uses: increment(7) }))
+    await assertFails(updateDoc(favourite(member()), { uses: increment(8) }))
+    await assertFails(updateDoc(favourite(member()), { uses: increment(-1) }))
+    await assertFails(updateDoc(favourite(member()), { uses: increment(1), servings: 2 }))
+  })
+})
+
 describe('config/family', () => {
   test('a Family Member can read but not write', async () => {
     const db = member()
@@ -556,6 +607,47 @@ describe('/days', () => {
     await locked(member())
     await assertSucceeds(setDoc(day(member()), { withoutRecipe: true }, { merge: true }))
     await assertFails(updateDoc(day(member()), confirm))
+  })
+
+  test('a Recipe placed from a Favourite is stamped like a made one and names the Favourite', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'favourites/taco'), { name: 'Taco', servings: 4, steps: [], uses: 0 })
+    })
+    const place = (fields: object = {}) =>
+      setDoc(day(member()), { ...dish('Taco'), ...made(), favourite: 'taco', ...fields }, { merge: true })
+    await assertFails(place({ favourite: 'lasagne' }))
+    await assertFails(place({ favourite: 7 }))
+    await assertFails(setDoc(day(member()), { ...dish('Taco'), favourite: 'taco' }))
+    await assertSucceeds(place())
+    // ↻ unlinks it, and so does a reset.
+    await assertSucceeds(setDoc(day(member()), { ...made(), favourite: deleteField() }, { merge: true }))
+    await assertSucceeds(updateDoc(day(member()), { favourite: 'taco' }))
+    await assertSucceeds(updateDoc(day(member()), { ...reset, favourite: deleteField() }))
+    await assertFails(updateDoc(day(member()), { favourite: 'taco' }))
+  })
+
+  test('☆ makes a Favourite and links the day to it in one batch, also once Confirmed', async () => {
+    await locked(member())
+    await assertSucceeds(updateDoc(day(member()), confirm))
+    const db = member()
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'favourites/taco'), { name: 'Taco', servings: 4, steps: [], uses: 0 })
+    batch.update(day(db), { favourite: 'taco' })
+    await assertSucceeds(batch.commit())
+    // A Favourite that's gone may still be named by a day, which keeps changing by hand.
+    await assertSucceeds(deleteDoc(doc(member(), 'favourites/taco')))
+    await assertSucceeds(updateDoc(day(member()), { 'recipe.servings': 6 }))
+  })
+
+  test('a planned day follows its Favourite, renamed with it unstamped, and can split off from it', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'favourites/f1'), { name: 'Taco', servings: 4, steps: [], uses: 0 })
+    })
+    await assertSucceeds(setDoc(day(member()), { ...dish('Taco'), ...made(), favourite: 'f1' }))
+    await assertSucceeds(updateDoc(day(member()), { dish: 'Fredagstaco', recipe: recipe({ course: 'Fredagstaco', servings: 6 }) }))
+    await assertFails(updateDoc(day(member()), { dish: 'Suppe', recipe: recipe({ course: 'Grøt' }) }))
+    await assertSucceeds(updateDoc(day(member()), confirm))
+    await assertSucceeds(updateDoc(day(member()), { favourite: deleteField() }))
   })
 
   test('a day cannot be deleted', async () => {
