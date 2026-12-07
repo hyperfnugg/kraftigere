@@ -19,6 +19,10 @@ test('the List is alphabetical, and what is typed filters it until Esc or × cle
 
   await field(page).fill('me')
   await expect(page.getByRole('listitem')).toHaveText(['Melk'])
+  // The first Esc drops the completion, the second clears.
+  await expect(field(page)).toHaveValue('melk')
+  await field(page).press('Escape')
+  await expect(field(page)).toHaveValue('me')
   await field(page).press('Escape')
   await expect(field(page)).toHaveValue('')
   await expect(page.getByRole('listitem')).toHaveCount(3)
@@ -31,24 +35,61 @@ test('the List is alphabetical, and what is typed filters it until Esc or × cle
   await expect(field(page)).toBeFocused()
 })
 
-test('Enter never adds by itself; + beside the field adds what is typed, without stray punctuation', async ({ page }) => {
+// What the field holds, and the part of it selected.
+const selection = (page: Page) =>
+  field(page).evaluate((el: HTMLInputElement) => [el.value, el.value.slice(el.selectionStart!, el.selectionEnd!)])
+
+test('the field completes to the first Staple starting with what is typed, and Enter adds it', async ({ page }) => {
+  await writeDoc('wares/melk', ware('Melk', 3))
+  await writeDoc('wares/mel', ware('Mel', 1))
+  await signIn(page, MEMBERS[0])
+  // The Wares' chips come once they load.
+  await field(page).fill('mel')
+  await expect(chip(page, 'Melk')).toBeVisible()
+  await field(page).fill('')
+
+  // The completion is selected, so typing goes on over it.
+  await field(page).pressSequentially('me')
+  await expect.poll(() => selection(page)).toEqual(['melk', 'lk'])
+  await field(page).pressSequentially('l')
+  await expect.poll(() => selection(page)).toEqual(['melk', 'k'])
+  await field(page).press('Enter')
+  await expect(page.getByRole('listitem')).toHaveText(['Melk'])
+  await expect(field(page)).toHaveValue('')
+  await expect.poll(async () => (await readDoc('wares/melk')).addCount.integerValue).toBe('4')
+
+  // Backspace drops the completion, so Enter adds what's typed: here the Staple Mel.
+  await field(page).pressSequentially('mel')
+  await expect.poll(() => selection(page)).toEqual(['melk', 'k'])
+  await field(page).press('Backspace')
+  await expect.poll(() => selection(page)).toEqual(['mel', ''])
+  await field(page).press('Enter')
+  await expect(page.getByRole('listitem')).toHaveText(['Mel', 'Melk'])
+  await expect.poll(async () => (await readDoc('wares/mel')).addCount.integerValue).toBe('2')
+})
+
+test('Enter adds what is typed as a new Ware when no Staple starts with it, and + does as Enter', async ({ page }) => {
+  await writeDoc('wares/melk', ware('Melk', 3))
   await signIn(page, MEMBERS[0])
   // No chips until something is typed.
   await expect(page.getByRole('option')).toHaveCount(0)
   await field(page).fill(' Ost. ')
   await field(page).press('Enter')
-  await expect(page.getByRole('listitem')).toHaveCount(0)
-
-  await plus(page).click()
   await expect(page.getByRole('listitem')).toHaveText(['Ost'])
   await expect(field(page)).toHaveValue('')
   await expect.poll(async () => (await readDoc('wares/ost').catch(() => null))?.name.stringValue).toBe('Ost')
+
+  // + adds what the field shows, completion included.
+  await field(page).fill('me')
+  await expect(field(page)).toHaveValue('melk')
+  await plus(page).click()
+  await expect(page.getByRole('listitem')).toHaveText(['Melk', 'Ost'])
 
   // From the keyboard too.
   await field(page).fill('Brød')
   await plus(page).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('listitem')).toHaveText(['Brød', 'Ost'])
+  await expect(page.getByRole('listitem')).toHaveText(['Brød', 'Melk', 'Ost'])
 })
 
 test('with nothing typed, + picks several of the most added Staples, added on closing', async ({ page }) => {
@@ -119,7 +160,8 @@ test('the List works from the keyboard', async ({ page }) => {
   // Typing on a row goes back to the field.
   await page.keyboard.press('o')
   await expect(field(page)).toBeFocused()
-  await expect(field(page)).toHaveValue('o')
+  // Completed to the Staple Ost.
+  await expect(field(page)).toHaveValue('ost')
   await expect(page.getByRole('listitem')).toHaveText(['Ost'])
 })
 

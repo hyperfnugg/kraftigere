@@ -9,14 +9,18 @@ test.beforeEach(async () => {
 // A Ware as the REST API takes it, added by hand `count` times. 0 is one only Iverksett made.
 const ware = (name: string, count: number) => ({ name: { stringValue: name }, addCount: { integerValue: String(count) } })
 
-test('a Ware that is waiting, in any spelling, has no chip to add it again, and the filter finds it', async ({ page }) => {
+test('a Ware that is waiting, in any spelling, is suggested, and Enter opens its Entry instead of adding it again', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'Melk')
   await addEntry(page, 'Ost')
 
   await page.getByPlaceholder('Hva trenger vi?').fill(' melk. ')
-  await expect(page.getByRole('option')).toHaveCount(0)
+  await expect(chip(page, 'Melk')).toBeVisible()
   await expect(page.getByRole('listitem')).toHaveText(['Melk'])
+  await page.getByPlaceholder('Hva trenger vi?').press('Enter')
+  await expect(entry(page, 'Melk').getByRole('textbox', { name: 'Notat' })).toBeFocused()
+  // Not added again: still one row each.
+  await expect(page.getByRole('listitem')).toHaveCount(2)
 
   await expect.poll(async () => (await readDoc('wares/melk')).addCount?.integerValue).toBe('1')
   expect((await readDoc('wares/melk')).name.stringValue).toBe('Melk')
