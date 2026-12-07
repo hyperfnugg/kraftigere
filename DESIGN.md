@@ -80,7 +80,7 @@ _Avoid_: handle (Handle is a tab)
 **Add Field**:
 The text field on Home for adding an Entry.
 _UI_: "Hva trenger vi?" (its placeholder)
-_Look_: a 1px black border, square, `text-base`, filling the line beside its + Glyph Box ("Legg til"), which adds what's typed as it is, or with nothing typed opens the most added Staples. Its Chips show only once something is typed.
+_Look_: a 1px black border, square, `text-base`, filling the line beside its + Glyph Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and + add what the field shows, opening the Entry of a Ware already waiting; with nothing typed, Enter goes to the List and + opens the most added Staples. Its Chips show only once something is typed, waiting Staples among them.
 
 **Chip**:
 A pickable suggestion under a field, such as a Staple under the Add Field or a Favourite under a dish name.
