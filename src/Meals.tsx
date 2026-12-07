@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -44,7 +45,19 @@ import {
   type Recipe,
   type Step,
 } from './days'
-import { Button, ErrorLine, GlyphButton, Pot, StatusLine, TopBar } from './ui'
+import {
+  type Favourite,
+  differsFrom,
+  makeFavourite,
+  matchingFavourites,
+  namedLike,
+  placeFavourite,
+  removeFavourite,
+  saveToFavourite,
+  splitFromFavourite,
+  useFavourites,
+} from './favourites'
+import { Button, ErrorLine, GlyphButton, Notice, Pot, StatusLine, TopBar } from './ui'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -93,6 +106,7 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
   const [weekId, setWeekId] = useState(() => isoWeekId(openAt ? parseDateId(openAt) : new Date()))
   const guidelines = useGuidelines()
   const week = useWeekDays(weekId)
+  const favourites = useFavourites()
 
   useEffect(warmUp, [])
 
@@ -148,6 +162,7 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
           days={week.days}
           today={today}
           guidelines={guidelines}
+          favourites={favourites}
           job={job}
           openAt={openAt && dates.includes(openAt) ? openAt : undefined}
         />
@@ -318,6 +333,7 @@ function MenuSection({
   days,
   today,
   guidelines,
+  favourites,
   job,
   openAt,
   switcher,
@@ -326,6 +342,7 @@ function MenuSection({
   days: MealDay[]
   today: string
   guidelines: Guidelines
+  favourites: Favourite[]
   job: Job
   openAt?: string
   switcher: ReactNode
@@ -339,6 +356,8 @@ function MenuSection({
   const weekNext = weekAction(days, today)
   const past = (d: MealDay) => isPast(d, today)
   const toggleEditing = (date: string) => setEditing(editing === date ? null : date)
+  // The Favourite a day's Recipe is from, while it still exists.
+  const favouriteOf = (d: MealDay) => (d.favourite ? favourites.find((f) => f.id === d.favourite) : undefined)
 
   // Tapping a day opens its Recipe if it has one, and otherwise edits it. Its name always
   // edits it, until it's Confirmed. Taps inside the open editor are for its fields.
@@ -413,7 +432,7 @@ function MenuSection({
 
   const confirmDays = confirming
     ?.map((date) => days.find((d) => d.date === date))
-    .flatMap((d) => (d && shownRecipe(d) ? [{ date: d.date, recipe: d.recipe! }] : []))
+    .flatMap((d) => (d && shownRecipe(d) ? [{ date: d.date, recipe: d.recipe!, favourite: d.favourite }] : []))
 
   return (
     <section className={sectionClass}>
@@ -495,6 +514,8 @@ function MenuSection({
                   locked={locked}
                   busy={!!busy}
                   makingDish={makingDish}
+                  favourites={favourites}
+                  onPickFavourite={(f) => placeFavourite(d.date, f).catch(console.error)}
                   onSave={(edit, close = true) => {
                     if (Object.keys(edit).length > 0) editDay(d.date, edit).catch(console.error)
                     if (close) setEditing(null)
@@ -521,6 +542,11 @@ function MenuSection({
                   ) : (
                     <span className={`text-lg wrap-anywhere ${d.withoutRecipe ? '' : 'text-faint'}`}>{dish}</span>
                   )}
+                  {recipe && favouriteOf(d) && (
+                    <span aria-label="Favoritt" title="Favoritt" className="shrink-0">
+                      ★
+                    </span>
+                  )}
                   {d.withoutRecipe && <span className="text-sm text-muted">uten oppskrift</span>}
                   {outdated && !makingRecipe && <span className="text-sm text-accent">utdatert</span>}
                 </div>
@@ -543,6 +569,8 @@ function MenuSection({
         <RecipeView
           weekId={weekId}
           day={open}
+          favourite={favouriteOf(open)}
+          sameName={namedLike(favourites, open.recipe!.course, open.favourite)}
           outdated={open.confirmedAt ? undefined : recipeOutdatedSince(open, guidelines)}
           job={job}
           onClose={() => setOpenRecipe(null)}
@@ -712,6 +740,8 @@ function RecipeSteps({ steps, wide }: { steps: Step[]; wide: boolean }) {
 function RecipeView({
   weekId,
   day,
+  favourite,
+  sameName,
   outdated,
   job,
   onClose,
@@ -719,6 +749,9 @@ function RecipeView({
 }: {
   weekId: string
   day: MealDay
+  // The Favourite the Recipe is from, while it exists, and another one named like the Recipe.
+  favourite?: Favourite
+  sameName?: Favourite
   outdated?: Timestamp
   job: Job
   onClose: () => void
@@ -728,7 +761,6 @@ function RecipeView({
   const { busy, error, run, pending } = job
   const wide = useWide()
   const [editing, setEditing] = useState(false)
-  const [renaming, setRenaming] = useState(false)
   useWakeLock()
   const recipe = day.recipe!
   const ai = !day.confirmedAt
@@ -740,6 +772,37 @@ function RecipeView({
     const current = { course: recipe.course, servings: recipe.servings, steps: recipe.steps }
     const made = await makeRecipe(context, { day: dayOf(day.date), course }, { current, instruction })
     setMadeRecipe(day.date, made).catch(console.error)
+  }
+
+  // ☆ copies the Recipe into a Favourite, replacing the one of its name if asked to.
+  function star() {
+    if (sameName && !window.confirm('Erstatt favoritten?')) return
+    makeFavourite(day.date, recipe, sameName).catch(console.error)
+  }
+
+  // A Recipe from a Favourite, changed by hand, goes either over the Favourite and its
+  // planned days or off on its own, and nothing else happens until one is chosen. Not while
+  // it's being edited.
+  const changed = !!favourite && differsFrom(recipe, favourite)
+  const choosing = changed && !editing
+
+  // "Oppdater favoritten", over a Favourite named like the Recipe now too, if asked to.
+  function updateFavourite() {
+    if (!favourite || (sameName && !window.confirm('Erstatt favoritten?'))) return
+    saveToFavourite(favourite.id, recipe, sameName).catch(console.error)
+  }
+
+  // Leaving while editing a Recipe from a Favourite, or with a change waiting for the choice,
+  // ends the editing instead, which shows the choice if there's a change: the last field's
+  // edit may not be shown yet.
+  function close() {
+    if (!changed && !(favourite && editing)) return onClose()
+    setEditing(false)
+  }
+
+  function unstar() {
+    if (!favourite || !window.confirm(`Fjerne favoritten ${favourite.name}? Oppskriften her blir stående.`)) return
+    removeFavourite(favourite.id).catch(console.error)
   }
 
   function reset() {
@@ -757,15 +820,15 @@ function RecipeView({
       {/* sm is 40rem, as for useWide. */}
       <div className="mx-auto box-border flex w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4 pb-24 sm:w-[min(100%,72rem)]">
         <div className="flex justify-between">
-          <Button small onClick={onClose}>
+          <Button small onClick={close} disabled={choosing}>
             ‹ Meny
           </Button>
           <div className="flex gap-2">
-            <Button small onClick={() => setEditing(!editing)}>
+            <Button small onClick={() => setEditing(!editing)} disabled={choosing}>
               {editing ? 'Ferdig' : 'Rediger'}
             </Button>
             {onConfirm && (
-              <Button small onClick={onConfirm} disabled={!!busy || making}>
+              <Button small onClick={onConfirm} disabled={!!busy || making || changed}>
                 ✓ Til handlelisten
               </Button>
             )}
@@ -773,29 +836,32 @@ function RecipeView({
         </div>
         <div className="text-sm text-muted">{DAY_NAMES[dayOf(day.date)]}</div>
         <div className="flex items-center gap-2">
-          {renaming ? (
-            <RecipeName
-              name={recipe.course}
-              onSave={(name) => {
-                if (name && name !== recipe.course) renameRecipe(day.date, name).catch(console.error)
-                setRenaming(false)
-              }}
-            />
-          ) : (
-            <h2 className="text-xl font-bold">{recipe.course}</h2>
-          )}
-          {making ? (
-            <Working />
-          ) : (
-            !renaming && (
-              // ✎ with U+FE0E, so phones draw the text glyph, not the emoji.
-              <GlyphButton onClick={() => setRenaming(true)} disabled={!!busy} aria-label="Endre navn" className="text-2xl">
-                {'\u270E\uFE0E'}
+          <h2 className="text-xl font-bold">{recipe.course}</h2>
+          {making && <Working />}
+          {favourite ? (
+              <GlyphButton onClick={unstar} aria-label="Fjern favoritt" title="Fjern favoritt" className="text-2xl">
+                ★
               </GlyphButton>
-            )
-          )}
+            ) : (
+              <GlyphButton onClick={star} aria-label="Gjør til favoritt" title="Gjør til favoritt" className="text-2xl">
+                ☆
+              </GlyphButton>
+            )}
           {outdated && !making && <span className="text-sm text-accent">utdatert</span>}
         </div>
+        {choosing && (
+          <Notice box className="flex flex-col gap-2">
+            Endret fra favoritten {favourite.name}. Gjelder endringen favoritten og dagene som er planlagt med den, eller bare denne dagen?
+            <div className="flex flex-wrap gap-2">
+              <Button small onClick={updateFavourite}>
+                Oppdater favoritten
+              </Button>
+              <Button small onClick={() => splitFromFavourite(day.date).catch(console.error)}>
+                Bare denne dagen
+              </Button>
+            </div>
+          </Notice>
+        )}
         {editing ? (
           <RecipeEditor date={day.date} recipe={recipe} madeAt={day.madeAt} />
         ) : (
@@ -823,28 +889,6 @@ function RecipeView({
   )
 }
 
-// The Recipe's name as a field, in place of its heading. Saved on Enter or when focus leaves
-// it, Escape keeps the name as it was.
-function RecipeName({ name, onSave }: { name: string; onSave: (name: string) => void }) {
-  const [draft, setDraft] = useState(name)
-  return (
-    <input
-      autoFocus
-      aria-label="Navn"
-      value={draft}
-      maxLength={200}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => setDraft(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onSave(parseDish(draft))
-        if (e.key === 'Escape') onSave(name)
-      }}
-      onBlur={() => document.hasFocus() && onSave(parseDish(draft))}
-      className="min-w-0 flex-1 p-1 text-xl font-bold"
-    />
-  )
-}
-
 // The day's Note, dish and Without Recipe, edited under the day. Saved, and closed, on Enter
 // or when focus leaves the editor. Only what was edited is saved, as the dish may arrive
 // while the editor is open. A Locked day keeps its Note and dish; only Without Recipe
@@ -857,6 +901,8 @@ function DayEditor({
   locked,
   busy,
   makingDish,
+  favourites,
+  onPickFavourite,
   onSave,
   onSuggest,
   onMakeRecipe,
@@ -868,6 +914,9 @@ function DayEditor({
   locked: boolean
   busy: boolean
   makingDish: boolean
+  favourites: Favourite[]
+  // A Favourite picked under the dish, which goes on the day as it is.
+  onPickFavourite: (favourite: Favourite) => void
   // close is false when saving before ↻, which keeps the editor open.
   onSave: (edit: { note?: string; dish?: string; withoutRecipe?: boolean }, close?: boolean) => void
   onSuggest: () => void
@@ -897,6 +946,30 @@ function DayEditor({
     }
   }
   const save = () => onSave(edits())
+  // The Favourites matching the dish as typed, as Chips under it. Up and Down highlight one
+  // while focus stays in the dish, and Enter picks it.
+  const choices = !locked && dishDraft ? matchingFavourites(favourites, dishDraft) : []
+  const [active, setActive] = useState(-1)
+  const highlighted = choices[active]
+  const listId = useId()
+  // Picking a Favourite saves the Note as typed first, since the day Locks with it.
+  function pick(favourite: Favourite) {
+    const { note: n } = edits()
+    onSave(n !== undefined ? { note: n } : {})
+    onPickFavourite(favourite)
+  }
+  function onDishKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown' && choices.length > 0) {
+      e.preventDefault()
+      setActive(Math.min(active + 1, choices.length - 1))
+    } else if (e.key === 'ArrowUp' && active >= 0) {
+      e.preventDefault()
+      setActive(active - 1)
+    } else if (e.key === 'Escape' && highlighted) {
+      e.nativeEvent.stopPropagation()
+      setActive(-1)
+    }
+  }
   // "Lag oppskrift" for the dish as typed, which is saved first.
   const canMake = !!onMakeRecipe && !!parseDish(dishDraft ?? dish) && !(withoutDraft ?? withoutRecipe)
   // ↻: the Note as typed is saved first, since the new dish follows it. The typed dish gives
@@ -920,7 +993,8 @@ function DayEditor({
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
-          save()
+          if (highlighted) pick(highlighted)
+          else save()
         }
       }}
       onBlur={(e) => {
@@ -936,7 +1010,16 @@ function DayEditor({
           ref={dishInput}
           aria-label="Middag"
           value={dishDraft ?? dish}
-          onChange={(e) => setDishDraft(e.target.value)}
+          onChange={(e) => {
+            setDishDraft(e.target.value)
+            setActive(-1)
+          }}
+          onKeyDown={onDishKeyDown}
+          role="combobox"
+          aria-expanded={choices.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={highlighted ? `${listId}-${active}` : undefined}
           readOnly={locked}
           maxLength={200}
           placeholder="Ingen middag"
@@ -959,6 +1042,28 @@ function DayEditor({
           )
         )}
       </div>
+      {choices.length > 0 && (
+        // The padding keeps the highlight's outline from being clipped.
+        <div id={listId} role="listbox" aria-label="Favoritter" className="flex flex-wrap gap-2 p-[3px]">
+          {choices.map((f, i) => (
+            <Button
+              small
+              type="button"
+              key={f.id}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              tabIndex={-1}
+              // Focus stays in the dish, so the editor doesn't close before the tap lands.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(f)}
+              className={`max-w-full truncate ${i === active ? 'outline-2 outline-offset-1 outline-black' : ''}`}
+            >
+              {f.name}
+            </Button>
+          ))}
+        </div>
+      )}
       <label className={sectionClass}>
         <span className="text-sm text-muted">Notat</span>
         <textarea
@@ -1096,6 +1201,16 @@ function RecipeEditor({ date, recipe, madeAt: made }: { date: string; recipe: Re
 
   return (
     <div className={sectionClass}>
+      {/* Renaming the Recipe renames its day's dish too, and doesn't make it Outdated: what it
+          was made from hasn't changed. */}
+      <SavedInput
+        label="Navn"
+        value={recipe.course}
+        onSave={(text) => {
+          const name = parseDish(text)
+          if (name && name !== recipe.course) renameRecipe(date, name).catch(console.error)
+        }}
+      />
       <label className="flex items-center gap-2">
         <SavedInput
           label="Porsjoner"

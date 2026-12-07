@@ -24,7 +24,7 @@ export function ConfirmView({
   days,
   onClose,
 }: {
-  days: { date: string; recipe: Recipe }[]
+  days: { date: string; recipe: Recipe; favourite?: string }[]
   onClose: () => void
 }) {
   // The Recipes as they were when the screen opened.
@@ -77,7 +77,7 @@ export function ConfirmView({
 
   function confirm() {
     if (!family || !lines) return
-    confirmDays(days.map((d) => d.date), lines.map((l) => ({ ...l, ticked: ticked(l) })), family).catch(console.error)
+    confirmDays(days, lines.map((l) => ({ ...l, ticked: ticked(l) })), family).catch(console.error)
     onClose()
   }
 

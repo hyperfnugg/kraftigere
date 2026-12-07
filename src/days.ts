@@ -124,9 +124,10 @@ function latest(...times: (Timestamp | undefined | null)[]) {
 }
 
 // When what the day's Recipe was made from (Guidelines, Day Note and dish) last changed,
-// if after it was made.
+// if after it was made. A Recipe from a Favourite wasn't made from the Guidelines or the
+// Day Note, so only its dish counts.
 export function recipeOutdatedSince(day: DayDoc, guidelines: Guidelines) {
-  const changed = latest(guidelines.updatedAt, day.noteAt, day.dishAt)
+  const changed = day.favourite ? day.dishAt : latest(guidelines.updatedAt, day.noteAt, day.dishAt)
   return day.madeAt && changed && changed.toMillis() > day.madeAt.toMillis() ? changed : undefined
 }
 

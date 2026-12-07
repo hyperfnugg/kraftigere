@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, increment, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { type Dish, type Entry, type Ware, wareId } from './entries'
 import { piecesOf, sumKnown } from './amounts'
 import { db } from './firebase'
@@ -21,12 +21,14 @@ export type Line = {
   days: string[]
 }
 
-// The Family's Wares, remembered matches and Entries, read once for Iverksett.
+// The Family's Wares, remembered matches and Entries, and which Favourites exist, read once
+// for Iverksett.
 export async function readFamilyMatches() {
-  const [wares, matches, entries] = await Promise.all(
-    ['wares', 'matches', 'entries'].map((c) => getDocs(collection(db, c))),
+  const [wares, matches, entries, favourites] = await Promise.all(
+    ['wares', 'matches', 'entries', 'favourites'].map((c) => getDocs(collection(db, c))),
   )
   return {
+    favourites: favourites.docs.map((d) => d.id),
     wares: wares.docs.map((d) => ({ id: d.id, ...d.data() }) as Ware),
     matches: Object.fromEntries(matches.docs.map((d) => [d.id, d.data() as MatchDoc])),
     entries: entries.docs.map((d) => ({ id: d.id, ...d.data() }) as Entry),
@@ -97,9 +99,10 @@ export function dishesOf(line: Line): Dish[] {
 
 // Iverksetts the days in one batch: the dishes added to each waiting Entry, an Entry for
 // each other ticked line replacing a Checked one, new Wares, remembered matches that
-// changed, usuallyAtHome where it changed, and each day's confirmedAt.
+// changed, usuallyAtHome where it changed, each day's confirmedAt, and a use of each
+// Favourite for each day placed from it.
 export function confirmDays(
-  dates: string[],
+  days: { date: string; favourite?: string }[],
   lines: (Line & { ticked: boolean })[],
   family: Awaited<ReturnType<typeof readFamilyMatches>>,
 ) {
@@ -132,6 +135,11 @@ export function confirmDays(
       })
     }
   }
-  for (const date of dates) batch.update(doc(db, 'days', date), { confirmedAt: serverTimestamp() })
+  const uses = new Map<string, number>()
+  for (const { date, favourite } of days) {
+    batch.update(doc(db, 'days', date), { confirmedAt: serverTimestamp() })
+    if (favourite && family.favourites.includes(favourite)) uses.set(favourite, (uses.get(favourite) ?? 0) + 1)
+  }
+  for (const [id, n] of uses) batch.update(doc(db, 'favourites', id), { uses: increment(n) })
   return batch.commit()
 }

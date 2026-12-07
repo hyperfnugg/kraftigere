@@ -93,6 +93,11 @@ describe('Outdated', () => {
     expect(recipeOutdatedSince({ ...made, noteAt: at(400) }, { text: '', updatedAt: at(300) })?.toMillis()).toBe(400)
     expect(recipeOutdatedSince(made, { text: '', updatedAt: at(250) })?.toMillis()).toBe(250)
   })
+
+  test('a Recipe from a Favourite is never Outdated by the Guidelines or a Day Note', () => {
+    const placed = { ...made, dishAt: at(200), favourite: 'taco' }
+    expect(recipeOutdatedSince({ ...placed, noteAt: at(400) }, { text: '', updatedAt: at(300) })).toBeUndefined()
+  })
 })
 
 describe("the week's one action", () => {

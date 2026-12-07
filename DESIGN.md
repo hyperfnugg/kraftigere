@@ -112,7 +112,7 @@ The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iver
 _Look_: `<MainAction>`: a Button inverted: black fill, white text.
 
 **Glyph Button**:
-An action shown as a single text glyph instead of words: ✕, ×, ↻, ☆, ‹, ›, −, +, ↕, ✎ (renaming a Recipe), and beside a day on Middag the Pot, "Lag oppskrift", while it wants a Recipe, then ✓ "Iverksett". Always has a Norwegian `aria-label`.
+An action shown as a single text glyph instead of words: ✕, ×, ↻, ‹, ›, −, +, ↕, ☆ and ★ (making and removing a Favourite, beside the Recipe's name), and beside a day on Middag the Pot, "Lag oppskrift", while it wants a Recipe, then ✓ "Iverksett". Always has a Norwegian `aria-label`.
 _Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit area of at least 44×44px.
 _Avoid_: icon, emoji
 

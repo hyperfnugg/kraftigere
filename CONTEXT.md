@@ -89,7 +89,7 @@ _Avoid_: Skipped, excluded, day off
 
 **Locked**:
 The state of a day that has a Recipe, made by the AI or placed from a Favourite. Its Meal and Day Note are no longer edited from the Menu, but its Recipe can be edited by hand, changed by the AI, or renamed, which renames the Meal too. Resetting the day drops the Recipe and unlocks it, until it is Confirmed.
-_UI_: "Nullstill dag", in the Recipe; ✎ beside the Recipe's name renames it
+_UI_: "Nullstill dag", in the Recipe; its name is changed under "Rediger"
 _Avoid_: Frozen, done
 
 **Meal**:
@@ -103,8 +103,8 @@ _UI_: "Oppskrift"
 _Avoid_: Dish
 
 **Favourite**:
-A copy of a Recipe the Family likes, kept apart from any week, to put on a day of a Menu again. It is made with ☆ on a Recipe and keeps that version, whatever happens to the week's Recipe afterwards. No two Favourites share a name: ☆ on a Recipe named like one offers to replace it. Picking it while typing a Meal's dish name puts its Recipe on that day as it is, without the AI. Favourites are offered most used first, a use being a Confirm of a Meal placed from it. A Recipe placed from a Favourite and edited by hand can be saved back over it.
-_UI_: "Favoritt"; ☆ on the Recipe makes one, ★ marks a Recipe placed from one (on the Recipe, where it removes the Favourite, and next to the dish on the Menu), and "Lagre" saves a hand-edited Recipe back over its Favourite
+A copy of a Recipe the Family likes, kept apart from any week, to put on a day of a Menu again. It is made with ☆ on a Recipe and keeps that version, whatever happens to the week's Recipe afterwards. No two Favourites share a name: ☆ on a Recipe named like one offers to replace it. Picking it while typing a Meal's dish name puts its Recipe on that day as it is, without the AI. Favourites are offered most used first, a use being a Confirm of a Meal placed from it. A Recipe placed from a Favourite and changed by hand must then either update the Favourite, which also updates every day placed from it that isn't Confirmed, or become that day's own, no longer from the Favourite. A Confirmed day keeps its Recipe whatever happens to the Favourite, so its Groceries still make sense.
+_UI_: "Favoritt"; ☆ on the Recipe makes one, ★ marks a Recipe placed from one (on the Recipe, where it removes the Favourite, and next to the dish on the Menu), "Oppdater favoritten" or "Bare denne dagen" after changing a Recipe from one
 _Avoid_: Saved recipe, cookbook, bookmark
 
 **Step**:

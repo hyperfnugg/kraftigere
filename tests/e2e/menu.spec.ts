@@ -10,7 +10,7 @@ const dish = (page: Page, name: string) => page.getByRole('group', { name: `Opps
 // A dish's name is a button once it has a Recipe.
 const withRecipe = (page: Page) => dishes(page).getByRole('button')
 const editor = (page: Page, day: string) => page.getByRole('form', { name: `Endre ${day}` })
-const meal = (page: Page) => page.getByRole('textbox', { name: 'Middag' })
+const meal = (page: Page) => page.getByRole('combobox', { name: 'Middag' })
 // A tap outside the editor, which saves and closes it.
 const tapOutside = (page: Page) => page.getByRole('heading').first().click()
 
@@ -161,14 +161,12 @@ test('a Recipe opens full screen from its dish, and hand edits stay', async ({ p
   await expect(amount).toHaveValue('350')
 })
 
-test('✎ renames a Recipe and its dish, without making it Outdated', async ({ page }) => {
+test('Rediger renames a Recipe and its dish, without making it Outdated', async ({ page }) => {
   await openMiddag(page, { recipes: true })
   await page.getByRole('button', { name: 'Taco', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Taco' }).getByRole('button', { name: 'Endre navn' }).click()
-  const name = page.getByRole('textbox', { name: 'Navn' })
-  await expect(name).toBeFocused()
-  await name.fill('Fredagstaco')
-  await name.press('Enter')
+  await page.getByRole('dialog', { name: 'Taco' }).getByRole('button', { name: 'Rediger' }).click()
+  await page.getByRole('textbox', { name: 'Navn' }).fill('Fredagstaco')
+  await page.getByRole('button', { name: 'Ferdig' }).click()
   const view = page.getByRole('dialog', { name: 'Fredagstaco' })
   await expect(view.getByRole('heading', { name: 'Fredagstaco' })).toBeVisible()
   await expect(view.getByText('utdatert')).toHaveCount(0)
