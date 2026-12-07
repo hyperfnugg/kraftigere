@@ -5,7 +5,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 ## Now
 
 - [Dependency maintenance](plans/active/05-dependency-maintenance.md)
-- [Favourite recipes](plans/active/35-favourite-recipes.md)
 - [Simpler Oda](plans/active/41-simpler-oda.md)
 
 ## Next

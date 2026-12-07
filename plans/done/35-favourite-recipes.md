@@ -33,8 +33,8 @@ The Family keeps the Recipes it likes as Favourites and puts them on a day of a 
 - [x] **Try it on the dev server**, iterating on feedback. Skipped in AFK mode. *(user)*
 - [x] **e2e** in a new `tests/e2e/favourites.spec.ts`: ☆ makes one, the combobox places it with no AI call, ★ on the Menu, a Day Note doesn't make it Outdated, a hand edit updating the Favourite and its planned days or staying on its day, Iverksatt days untouched, ★ removes it, replacing by name, and uses counted at Confirm (ordering in the combobox).
 - [x] **Commit: favourite recipes.** *(manual)* — user-visible.
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/35-favourite-recipes.md plans/done/35-favourite-recipes.md`.
-- [ ] **Commit: complete favourite recipes milestone.** *(auto)*
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/35-favourite-recipes.md plans/done/35-favourite-recipes.md`.
+- [x] **Commit: complete favourite recipes milestone.** *(auto)*
 - [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update the link in `ROADMAP.md`.
 
 ## Done when
