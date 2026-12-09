@@ -20,8 +20,8 @@ The `generate` callable takes an optional `task` (`'default'` or `'recipe'`) and
 - [x] **Try it with real Gemini on the dev server**: `GEMINI_PROJECT=kraftigere` in `functions/.env.local`, then make and edit a few Recipes and compare. The function log shows the model, time and tokens. *(user)*
 - [x] **Checks**: `npx tsc -b`, `npm run lint`, `npm run test:unit`, functions build, and the Middag e2e specs (recipe, menu, outdated, favourites, confirm, week; stubs, so they check the plumbing, not Hydrogen).
 - [x] **Commit: recipes on gemini-4-hydrogen.** *(manual)* — changes what Gemini is called with, and the cost.
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-recipe-model-hydrogen.md plans/done/XX-recipe-model-hydrogen.md`.
-- [ ] **Commit: complete recipe-model-hydrogen milestone.** *(auto)*
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-recipe-model-hydrogen.md plans/done/XX-recipe-model-hydrogen.md`.
+- [x] **Commit: complete recipe-model-hydrogen milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
