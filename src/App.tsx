@@ -499,7 +499,11 @@ function Home({
             <input
               ref={addField}
               value={value}
-              onChange={(e) => type(e.target.value, (e.nativeEvent as InputEvent).inputType?.startsWith('delete'))}
+              // onInput, not onChange: typing the one letter left of a completion leaves the
+              // value as it was, and React's onChange skips that.
+              onInput={(e) =>
+                type(e.currentTarget.value, (e.nativeEvent as InputEvent).inputType?.startsWith('delete'))
+              }
               onKeyDown={onAddKeyDown}
               role="combobox"
               aria-expanded={choices.length > 0}

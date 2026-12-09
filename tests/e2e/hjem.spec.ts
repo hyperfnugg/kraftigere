@@ -53,6 +53,11 @@ test('the field completes to the first Staple starting with what is typed, and E
   await expect.poll(() => selection(page)).toEqual(['melk', 'lk'])
   await field(page).pressSequentially('l')
   await expect.poll(() => selection(page)).toEqual(['melk', 'k'])
+  // Typing the last letter of the completion counts as typed, though the field looks the same.
+  await expect(chip(page, 'Mel')).toBeVisible()
+  await field(page).pressSequentially('k')
+  await expect(chip(page, 'Mel')).toHaveCount(0)
+  await expect.poll(() => selection(page)).toEqual(['melk', ''])
   await field(page).press('Enter')
   await expect(page.getByRole('listitem')).toHaveText(['Melk'])
   await expect(field(page)).toHaveValue('')
