@@ -313,15 +313,18 @@ function Home({
     .toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))
 
   // The Staples suggested for what's typed, none until something is: + beside the field
-  // has the most added. Those waiting are suggested too, and picking one opens its Entry.
-  const choices = typed ? suggest(wares, typed).map((w) => ({ id: w.id, name: w.name })) : []
+  // has the most added. Chips leave out those waiting, which are on the List below, but the
+  // field still completes to them, and Enter then opens their Entry.
+  const waiting = new Set(entries.filter((e) => !e.checked).map((e) => e.ware))
+  const hits = typed ? suggest(wares, typed) : []
+  const choices = typed ? suggest(wares.filter((w) => !waiting.has(w.id)), typed).map((w) => ({ id: w.id, name: w.name })) : []
   const [picking, setPicking] = useState(false)
 
-  // The field completes what's typed to the first choice starting with it, the rest selected
+  // The field completes what's typed to the first Staple starting with it, the rest selected
   // so typing goes on over it. Deleting drops the completion until the next character.
   const [completing, setCompleting] = useState(true)
   const completion = completing
-    ? choices.find((c) => c.name.length > text.length && c.name.toLowerCase().startsWith(text.toLowerCase()))
+    ? hits.find((c) => c.name.length > text.length && c.name.toLowerCase().startsWith(text.toLowerCase()))
     : undefined
   const value = completion ? text + completion.name.slice(text.length) : text
   useLayoutEffect(() => {
