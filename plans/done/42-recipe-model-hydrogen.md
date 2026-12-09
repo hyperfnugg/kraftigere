@@ -22,7 +22,7 @@ The `generate` callable takes an optional `task` (`'default'` or `'recipe'`) and
 - [x] **Commit: recipes on gemini-4-hydrogen.** *(manual)* — changes what Gemini is called with, and the cost.
 - [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-recipe-model-hydrogen.md plans/done/XX-recipe-model-hydrogen.md`.
 - [x] **Commit: complete recipe-model-hydrogen milestone.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+- [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
 
