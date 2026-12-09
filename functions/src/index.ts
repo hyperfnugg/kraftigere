@@ -328,7 +328,9 @@ let genai: GoogleGenAI | undefined
 // answer together, so a model stuck repeating itself stops early. Only Family Members may
 // spend on it; the prompts are built in the client, which names the task but not the model.
 export const generate = onCall(
-  { timeoutSeconds: 120 },
+  // Hydrogen Recipes take 20–40 s, and slow down when a week's run at once (2026-12-09), so a
+  // long one gets room to reach its token cap instead of the timeout.
+  { timeoutSeconds: 300 },
   async (req: CallableRequest<{ prompt?: unknown; schema?: unknown; maxTokens?: unknown; task?: unknown }>) => {
     await requireFamily(req)
     const { prompt, schema, task = 'default' } = req.data ?? {}

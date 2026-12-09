@@ -19,7 +19,7 @@ type Task = 'default' | 'recipe'
 const generate = callable<
   { prompt: string; schema: object; maxTokens: number; task: Task },
   { stub: true } | { json: unknown }
->('generate', { timeout: 125_000 }) // A little past the function's own 120 s.
+>('generate', { timeout: 305_000 }) // A little past the function's own 300 s.
 
 // Starts App Check when Middag first opens, so reCAPTCHA stays out of launch but is ready by the
 // first AI call.
