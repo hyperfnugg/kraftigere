@@ -20,14 +20,14 @@ Hjem's field made Enter never add (plan 32), which turned out counter-intuitive.
 
 - [x] **Inline completion, Enter adds, waiting Staples suggested.** `Home` in `src/App.tsx`, `suggest` in `src/entries.ts`.
 - [x] **Commit: Enter adds, completing to the first Staple.** *(auto)*
-- [ ] **Try it on the dev server**, iterating on feedback, on a phone too: inline completion with a selection can behave oddly with Android keyboards. *(user)*
+- [x] **Try it on the dev server**, iterating on feedback, on a phone too: inline completion with a selection can behave oddly with Android keyboards. *(user)*
 - [x] **Tests.** Unit test for `suggest` with waiting Staples; e2e in `hjem.spec.ts` replacing "Enter never adds" with completion, Backspace, Esc and Enter on a waiting Staple.
 - [x] **Commit: tests for Enter adds.** *(auto)*
 - [x] **DESIGN.md**: the Add Field's completion and Enter. CONTEXT.md's Staple ("Autocomplete suggests Staples") still holds.
 - [x] **Completion for the dish field's Favourites** *(user asked on the dev server)*, sharing `useCompletion` with Hjem, and its e2e in `favourites.spec.ts`.
 - [x] **Commit: the dish completes to Favourites.** *(auto)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-enter-adds-autocomplete.md plans/done/XX-enter-adds-autocomplete.md`.
-- [ ] **Commit: complete Enter adds milestone.** *(auto)*
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-enter-adds-autocomplete.md plans/done/XX-enter-adds-autocomplete.md`.
+- [x] **Commit: complete Enter adds milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
