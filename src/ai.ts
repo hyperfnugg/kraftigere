@@ -13,9 +13,11 @@ import {
 
 // Gemini, through the generate function, which only Family Members may call. It keeps the model
 // and answers { stub: true } in the emulator, unless real Gemini is on there
-// (functions/.env.local), and then the task's stub below answers.
+// (functions/.env.local), and then the task's stub below answers. A Recipe task gets a
+// stronger model than the rest.
+type Task = 'default' | 'recipe'
 const generate = callable<
-  { prompt: string; schema: object; maxTokens: number },
+  { prompt: string; schema: object; maxTokens: number; task: Task },
   { stub: true } | { json: unknown }
 >('generate', { timeout: 125_000 }) // A little past the function's own 120 s.
 
@@ -27,8 +29,8 @@ export function warmUp() {
 
 // Sends the prompt and returns Gemini's JSON answer, shaped by the JSON schema, or { stub: true }.
 // maxTokens caps thinking and answer together, so a model stuck repeating itself stops early.
-async function generateJson(prompt: string, maxTokens: number, schema: object) {
-  return (await generate({ prompt, schema, maxTokens })).data
+async function generateJson(prompt: string, maxTokens: number, schema: object, task: Task = 'default') {
+  return (await generate({ prompt, schema, maxTokens, task })).data
 }
 
 // JSON schema, with every property required.
@@ -133,6 +135,7 @@ export async function makeRecipe(
         }),
       ),
     }),
+    'recipe',
   )
   if ('stub' in answer) return stubRecipe(dish.course, change)
   const json = answer.json as { servings?: unknown; steps?: unknown }
