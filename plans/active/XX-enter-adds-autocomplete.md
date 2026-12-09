@@ -8,7 +8,7 @@ Hjem's field made Enter never add (plan 32), which turned out counter-intuitive.
 
 - **Inline completion.** What's typed is completed to the first Suggestion whose name starts with it, the rest selected. Typing over it goes on; Backspace or Delete drops the completion until the next character is typed; Esc drops it, and Esc again clears the field.
 - **Enter adds what the field shows**: the completed Staple, or what's typed as a new Ware when nothing starts with it. A highlighted chip still wins. With the field empty, Enter goes to the List as before. + beside the field does the same as Enter.
-- **Waiting Staples are suggested too.** Picking one, by Enter or chip, opens its Entry on the List instead of adding it again.
+- **The field completes to waiting Staples too**, and Enter then opens its Entry on the List instead of adding it again. Chips still leave them out, since they're on the List below.
 
 ## Out of scope
 
@@ -37,3 +37,4 @@ Hjem's field made Enter never add (plan 32), which turned out counter-intuitive.
 ## Notes
 
 - 2026-12-07: Written and tested before the dev-server try, as a background job; the full e2e suite passes. Enter and + both add what the field shows, so + is no longer "as typed" while a completion is showing: Backspace or Esc drops it first.
+- 2026-12-09: On the dev server a waiting Staple's chip sat beside its row and did nothing when tapped: the tap opened the Entry, and the same click closed it as a tap outside. Chips leave waiting Staples out again; only the completion reaches them.
