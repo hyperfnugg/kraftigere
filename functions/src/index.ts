@@ -308,9 +308,10 @@ export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown; p
   return { linked: true, skipped }
 })
 
-// Flash-Lite, fast and cheap. On 2026-10-23, 3.8 Flash hung past a minute at LOW once, and
-// 3.5 Flash was fast.
-const MODEL = 'gemini-3.5-flash-lite'
+// The model for each task the client may name. Flash-Lite, fast and cheap, unless the task
+// names another. On 2026-10-23, 3.8 Flash hung past a minute at LOW once, and 3.5 Flash was
+// fast. Recipes were weak on Flash-Lite, so they use Hydrogen, at about 3–5 times the price.
+const MODELS = { default: 'gemini-3.5-flash-lite', recipe: 'gemini-4-hydrogen' } as const
 
 // Gemini through Vertex AI, as the functions' service account, so there's no key. The emulator
 // answers { stub: true } and src/ai.ts stubs the task, unless functions/.env.local names a real
@@ -325,13 +326,15 @@ let genai: GoogleGenAI | undefined
 
 // Gemini's JSON answer to the prompt, shaped by the JSON schema. maxTokens caps thinking and
 // answer together, so a model stuck repeating itself stops early. Only Family Members may
-// spend on it; the prompts are built in the client.
+// spend on it; the prompts are built in the client, which names the task but not the model.
 export const generate = onCall(
   { timeoutSeconds: 120 },
-  async (req: CallableRequest<{ prompt?: unknown; schema?: unknown; maxTokens?: unknown }>) => {
+  async (req: CallableRequest<{ prompt?: unknown; schema?: unknown; maxTokens?: unknown; task?: unknown }>) => {
     await requireFamily(req)
-    const { prompt, schema } = req.data ?? {}
+    const { prompt, schema, task = 'default' } = req.data ?? {}
     const maxTokens = req.data?.maxTokens
+    if (task !== 'default' && task !== 'recipe') throw new HttpsError('invalid-argument', 'Unknown task')
+    const model = MODELS[task]
     if (typeof prompt !== 'string' || !prompt || prompt.length > 50_000) throw new HttpsError('invalid-argument', 'No prompt, or too long')
     if (!schema || typeof schema !== 'object') throw new HttpsError('invalid-argument', 'No schema')
     if (typeof maxTokens !== 'number' || !Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 16_000) {
@@ -343,7 +346,7 @@ export const generate = onCall(
     genai ??= new GoogleGenAI({ vertexai: true, project, location: 'global' })
     const start = Date.now()
     const response = await genai.models.generateContent({
-      model: MODEL,
+      model,
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -356,7 +359,7 @@ export const generate = onCall(
     const finish = response.candidates?.[0]?.finishReason
     const usage = response.usageMetadata
     logger.info(
-      `Gemini ${MODEL}: done after ${Date.now() - start} ms, finished ${finish}, ` +
+      `Gemini ${model}: done after ${Date.now() - start} ms, finished ${finish}, ${usage?.promptTokenCount ?? 0} prompt, ` +
         `${usage?.thoughtsTokenCount ?? 0} thinking and ${usage?.candidatesTokenCount ?? 0} answer tokens`,
     )
     if (finish === 'MAX_TOKENS') {
