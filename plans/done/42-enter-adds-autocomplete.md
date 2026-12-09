@@ -26,9 +26,9 @@ Hjem's field made Enter never add (plan 32), which turned out counter-intuitive.
 - [x] **DESIGN.md**: the Add Field's completion and Enter. CONTEXT.md's Staple ("Autocomplete suggests Staples") still holds.
 - [x] **Completion for the dish field's Favourites** *(user asked on the dev server)*, sharing `useCompletion` with Hjem, and its e2e in `favourites.spec.ts`.
 - [x] **Commit: the dish completes to Favourites.** *(auto)*
-- [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-enter-adds-autocomplete.md plans/done/XX-enter-adds-autocomplete.md`.
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/42-enter-adds-autocomplete.md plans/done/42-enter-adds-autocomplete.md`.
 - [x] **Commit: complete Enter adds milestone.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+- [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
 
