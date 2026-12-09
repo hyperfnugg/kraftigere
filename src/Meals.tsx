@@ -1001,9 +1001,11 @@ function DayEditor({
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
+          // The completion and a Favourite typed out count only from the dish itself.
+          const inDish = e.target === dishInput.current
           if (highlighted) pick(highlighted)
-          else if (completion) pick(completion)
-          else if (named) pick(named)
+          else if (inDish && completion) pick(completion)
+          else if (inDish && named) pick(named)
           else save()
         }
       }}

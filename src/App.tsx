@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab } from './Meals'
@@ -335,9 +335,12 @@ function Home({
 
   // + adds what the field shows. With nothing typed, it opens the most added Staples to
   // pick several at once.
-  function plus() {
-    if (shown) add(shownWare?.name ?? shown)
-    else {
+  // A tap that opens a waiting Entry stops here, or the same click would close it again as a
+  // tap outside.
+  function plus(e: ReactMouseEvent<HTMLButtonElement>) {
+    if (shown) {
+      if (add(shownWare?.name ?? shown)) e.stopPropagation()
+    } else {
       setActive(-1)
       setPicking(true)
     }
@@ -387,11 +390,12 @@ function Home({
     }
   }
 
-  // A Ware already waiting opens its Entry for the Note instead.
+  // A Ware already waiting opens its Entry for the Note instead, and says so.
   function add(name: string) {
     const waiting = addEntry(name, entries, wares)
     if (waiting) setOpen({ entryId: waiting.id, note: waiting.note ?? '' })
     type('')
+    return !!waiting
   }
 
   // Enter adds a highlighted choice, or else what the field shows, like +. With nothing
