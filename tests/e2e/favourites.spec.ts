@@ -82,6 +82,22 @@ test('☆ makes a Favourite, which is picked by name on another day and placed a
   await field.press('Enter')
   await expect(menuStars(page)).toHaveCount(3)
   await expect(dish(page, 'Pizza')).toHaveCount(0)
+
+  // The dish completes to the first Favourite starting with what's typed, and Enter picks it.
+  await typeDish(page, 'lørdag', 'ta')
+  await expect(field).toHaveValue('taco')
+  await field.press('Enter')
+  await expect(menuStars(page)).toHaveCount(4)
+  await expect(dish(page, 'Lammestek')).toHaveCount(0)
+
+  // Backspace drops the completion, and Enter saves the dish as typed.
+  await typeDish(page, 'søndag', 'ta')
+  await expect(field).toHaveValue('taco')
+  await field.press('Backspace')
+  await expect(field).toHaveValue('ta')
+  await field.press('Enter')
+  await expect(dish(page, 'Pannekaker')).toHaveCount(0)
+  await expect(menuStars(page)).toHaveCount(4)
   expect(calls).toEqual([])
   const tuesday = await readDoc('days/' + (await dayId(page, 1)))
   expect(await readDoc('days/' + (await dayId(page, 4)))).toMatchObject({ favourite: tuesday.favourite })

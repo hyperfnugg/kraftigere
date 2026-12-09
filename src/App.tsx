@@ -3,6 +3,7 @@ import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab } from './Meals'
 import { Button, Cart, ErrorLine, GlyphButton, MainAction, MainActionLink, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
+import { useCompletion } from './completion'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
 import { signInWithGoogle, signOut, useOnline, useUser } from './firebase'
@@ -320,25 +321,15 @@ function Home({
   const choices = typed ? suggest(wares.filter((w) => !waiting.has(w.id)), typed).map((w) => ({ id: w.id, name: w.name })) : []
   const [picking, setPicking] = useState(false)
 
-  // The field completes what's typed to the first Staple starting with it, the rest selected
-  // so typing goes on over it. Deleting drops the completion until the next character.
-  const [completing, setCompleting] = useState(true)
-  const completion = completing
-    ? hits.find((c) => c.name.length > text.length && c.name.toLowerCase().startsWith(text.toLowerCase()))
-    : undefined
-  const value = completion ? text + completion.name.slice(text.length) : text
-  useLayoutEffect(() => {
-    const field = addField.current
-    if (completion && field && document.activeElement === field) field.setSelectionRange(text.length, value.length)
-  }, [completion, text.length, value.length])
+  // The field completes what's typed to the first Staple starting with it.
+  const { completion, value, drop, onInput } = useCompletion(addField, text, hits)
 
   // What the field shows, as the Staple of that name if there is one.
   const shown = typedName(value)
   const shownWare = wares.find((w) => w.id === wareId(shown))
 
-  function type(next: string, deleting = false) {
+  function type(next: string) {
     setText(next)
-    setCompleting(!deleting)
     setActive(-1)
   }
 
@@ -389,7 +380,7 @@ function Home({
       setActive(-1)
     } else if (e.key === 'Escape' && completion) {
       e.nativeEvent.stopPropagation()
-      setCompleting(false)
+      drop()
     } else if (e.key === 'Escape' && text) {
       e.nativeEvent.stopPropagation()
       setText('')
@@ -499,11 +490,7 @@ function Home({
             <input
               ref={addField}
               value={value}
-              // onInput, not onChange: typing the one letter left of a completion leaves the
-              // value as it was, and React's onChange skips that.
-              onInput={(e) =>
-                type(e.currentTarget.value, (e.nativeEvent as InputEvent).inputType?.startsWith('delete'))
-              }
+              onInput={(e) => type(onInput(e))}
               onKeyDown={onAddKeyDown}
               role="combobox"
               aria-expanded={choices.length > 0}

@@ -58,6 +58,7 @@ import {
   useFavourites,
 } from './favourites'
 import { Button, ErrorLine, GlyphButton, Notice, Pot, StatusLine, TopBar } from './ui'
+import { useCompletion } from './completion'
 
 const textareaClass = 'box-border w-full p-2 text-base'
 const headingClass = 'text-lg font-bold'
@@ -947,8 +948,12 @@ function DayEditor({
   }
   const save = () => onSave(edits())
   // The Favourites matching the dish as typed, as Chips under it. Up and Down highlight one
-  // while focus stays in the dish, and Enter picks it.
+  // while focus stays in the dish, and Enter picks it. The dish completes to the first
+  // starting with what's typed, which Enter then picks; leaving keeps only what's typed.
   const choices = !locked && dishDraft ? matchingFavourites(favourites, dishDraft) : []
+  const { completion, value, drop, onInput } = useCompletion(dishInput, dishDraft ?? dish, choices)
+  // A Favourite typed out in full, which Enter picks too.
+  const named = choices.length > 0 ? namedLike(choices, value) : undefined
   const [active, setActive] = useState(-1)
   const highlighted = choices[active]
   const listId = useId()
@@ -968,6 +973,9 @@ function DayEditor({
     } else if (e.key === 'Escape' && highlighted) {
       e.nativeEvent.stopPropagation()
       setActive(-1)
+    } else if (e.key === 'Escape' && completion) {
+      e.nativeEvent.stopPropagation()
+      drop()
     }
   }
   // "Lag oppskrift" for the dish as typed, which is saved first.
@@ -994,6 +1002,8 @@ function DayEditor({
         if (e.key === 'Enter') {
           e.preventDefault()
           if (highlighted) pick(highlighted)
+          else if (completion) pick(completion)
+          else if (named) pick(named)
           else save()
         }
       }}
@@ -1009,16 +1019,16 @@ function DayEditor({
         <input
           ref={dishInput}
           aria-label="Middag"
-          value={dishDraft ?? dish}
-          onChange={(e) => {
-            setDishDraft(e.target.value)
+          value={value}
+          onInput={(e) => {
+            setDishDraft(onInput(e))
             setActive(-1)
           }}
           onKeyDown={onDishKeyDown}
           role="combobox"
           aria-expanded={choices.length > 0}
           aria-controls={listId}
-          aria-autocomplete="list"
+          aria-autocomplete="both"
           aria-activedescendant={highlighted ? `${listId}-${active}` : undefined}
           readOnly={locked}
           maxLength={200}
