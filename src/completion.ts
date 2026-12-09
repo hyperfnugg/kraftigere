@@ -11,10 +11,9 @@ export function useCompletion<T extends { name: string }>(
   items: T[],
 ) {
   const [dropped, setDropped] = useState<string | null>(null)
-  const completion =
-    dropped === text
-      ? undefined
-      : items.find((i) => i.name.length > text.length && i.name.toLowerCase().startsWith(text.toLowerCase()))
+  // The first item starting with what's typed, unless that's what's typed already.
+  const first = dropped === text ? undefined : items.find((i) => i.name.toLowerCase().startsWith(text.toLowerCase()))
+  const completion = first && first.name.length > text.length ? first : undefined
   const value = completion ? text + completion.name.slice(text.length) : text
   useLayoutEffect(() => {
     const el = field.current
@@ -26,7 +25,12 @@ export function useCompletion<T extends { name: string }>(
     drop: () => setDropped(text),
     onInput(e: FormEvent<HTMLInputElement>) {
       const next = e.currentTarget.value
-      setDropped((e.nativeEvent as InputEvent).inputType?.startsWith('delete') ? next : null)
+      // A deletion, also when an Android keyboard reports it as composing: what's left is what
+      // was typed, or less of it. Typing over the completion always makes what's typed longer.
+      const deleting =
+        (e.nativeEvent as InputEvent).inputType?.startsWith('delete') ||
+        (next.length <= text.length && text.startsWith(next))
+      setDropped(deleting ? next : null)
       return next
     },
   }
