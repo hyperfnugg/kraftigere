@@ -12,16 +12,12 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 - A configurable first day of Middag's week, set in Føringer, which becomes a modal.
 - Rescaling a Recipe's amounts when its servings change.
-- Timers from the times in a Recipe's steps.
 - A list of Favourites: their names and use counts, and removing one without finding a week it was used.
-- Active and total time on a Recipe.
-- Confirming again: bringing Menu Entries up to date after a week's Recipes change. See [Groceries and meals](docs/vision/groceries-and-meals.md#confirming-again).
 - Several Lists: create, name and switch between Lists of a List Kind.
 - Categorized shopping Lists, such as kids' clothes and IKEA.
 - Templates, such as packing for a trip.
-- Personal Lists.
+- Personal entries
 - To-do Lists.
-- List Kinds that share behaviour (a hierarchy of kinds).
 - Calendar integration.
 - Firestore backups, now that Blaze makes them possible (ADR 0004).
 - Icons instead of text glyphs: hand-drawn SVGs in `src/ui.tsx` (no library), like the Pot and Grip, since font glyphs (⌂, ⚙, ⋮, ↻ …) size and centre differently per device; `GlyphButton` becomes `IconButton`, Glyph Box becomes `<Button icon>`, and `DESIGN.md` and `/design.html` follow.

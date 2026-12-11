@@ -86,12 +86,6 @@ When the Guidelines change after a Menu exists, the Menu becomes **Outdated**. A
 
 ### Later
 
-#### Confirming again
-
-- Only the week's dishes on Entries change. Notes, and Entries the Family added by hand, are kept.
-- Unchecked Entries are brought up to date without asking: dishes removed if no longer needed, amounts updated, new ones added.
-- Checked Entries (bought, or ordered from Oda) stay as they are. If re-Confirm would change or remove any of them, a confirmation lists them first: "Already bought: venison, no longer needed."
-
 ## Ordering from Oda (parked)
 
 - **Kraft only fills the Basket, and then lets go.** Each Family Member links their own Oda account and fills their own Basket. The Family Member places the order in Oda, and Kraft doesn't follow it. See [ADR 0008](../adr/0008-oda-order-ends-at-filling.md).
