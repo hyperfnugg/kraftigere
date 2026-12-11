@@ -2,7 +2,7 @@
 
 **Status:** ready-for-human · enhancement
 
-The Oda Order becomes three steps on one device, ending at filling: an Oda Product for each chosen Entry's Ware, the Pack Counts, then filling the Basket, which checks those Entries off, and a handover page to oda.com. Kraft stops following the Basket after that, so the `basket` lines on Entries, the lock on Groceries, Substitutes, the Order Summary, Ordered and Cancelled all go. Each Family Member links their own Oda account and fills their own Basket. Decisions are in [ADR 0008](../../docs/adr/0008-oda-order-ends-at-filling.md); terms in `CONTEXT.md`'s Oda section.
+The Oda Order becomes three steps on one device, ending at filling: an Oda Product for each chosen Entry's Ware, the Pack Counts, then filling the Basket, which checks those Entries off, and a handover page to oda.com. Kraft stops following the Basket after that, so the `basket` lines on Entries, the lock on Groceries, Substitutes, the Order Summary, Ordered and Cancelled all go. Each Family Member links their own Oda account and fills their own Basket. Decisions are in [ADR 0008](../../docs/adr/0008-oda-order-ends-at-filling.md); terms in `../../CONTEXT.md`'s Oda section.
 
 ## Scope
 
@@ -23,7 +23,7 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 
 - [x] **Glossary, ADR 0008, amendments to ADRs 0005 and 0006, and ROADMAP.** From the grilling on 2026-12-01.
 - [x] **Commit: the Oda Order ends at filling, and Oda Links are personal, in the docs.** *(auto)*
-- [x] **Vision and DESIGN.md.** `docs/vision/groceries-and-meals.md`'s Oda section and `DESIGN.md`'s Oda parts follow the glossary: three steps, the handover page, no Order Summary or Substitutes.
+- [x] **Vision and DESIGN.md.** `../../docs/vision/groceries-and-meals.md`'s Oda section and `DESIGN.md`'s Oda parts follow the glossary: three steps, the handover page, no Order Summary or Substitutes.
 - [x] **Commit: vision and design follow the new Oda Order.** *(auto)*
 - [x] **Personal Oda Links in the functions.** Tokens in one document per Family Member (by email, as the Auth emulator's uids change on every restart), the client registration shared, `odaLinkStart`/`odaCallback`/token refresh per caller. A callable to unlink, and one (or a field on `odaBasket`) saying whether the caller is linked. Rules deny the new documents to every client. Rules tests and unit tests.
 - [x] **Commit: Oda Links are personal.** *(manual)* — tokens, functions and rules.
@@ -33,11 +33,11 @@ The Oda Order becomes three steps on one device, ending at filling: an Oda Produ
 - [x] **Try it on the dev server**, iterating on feedback, with real Oda: fill, a count of 0, a skipped Entry from a second account, an Off Sale product, unlinking and linking again. *(user)* Feedback: the Notice stays in step 1's sticky Top Bar, and each step starts scrolled to the top.
 - [x] **Tests.** e2e: `oda-order.spec.ts` and `pack-counts.spec.ts` rewritten for the three steps, the handover, Off Sale, a count of 0, an Entry checked off elsewhere, and Koble fra Oda; `substitutes.spec.ts` deleted. The UI landed in its own commit first, with these after.
 - [x] **Commit: the Oda Order in three steps.** *(manual)* — user-visible.
-- [x] **Clean up production script.** `scripts/clear-basket.mjs` becomes `scripts/clean-up-oda-order.mjs`: removes `basket` from Entries and deletes `config/odaLink`, per ADR 0003. Tried on an empty emulator.
+- [x] **Clean up production script.** `scripts/clear-basket.mjs` becomes `../../scripts/clean-up-oda-order.mjs`: removes `basket` from Entries and deletes `config/odaLink`, per ADR 0003. Tried on an empty emulator.
 - [x] **Commit: Oda e2e for the three steps, and the production clean-up script.** *(auto)* — the user said to commit at good spots.
-- [ ] **Run the clean-up in production** after deploy: `node scripts/clean-up-oda-order.mjs kraftigere`. Everyone links Oda again. *(user)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/41-simpler-oda.md plans/done/41-simpler-oda.md`, once the clean-up has run.
-- [ ] **Commit: complete the simpler Oda milestone.** *(auto)*
+- [x] **Run the clean-up in production** after deploy: `node scripts/clean-up-oda-order.mjs kraftigere`. Everyone links Oda again. *(user)*
+- [x] **Move plan to ``.** `git mv plans/active/41-simpler-oda.md plans/done/41-simpler-oda.md`, once the clean-up has run.
+- [x] **Commit: complete the simpler Oda milestone.** *(auto)*
 - [x] **Number the plan**: 41, after rebasing on `main`, where 40 was the Leaner Oda placeholder this plan replaces. If something else takes 41 before the merge, renumber.
 
 ## Done when

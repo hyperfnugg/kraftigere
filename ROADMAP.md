@@ -4,8 +4,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- [Simpler Oda](plans/active/41-simpler-oda.md)
-
 ## Next
 
 - Pasting a link to a recipe as a Meal's dish name in Middag: Kraft reads the page and makes the Recipe from it, with the dish's title as the name.
