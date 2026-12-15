@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab } from './Meals'
@@ -104,6 +105,7 @@ function List({ user }: { user: User }) {
   // Back from linking Oda, the app opens on the Oda tab.
   const [tab, setTab] = useState<Tab>(linkResult ? 'Oda' : 'Home')
   const [more, setMore] = useState(false)
+  const addField = useRef<HTMLInputElement>(null)
   const [dishesOf, setDishesOf] = useState<Entry | null>(null)
   // A dish tapped on the List opens its Recipe in Middag.
   const [recipeLink, setRecipeLink] = useState<Dish | null>(null)
@@ -132,7 +134,7 @@ function List({ user }: { user: User }) {
   return (
     <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
       <div className="flex flex-1 flex-col gap-4">
-        {tab === 'Home' && <Home entries={entries} onDishes={setDishesOf} />}
+        {tab === 'Home' && <Home entries={entries} addField={addField} onDishes={setDishesOf} />}
         {mealsOpened && (
           <div className={tab === 'Meals' ? 'contents' : 'hidden'}>
             <MealsTab key={links} openAt={recipeLink?.date ?? null} />
@@ -157,7 +159,10 @@ function List({ user }: { user: User }) {
               onClick={() => {
                 setRecipeLink(null)
                 setMore(false)
-                setTab(t)
+                // Rendered at once, so the field is there to focus within the tap: iOS only
+                // brings up the keyboard then.
+                flushSync(() => setTab(t))
+                if (t === 'Home') addField.current?.focus()
               }}
               aria-pressed={tab === t}
               aria-label={name}
@@ -294,9 +299,11 @@ function Dishes({ entry, onOpen, onClose }: { entry: Entry; onOpen: (dish: Dish)
 // checked off here. Removing takes two taps, to avoid misclicks.
 function Home({
   entries,
+  addField,
   onDishes,
 }: {
   entries: Entry[]
+  addField: RefObject<HTMLInputElement | null>
   onDishes: (entry: Entry) => void
 }) {
   const wares = useWares()
@@ -308,7 +315,6 @@ function Home({
   // cleared: by adding, Esc or ✕.
   const typed = typedName(text)
   const filter = wareId(typed)
-  const addField = useRef<HTMLInputElement>(null)
   const alphabetical = entries
     .filter((e) => e.ware.includes(filter))
     .toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))
