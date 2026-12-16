@@ -82,7 +82,6 @@ export async function linkOda() {
   location.assign(res.data.url)
 }
 
-// The outcome of linking, read from the URL Oda came back to when the app loads, and then
-// cleared from it.
+// The outcome of linking, read from the URL Oda came back to when the app loads.
+// navigation.ts then makes it the Oda tab's.
 export const linkResult = new URLSearchParams(location.search).get('oda')
-if (linkResult) history.replaceState(null, '', location.pathname)
