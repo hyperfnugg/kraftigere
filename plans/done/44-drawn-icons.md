@@ -26,7 +26,7 @@ Every glyph used as a picture in the app: ⌂ ⋮ + − ✕ × ✓ ‹ › ↻ �
 - [x] **Run the e2e tests.**
 - [x] **Move plan to `plans/done/`** and take it out of `ROADMAP.md`.
 - [x] **Commit: complete drawn icons.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`.
+- [x] **Number the plan** when it merges into `main`.
 
 ## Done when
 
