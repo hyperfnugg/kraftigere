@@ -42,7 +42,7 @@ test('a non-member sees the not-authorized screen', async ({ page }) => {
   await expect(page.getByPlaceholder('Hva trenger vi?')).toHaveCount(0)
 })
 
-test('a Family Member removed by the Admin ends on Not authorized, despite the cached List', async ({ page }) => {
+test('a Family Member removed by the Maintainer ends on Not authorized, despite the cached List', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'milk')
   await setMembers([MEMBERS[1]])

@@ -19,7 +19,7 @@ App Check, which proves that requests come from our app rather than a script, pr
 - Never switch Firestore or Authentication to Enforced in the App Check console without revisiting this ADR: the List would stop loading.
 - App Check's monitoring graphs show most Firestore and Auth requests as unverified. That's expected.
 - Firestore and Auth quota can be consumed by scripts using the public config. On the free Spark plan that stops the app until the quota resets; on the paid Blaze plan it costs money, so set a budget alert there.
-- Revisit before data that's costly to lose or misuse arrives: Templates, the Meal Plan, Personal Lists, and above all Oda ordering, which spends money. Options then include backups, enforcing App Check (with the launch cost) or moving sensitive writes behind a server.
+- Revisit before data that's costly to lose or misuse arrives: Templates, the Meal Plan, Personal Entries, and above all Oda ordering, which spends money. Options then include backups, enforcing App Check (with the launch cost) or moving sensitive writes behind a server.
 
 ## Notes
 

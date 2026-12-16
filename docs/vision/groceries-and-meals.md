@@ -1,6 +1,6 @@
 # Groceries and meals
 
-Where Groceries, meal planning and Oda are heading, and how they connect. This is the target, not a plan: work on any part becomes a plan in `plans/active/`. Terms follow `CONTEXT.md`.
+Where Groceries, meal planning and Oda are heading, and how they connect. This is the target, not a plan: work on any part becomes a plan in `plans/active/`. Terms follow `CONTEXT.md`. For to-dos, and what they change on Home and Handle, see [Tasks](tasks.md).
 
 ## The model in one picture
 

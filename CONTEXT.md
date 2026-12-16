@@ -37,9 +37,30 @@ Where a Ware sits in the store, so Handle lists Entries in the order the Family 
 _UI_: not named; the drag handle says "Flytt"
 _Avoid_: Sort order, position, aisle
 
-**Personal List**:
-A List that belongs to one Family Member and is visible only to them. Every List is either the Family's or Personal, never shared by only some Family Members.
-_Avoid_: Private list
+**Task**:
+An Entry for something to do rather than buy, with no Ware. Its category is Reminder, Chore or Admin, and it has a priority among the others of that category.
+_UI_: "oppgave"
+_Avoid_: To-do, item
+
+**Reminder**:
+A Task for something small to do when the chance comes, such as "ring tannlegen", so it stays in sight instead of waiting for a session. Reminders are always Personal.
+_UI_: "Husk"
+_Avoid_: Notification, alarm
+
+**Chore**:
+A Task that is physical work, clearly defined, done in priority order in a session set aside for it.
+_UI_: "Fiks"
+_Avoid_: Job, housework
+
+**Admin**:
+A Task for sitting down at the PC, such as online shopping or the family economy, done in a session set aside for it.
+_UI_: "Admin"
+_Avoid_: Paperwork, the person who maintains Families (that is the Maintainer)
+
+**Personal**:
+An Entry only one Family Member can see, with its Note and its name in autocomplete. An Entry is either Personal or shared by the whole Family, never by only some Family Members. Reminders are always Personal; other Entries are shared unless marked.
+_UI_: "Personlig"
+_Avoid_: Private, hidden, Personal List
 
 **Template**:
 A saved List to start new Lists from, such as packing for a cabin trip. Creating a List from a Template copies its Entries. Later changes to the Template don't affect Lists already made from it.
@@ -48,7 +69,7 @@ _Avoid_: Preset, blueprint
 **Entry**:
 One line on a List. On Groceries an Entry is for one Ware, and a Ware has at most one Entry waiting: adding it again, by hand or at Confirm, adds to that Entry, and a Checked Entry for it is replaced by a new one. An Entry may have a Note and the dishes Confirm added it for.
 _UI_: not named; the add field asks "Hva trenger vi?" and its button says "Legg til"
-_Avoid_: Item, product, task
+_Avoid_: Item, product, task (one kind of Entry, not the general concept)
 
 **Note**:
 Free text on an Entry saying anything more about it, such as "lots" or "the lactose-free one".
@@ -193,7 +214,7 @@ A person, identified by their Google account, who belongs to exactly one Family.
 _UI_: "Familiemedlem"
 _Avoid_: User, member (without "Family")
 
-**Admin**:
+**Maintainer**:
 The single person who maintains Families and their Family Members. This is a system-wide role. No Family has its own head.
 _UI_: "admin"
-_Avoid_: Owner, head of family
+_Avoid_: Admin (that is a kind of Task), owner, head of family

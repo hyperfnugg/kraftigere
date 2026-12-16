@@ -6,6 +6,14 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Next
 
+Tasks, in this order. See [the vision](docs/vision/tasks.md).
+
+- Chores and Admin next to Groceries: moving an Entry after adding it, tinted Rows, and Handle becoming Handling with a filter per category. The sign-in refusal stops saying "admin", which is now a category.
+- Priority for Tasks: dragging, new ones on top and marked "Ny".
+- Personal Entries, then Reminders, with the top two on Home.
+
+Other:
+
 - Pasting a link to a recipe as a Meal's dish name in Middag: Kraft reads the page and makes the Recipe from it, with the dish's title as the name.
 
 ## Ideas
@@ -16,8 +24,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 - Several Lists: create, name and switch between Lists of a List Kind.
 - Categorized shopping Lists, such as kids' clothes and IKEA.
 - Templates, such as packing for a trip.
-- Personal entries
-- To-do Lists.
 - Calendar integration.
 - Firestore backups, now that Blaze makes them possible (ADR 0004).
 - Icons instead of text glyphs: hand-drawn SVGs in `src/ui.tsx` (no library), like the Pot and Grip, since font glyphs (⌂, ⚙, ⋮, ↻ …) size and centre differently per device; `GlyphButton` becomes `IconButton`, Glyph Box becomes `<Button icon>`, and `DESIGN.md` and `/design.html` follow.
