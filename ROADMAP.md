@@ -4,8 +4,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- [Drawn icons](plans/active/XX-drawn-icons.md) instead of text glyphs.
-
 ## Next
 
 Tasks, in this order. See [the vision](docs/vision/tasks.md).

@@ -22,11 +22,10 @@ Every glyph used as a picture in the app: ⌂ ⋮ + − ✕ × ✓ ‹ › ↻ �
 - [x] **`DESIGN.md` and `/design.html`** follow, with every icon shown.
 - [x] **Update e2e names** that contain a glyph ("‹ Meny" becomes "Meny").
 - [x] **Commit: drawn icons** *(auto)*
-- [ ] **Try it on the dev server**, iterating on feedback. *(user)*
-- [ ] **Run the e2e tests.**
-- [ ] **Commit: what feedback and tests changed** *(auto)*
-- [ ] **Move plan to `plans/done/`** and take it out of `ROADMAP.md`.
-- [ ] **Commit: complete drawn icons.** *(auto)*
+- [x] **Try it on the dev server**, iterating on feedback. *(user)*
+- [x] **Run the e2e tests.**
+- [x] **Move plan to `plans/done/`** and take it out of `ROADMAP.md`.
+- [x] **Commit: complete drawn icons.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`.
 
 ## Done when
