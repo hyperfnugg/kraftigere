@@ -4,6 +4,8 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
+- [Drawn icons](plans/active/XX-drawn-icons.md) instead of text glyphs.
+
 ## Next
 
 Tasks, in this order. See [the vision](docs/vision/tasks.md).
@@ -26,7 +28,6 @@ Other:
 - Templates, such as packing for a trip.
 - Calendar integration.
 - Firestore backups, now that Blaze makes them possible (ADR 0004).
-- Icons instead of text glyphs: hand-drawn SVGs in `src/ui.tsx` (no library), like the Pot and Grip, since font glyphs (⌂, ⚙, ⋮, ↻ …) size and centre differently per device; `GlyphButton` becomes `IconButton`, Glyph Box becomes `<Button icon>`, and `DESIGN.md` and `/design.html` follow.
 - A test that every Oda callable refuses an account not on the allowlist (`requireFamily`), so a new callable can't forget it.
 
 ### Duplicate Wares
