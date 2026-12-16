@@ -132,6 +132,14 @@ test('with nothing typed, + picks several of the most added Staples, added on cl
   await expect(page.getByRole('listitem')).toHaveText(['bread', 'eggs', 'milk'])
 })
 
+test('the field has focus when the page opens', async ({ page, context }) => {
+  await signIn(page, MEMBERS[0])
+  await expect(field(page)).toBeFocused()
+  const fresh = await context.newPage()
+  await fresh.goto('/')
+  await expect(field(fresh)).toBeFocused()
+})
+
 test('⌂ focuses the field, from another tab and on Home itself', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   const home = page.getByRole('button', { name: 'Hjem', exact: true })

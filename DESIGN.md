@@ -78,7 +78,7 @@ _Avoid_: handle (Handle is a tab)
 ### Fields
 
 **Add Field**:
-The text field on Home for adding an Entry. ⌂ in the Tab Bar focuses it, also when already on Home.
+The text field on Home for adding an Entry. It has focus when the app opens, and ⌂ in the Tab Bar focuses it, also when already on Home.
 _UI_: "Hva trenger vi?" (its placeholder)
 _Look_: a 1px black border, square, `text-base`, filling the line beside its + Glyph Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and + add what the field shows, opening the Entry of a Ware already waiting; with nothing typed, Enter goes to the List and + opens the most added Staples. Its Chips show only once something is typed, and leave out Staples already waiting, which the field still completes to.
 

@@ -499,6 +499,7 @@ function Home({
           <div className="relative flex flex-1">
             <input
               ref={addField}
+              autoFocus
               value={value}
               onInput={(e) => type(onInput(e))}
               onKeyDown={onAddKeyDown}
