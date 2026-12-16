@@ -18,10 +18,10 @@ Every glyph used as a picture in the app: ⌂ ⋮ + − ✕ × ✓ ‹ › ↻ �
 
 - [x] **Plan**, and the idea moved to Now in `ROADMAP.md`.
 - [x] **Commit: plan** *(auto)*
-- [ ] **Draw the icons** in `src/ui.tsx` on one `Icon` base, sized by the text around them. Rename `GlyphButton` and `glyph`, and replace every glyph in the app.
-- [ ] **`DESIGN.md` and `/design.html`** follow, with every icon shown.
-- [ ] **Update e2e names** that contain a glyph ("‹ Meny" becomes "Meny").
-- [ ] **Commit: drawn icons** *(auto)*
+- [x] **Draw the icons** in `src/ui.tsx` on one `Icon` base, sized by the text around them. Rename `GlyphButton` and `glyph`, and replace every glyph in the app.
+- [x] **`DESIGN.md` and `/design.html`** follow, with every icon shown.
+- [x] **Update e2e names** that contain a glyph ("‹ Meny" becomes "Meny").
+- [x] **Commit: drawn icons** *(auto)*
 - [ ] **Try it on the dev server**, iterating on feedback. *(user)*
 - [ ] **Run the e2e tests.**
 - [ ] **Commit: what feedback and tests changed** *(auto)*

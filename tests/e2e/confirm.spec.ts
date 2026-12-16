@@ -153,7 +153,7 @@ test("a day is Iverksatt on its own, from its ✓ or its Recipe, and the week's 
 
   // The Recipe takes you there too, for its day alone.
   await page.getByRole('button', { name: 'Pizza', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Pizza' }).getByRole('button', { name: '✓ Til handlelisten' }).click()
+  await page.getByRole('dialog', { name: 'Pizza' }).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(page.getByRole('dialog', { name: 'Pizza' })).toHaveCount(0)
   // Løk and salt are waiting on the List now, so they have no lines: Pizza's dishes go to them.
   await expect(screen(page).getByRole('button', { name: 'Til handlelisten' })).toBeEnabled()
@@ -188,7 +188,7 @@ test('after Iverksett only the Recipes are edited, by hand, and Groceries stays 
   await amount.fill('999')
   await amount.blur()
   await expect(amount).toHaveValue('999')
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
 
   // The Ingredients are bought, so the days can't be edited.
   await expect(page.getByRole('button', { name: /^Endre (mandag|tirsdag)/ })).toHaveCount(0)
@@ -213,12 +213,12 @@ test('an Iverksett Entry shows what its dishes need, lists them, takes a Note, a
   // The pot lists the dishes, each opening its Recipe.
   await entry(page, 'løk').getByRole('button', { name: 'Fra middag' }).click()
   const popup = page.getByRole('dialog', { name: 'løk fra middag' })
-  await expect(popup.getByRole('button')).toHaveText(['✕', 'Fiskesuppe', 'Taco', 'Pasta med kjøttsaus', 'Pizza', 'Lammestek', 'Pannekaker'])
+  await expect(popup.getByRole('button')).toHaveText(['', 'Fiskesuppe', 'Taco', 'Pasta med kjøttsaus', 'Pizza', 'Lammestek', 'Pannekaker'])
   await popup.getByRole('button', { name: 'Taco' }).click()
   await expectTab(page, 'Middag')
   const recipe = page.getByRole('dialog', { name: 'Taco' })
   await expect(recipe.getByRole('cell', { name: 'løk' })).toBeVisible()
-  await recipe.getByRole('button', { name: '‹ Meny' }).click()
+  await recipe.getByRole('button', { name: 'Meny' }).click()
   await expect(recipe).toHaveCount(0)
 
   await openTab(page, 'Hjem')

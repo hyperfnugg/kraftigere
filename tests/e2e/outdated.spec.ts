@@ -25,7 +25,7 @@ test('editing Føringer marks every Recipe, beside its dish and its name, and a 
   await view.getByRole('textbox', { name: 'Endring i oppskriften Taco' }).fill('Mindre salt')
   await view.getByRole('button', { name: 'Endre', exact: true }).click()
   await expect(view.getByText('utdatert')).toHaveCount(0)
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
   await expect(outdatedRecipes(page)).toHaveCount(5)
 })
 

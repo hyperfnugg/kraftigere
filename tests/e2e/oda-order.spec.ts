@@ -74,7 +74,7 @@ test('an Oda Order goes from Oda Products to Pack Counts to filling, and hands o
   await page.getByRole('listitem').filter({ has: tick(page, 'Sokker') }).getByRole('button', { name: 'Bytt Oda-produkt' }).click()
   await expect(page.getByRole('combobox', { name: 'Søk på Oda' })).toHaveValue('Sokker')
   await results(page).filter({ hasText: 'Aldri fra Oda' }).click()
-  await expect(page.getByRole('button', { name: '▸ Utenfor Oda (1)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Utenfor Oda (1)' })).toBeVisible()
   await expect(tick(page, 'Sokker')).toBeHidden()
   await expect.poll(async () => (await readDoc('wares/sokker')).neverOda).toEqual({ booleanValue: true })
 
@@ -122,7 +122,7 @@ test('Tilbake keeps the counts, and a count of 0 puts nothing in but still check
   await product(page, SMOR).getByLabel('Færre pakker').click()
   await expect(count(page, SMOR)).toHaveText('0')
   await expect(product(page, SMOR).getByLabel('Færre pakker')).toBeDisabled()
-  await page.getByRole('button', { name: '‹ Tilbake' }).click()
+  await page.getByRole('button', { name: 'Tilbake' }).click()
   await expect(tick(page, 'Melk')).toBeChecked()
   await next(page).click()
   await expect(count(page, SMOR)).toHaveText('0')

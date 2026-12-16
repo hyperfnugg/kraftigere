@@ -13,7 +13,7 @@ import {
 } from './matching'
 import { wareName } from './entries'
 import { DAY_SHORT, dayOf, type Recipe } from './days'
-import { Button, ErrorLine, MainAction, StatusLine, TopBar } from './ui'
+import { Button, ChevronLeft, ErrorLine, MainAction, StatusLine, TopBar } from './ui'
 
 type Family = Awaited<ReturnType<typeof readFamilyMatches>>
 
@@ -93,7 +93,7 @@ export function ConfirmView({
         <TopBar className="gap-2">
           <div className="flex items-center justify-between gap-2">
             <Button small onClick={onClose}>
-              ‹ Meny
+              <ChevronLeft /> Meny
             </Button>
             <MainAction onClick={confirm} disabled={!lines}>
               Til handlelisten

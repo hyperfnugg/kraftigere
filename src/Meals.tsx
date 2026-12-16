@@ -57,7 +57,21 @@ import {
   splitFromFavourite,
   useFavourites,
 } from './favourites'
-import { Button, ErrorLine, GlyphButton, Notice, Pot, StatusLine, TopBar } from './ui'
+import {
+  Again,
+  Button,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ErrorLine,
+  Gear,
+  IconButton,
+  Notice,
+  Pot,
+  Star,
+  StatusLine,
+  TopBar,
+} from './ui'
 import { useCompletion } from './completion'
 
 const textareaClass = 'box-border w-full p-2 text-base'
@@ -130,17 +144,17 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
 
   const switcher = (
     <>
-      <GlyphButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke" className="text-2xl">
-        ‹
-      </GlyphButton>
+      <IconButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke">
+        <ChevronLeft />
+      </IconButton>
       {/* Two lines, so the Top Bar's buttons fit beside it: the week, then its dates. */}
       <h2 aria-label={weekLabel(weekId)} className="flex min-w-0 flex-1 flex-col items-center">
         <span className={headingClass}>{weekName(weekId)}</span>
         <span className="text-sm text-muted">{weekDates(weekId)}</span>
       </h2>
-      <GlyphButton onClick={() => next && setWeekId(next)} disabled={!next} aria-label="Neste uke" className="text-2xl">
-        ›
-      </GlyphButton>
+      <IconButton onClick={() => next && setWeekId(next)} disabled={!next} aria-label="Neste uke">
+        <ChevronRight />
+      </IconButton>
     </>
   )
 
@@ -150,8 +164,8 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
         <TopBar>
           <div className="flex items-center gap-2">
             {switcher}
-            <GlyphBoxSpace />
-            <GlyphBoxSpace />
+            <IconBoxSpace />
+            <IconBoxSpace />
           </div>
         </TopBar>
       )}
@@ -174,8 +188,8 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
 
 const sectionClass = 'flex flex-col gap-2'
 
-// Where a Glyph Box goes when there's none, so the Week Switcher keeps its width.
-function GlyphBoxSpace() {
+// Where a Icon Box goes when there's none, so the Week Switcher keeps its width.
+function IconBoxSpace() {
   return <div className="size-11 shrink-0" />
 }
 
@@ -379,28 +393,26 @@ function MenuSection({
 
   // The Pot beside a day that wants a Recipe: makes it, which Locks the day.
   const makeButton = (date: string) => (
-    <GlyphButton
+    <IconButton
       onClick={() => run('Lager oppskrift …', (p) => makeRecipes([date], p))}
       disabled={!!busy}
       aria-label={`Lag oppskrift ${dayName(date)}`}
       title="Lag oppskrift"
-      className="text-2xl"
     >
       <Pot />
-    </GlyphButton>
+    </IconButton>
   )
 
   // ✓ beside a Locked day: Iverksett for that day alone.
   const confirmButton = (date: string) => (
-    <GlyphButton
+    <IconButton
       onClick={() => setConfirming([date])}
       disabled={!!busy}
       aria-label={`Iverksett ${dayName(date)}`}
       title="Iverksett"
-      className="text-2xl"
     >
-      ✓
-    </GlyphButton>
+      <Check />
+    </IconButton>
   )
 
   // The week's next step is its one action (weekAction): Lag oppskrifter (the Pot), then
@@ -409,7 +421,7 @@ function MenuSection({
   const action =
     weekNext?.kind === 'make' ? (
       <Button
-        glyph
+        icon
         inverted
         onClick={() => run('Lager oppskrifter …', (p) => makeRecipes(weekNext.dates, p))}
         disabled={!!busy}
@@ -420,14 +432,14 @@ function MenuSection({
       </Button>
     ) : weekNext?.kind === 'confirm' ? (
       <Button
-        glyph
+        icon
         inverted
         onClick={() => setConfirming(weekNext.dates)}
         disabled={!!busy}
         aria-label="Iverksett"
         title="Iverksett"
       >
-        ✓
+        <Check />
       </Button>
     ) : null
 
@@ -441,17 +453,16 @@ function MenuSection({
       <TopBar className="gap-2">
         <div className="flex items-center gap-2">
           {switcher}
-          {action ?? <GlyphBoxSpace />}
-          {/* ⚙ with U+FE0E, so phones draw the text glyph, not the emoji. */}
+          {action ?? <IconBoxSpace />}
           <Button
-            glyph
+            icon
             inverted={guidelinesOpen}
             onClick={() => setGuidelinesOpen(!guidelinesOpen)}
             aria-expanded={guidelinesOpen}
             aria-label="Føringer"
             title="Føringer"
           >
-            {'⚙︎'}
+            <Gear />
           </Button>
         </div>
         {busy && <StatusLine>{busy}</StatusLine>}
@@ -544,8 +555,8 @@ function MenuSection({
                     <span className={`text-lg wrap-anywhere ${d.withoutRecipe ? '' : 'text-faint'}`}>{dish}</span>
                   )}
                   {recipe && favouriteOf(d) && (
-                    <span aria-label="Favoritt" title="Favoritt" className="shrink-0">
-                      ★
+                    <span role="img" aria-label="Favoritt" title="Favoritt" className="shrink-0">
+                      <Star filled />
                     </span>
                   )}
                   {d.withoutRecipe && <span className="text-sm text-muted">uten oppskrift</span>}
@@ -822,7 +833,7 @@ function RecipeView({
       <div className="mx-auto box-border flex w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4 pb-24 sm:w-[min(100%,72rem)]">
         <div className="flex justify-between">
           <Button small onClick={close} disabled={choosing}>
-            ‹ Meny
+            <ChevronLeft /> Meny
           </Button>
           <div className="flex gap-2">
             <Button small onClick={() => setEditing(!editing)} disabled={choosing}>
@@ -830,7 +841,7 @@ function RecipeView({
             </Button>
             {onConfirm && (
               <Button small onClick={onConfirm} disabled={!!busy || making || changed}>
-                ✓ Til handlelisten
+                <Check /> Til handlelisten
               </Button>
             )}
           </div>
@@ -840,13 +851,13 @@ function RecipeView({
           <h2 className="text-xl font-bold">{recipe.course}</h2>
           {making && <Working />}
           {favourite ? (
-              <GlyphButton onClick={unstar} aria-label="Fjern favoritt" title="Fjern favoritt" className="text-2xl">
-                ★
-              </GlyphButton>
+              <IconButton onClick={unstar} aria-label="Fjern favoritt" title="Fjern favoritt">
+                <Star filled />
+              </IconButton>
             ) : (
-              <GlyphButton onClick={star} aria-label="Gjør til favoritt" title="Gjør til favoritt" className="text-2xl">
-                ☆
-              </GlyphButton>
+              <IconButton onClick={star} aria-label="Gjør til favoritt" title="Gjør til favoritt">
+                <Star />
+              </IconButton>
             )}
           {outdated && !making && <span className="text-sm text-accent">utdatert</span>}
         </div>
@@ -1042,15 +1053,14 @@ function DayEditor({
         ) : (
           !locked &&
           !(withoutDraft ?? withoutRecipe) && (
-            <GlyphButton
+            <IconButton
               type="button"
               onClick={suggest}
               disabled={busy}
               aria-label={`Ny middag ${dayName(date)}`}
-              className="text-2xl"
             >
-              ↻
-            </GlyphButton>
+              <Again />
+            </IconButton>
           )
         )}
       </div>

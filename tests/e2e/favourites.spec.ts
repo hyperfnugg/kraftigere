@@ -31,7 +31,7 @@ async function star(page: Page, name: string) {
   const view = await openRecipe(page, name)
   await view.getByRole('button', { name: 'Gjør til favoritt' }).click()
   await expect(view.getByRole('button', { name: 'Fjern favoritt' })).toBeVisible()
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
 }
 
 // Types into a day's dish, which lists the matching Favourites.
@@ -71,7 +71,7 @@ test('☆ makes a Favourite, which is picked by name on another day and placed a
   await expect(view.getByText('Torsdag')).toBeVisible()
   await expect(view.getByText('4 porsjoner')).toBeVisible()
   await expect(view.getByRole('button', { name: 'Fjern favoritt' })).toBeVisible()
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
 
   // From the keyboard: Down highlights it with focus kept in the field, and Enter picks it.
   await typeDish(page, 'fredag', 'TAC')
@@ -148,11 +148,11 @@ test('a Recipe from a Favourite is not Outdated, a hand edit updates the Favouri
   await view.getByRole('button', { name: 'Rediger' }).click()
   await view.getByRole('textbox', { name: 'Porsjoner' }).fill('6')
   await view.getByRole('button', { name: 'Ferdig' }).click()
-  await expect(view.getByRole('button', { name: '‹ Meny' })).toBeDisabled()
+  await expect(view.getByRole('button', { name: 'Meny' })).toBeDisabled()
   await update.click()
   await expect(update).toHaveCount(0)
   await expect.poll(favouriteDocs).toEqual([{ name: 'Taco', servings: 6 }])
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
   const tuesday = await openRecipe(page, 'Taco')
   await expect(tuesday.getByText('6 porsjoner')).toBeVisible()
 
@@ -163,7 +163,7 @@ test('a Recipe from a Favourite is not Outdated, a hand edit updates the Favouri
   const renamed = page.getByRole('dialog', { name: 'Fredagstaco' })
   await renamed.getByRole('button', { name: 'Oppdater favoritten' }).click()
   await expect.poll(favouriteDocs).toEqual([{ name: 'Fredagstaco', servings: 6 }])
-  await renamed.getByRole('button', { name: '‹ Meny' }).click()
+  await renamed.getByRole('button', { name: 'Meny' }).click()
   await expect(dishes(page).filter({ hasText: 'Fredagstaco' })).toHaveCount(2)
   await expect(menuStars(page)).toHaveCount(2)
 
@@ -171,11 +171,11 @@ test('a Recipe from a Favourite is not Outdated, a hand edit updates the Favouri
   const thursday = await openRecipe(page, 'Fredagstaco', 1)
   await thursday.getByRole('button', { name: 'Rediger' }).click()
   await thursday.getByRole('textbox', { name: 'Porsjoner' }).fill('2')
-  await thursday.getByRole('button', { name: '‹ Meny' }).click()
+  await thursday.getByRole('button', { name: 'Meny' }).click()
   await thursday.getByRole('button', { name: 'Bare denne dagen' }).click()
   await expect(thursday.getByRole('button', { name: 'Gjør til favoritt' })).toBeVisible()
   await expect(thursday.getByText('2 porsjoner')).toBeVisible()
-  await thursday.getByRole('button', { name: '‹ Meny' }).click()
+  await thursday.getByRole('button', { name: 'Meny' }).click()
   await expect(menuStars(page)).toHaveCount(1)
   expect(await favouriteDocs()).toEqual([{ name: 'Fredagstaco', servings: 6 }])
 
@@ -185,7 +185,7 @@ test('a Recipe from a Favourite is not Outdated, a hand edit updates the Favouri
   await last.getByRole('button', { name: 'Fjern favoritt' }).click()
   await expect(last.getByRole('button', { name: 'Gjør til favoritt' })).toBeVisible()
   await expect(last.getByText('6 porsjoner')).toBeVisible()
-  await last.getByRole('button', { name: '‹ Meny' }).click()
+  await last.getByRole('button', { name: 'Meny' }).click()
   await expect(menuStars(page)).toHaveCount(0)
   await expect(dishes(page).filter({ hasText: 'Fredagstaco' })).toHaveCount(2)
   await expect.poll(() => listDocs('favourites')).toEqual([])

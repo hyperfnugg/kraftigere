@@ -3,7 +3,27 @@ import { flushSync } from 'react-dom'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
 import { MealsTab } from './Meals'
-import { Button, Cart, ErrorLine, GlyphButton, MainAction, MainActionLink, Notice, Pot, StatusLine, TextButton, TopBar } from './ui'
+import {
+  Button,
+  Cart,
+  ChevronLeft,
+  Cross,
+  Dots,
+  ErrorLine,
+  FoldMark,
+  Grip,
+  House,
+  IconButton,
+  MainAction,
+  MainActionLink,
+  Minus,
+  Notice,
+  Plus,
+  Pot,
+  StatusLine,
+  TextButton,
+  TopBar,
+} from './ui'
 import { useCompletion } from './completion'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
@@ -87,8 +107,7 @@ export default function App() {
 type Tab = 'Home' | 'Meals' | 'Shop' | 'Oda'
 
 const TABS = [
-  // A plain black text glyph, like ↻ on Middag, not an emoji.
-  { tab: 'Home', label: '⌂', name: 'Hjem' },
+  { tab: 'Home', label: <House />, name: 'Hjem' },
   { tab: 'Shop', label: 'Handle', name: 'Handle' },
 ] as const
 
@@ -166,16 +185,17 @@ function List({ user }: { user: User }) {
               }}
               aria-pressed={tab === t}
               aria-label={name}
-              glyph={t === 'Home'}
+              icon={t === 'Home'}
               className="flex-1"
             >
               {label}
             </Button>
           ))}
-          {/* Names the tab behind it while that one is open. */}
-          <Button inverted={!!hidden} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Mer" className="flex-1">
+          {/* Names the tab behind it while that one is open. The Dots overhang their empty sides, so
+              the name fits beside them on a narrow phone. */}
+          <Button inverted={!!hidden} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Mer" className="flex-1 whitespace-nowrap">
             {hidden && `${hidden.name} `}
-            <span className="text-2xl leading-none">⋮</span>
+            <Dots className="-mx-2 -my-1 text-2xl" />
           </Button>
         </div>
         {/* A tap anywhere else closes the menu, and does nothing more. */}
@@ -277,9 +297,9 @@ function Dishes({ entry, onOpen, onClose }: { entry: Entry; onOpen: (dish: Dish)
       >
         <div className="flex items-center justify-between">
           <strong className="text-lg">{entry.text}</strong>
-          <GlyphButton onClick={onClose} aria-label="Lukk" className="-m-2">
-            ✕
-          </GlyphButton>
+          <IconButton onClick={onClose} aria-label="Lukk" className="-m-2">
+            <Cross />
+          </IconButton>
         </div>
         <ul className={`${listClass} gap-2`}>
           {entry.dishes?.map((dish, i) => (
@@ -523,14 +543,14 @@ function Home({
                   type('')
                   addField.current?.focus()
                 }}
-                className="absolute inset-y-0 right-0 w-10 text-xl leading-none"
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-2xl"
               >
-                ×
+                <Cross />
               </button>
             )}
           </div>
-          <Button glyph type="button" onClick={plus} aria-label="Legg til" title="Legg til">
-            +
+          <Button icon type="button" onClick={plus} aria-label="Legg til" title="Legg til">
+            <Plus />
           </Button>
         </form>
 
@@ -861,9 +881,9 @@ const toOdaProduct = (p: OdaProduct) => ({ id: p.id, name: p.name, packText: p.p
 function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     // Inside a line of text, so it overhangs the line rather than making it taller.
-    <GlyphButton onClick={onClick} aria-label={label} title={label} className="-my-3 text-black">
-      ×
-    </GlyphButton>
+    <IconButton onClick={onClick} aria-label={label} title={label} className="-my-3 text-black">
+      <Cross />
+    </IconButton>
   )
 }
 
@@ -1173,21 +1193,9 @@ function Shop({
             const r = e.currentTarget.closest('li')!.getBoundingClientRect()
             setDrag({ id: entry.id, to: i, y: e.clientY, grab: e.clientY - r.top, left: r.left, width: r.width })
           }}
-          className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none"
+          className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-2xl select-none"
         >
-          {/* Drawn, not the ↕ glyph, so the row's text is just the Entry's. */}
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 4 V20 M8 8 L12 4 L16 8 M8 16 L12 20 L16 16" />
-          </svg>
+          <Grip />
         </div>
       )}
     </li>
@@ -1201,8 +1209,10 @@ function Shop({
       </ul>
       {/* Folded away below the List, so checking off the first Entry doesn't push the List down. */}
       {checked.length > 0 && (
-        <details>
-          <summary className="py-2 text-lg font-bold">Avkrysset ({checked.length})</summary>
+        <details className="group">
+          <summary className="list-none py-2 text-lg font-bold [&::-webkit-details-marker]:hidden">
+            <FoldMark /> Avkrysset ({checked.length})
+          </summary>
           <div className="flex flex-col gap-3">
             <ul className={listClass}>{checked.map((e, i) => row(e, i))}</ul>
             <Button small onClick={() => removeEntries(checked)} className="self-end">
@@ -1352,7 +1362,7 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
 
 const ODA_CART = 'https://oda.com/no/cart/'
 
-// A Glyph Box linking to the Basket on oda.com, with how many items it holds; faint while it's
+// A Icon Box linking to the Basket on oda.com, with how many items it holds; faint while it's
 // fetched.
 function BasketLine({ basket }: { basket: Basket | 'error' | null }) {
   if (basket === 'error') return <ErrorLine>Oda svarer ikke</ErrorLine>
@@ -1363,7 +1373,7 @@ function BasketLine({ basket }: { basket: Basket | 'error' | null }) {
         aria-label="Oda: henter handlekurven …"
         className="inline-flex h-11 min-w-11 items-center justify-center border border-faint px-2 text-faint"
       >
-        <Cart />
+        <Cart className="text-2xl" />
       </span>
     )
   }
@@ -1376,7 +1386,7 @@ function BasketLine({ basket }: { basket: Basket | 'error' | null }) {
       title={`Oda: ${varer(basket.items)} i handlekurven`}
       className="inline-flex h-11 min-w-11 items-center justify-center gap-1 border border-black px-2 text-black no-underline"
     >
-      <Cart />
+      <Cart className="text-2xl" />
       {basket.items > 0 && <span className="text-lg">({basket.items})</span>}
     </a>
   )
@@ -1532,7 +1542,7 @@ function ProductsStep({
       {outside.length > 0 && (
         <div className="flex flex-col gap-2">
           <TextButton onClick={() => setUnfolded(!unfolded)} aria-expanded={unfolded} className="self-start py-2 text-lg font-bold">
-            {unfolded ? '▾' : '▸'} Utenfor Oda ({outside.length})
+            <FoldMark open={unfolded} /> Utenfor Oda ({outside.length})
           </TextButton>
           {unfolded && (
             <ul className={listClass}>
@@ -1578,15 +1588,15 @@ function FillingBasket() {
 function PackStepper({ count, note, onChange }: { count: number | null; note: string; onChange: (count: number) => void }) {
   return (
     <div className="flex items-center">
-      <GlyphButton aria-label="Færre pakker" disabled={count === null || count <= 0} onClick={() => onChange(count! - 1)} className="-ml-3">
-        −
-      </GlyphButton>
+      <IconButton aria-label="Færre pakker" disabled={count === null || count <= 0} onClick={() => onChange(count! - 1)} className="-ml-3">
+        <Minus />
+      </IconButton>
       <span aria-label="Antall pakker" className="min-w-[2ch] text-center text-lg">
         {count}
       </span>
-      <GlyphButton aria-label="Flere pakker" disabled={count === null || count >= MAX_PACKS} onClick={() => onChange(count! + 1)}>
-        +
-      </GlyphButton>
+      <IconButton aria-label="Flere pakker" disabled={count === null || count >= MAX_PACKS} onClick={() => onChange(count! + 1)}>
+        <Plus />
+      </IconButton>
       {note && <span className="text-accent">{note}</span>}
     </div>
   )
@@ -1762,7 +1772,7 @@ function CountsStep({
       <TopBar className="gap-2">
         <div className="flex items-center gap-2">
           <Button onClick={onBack} disabled={filling}>
-            ‹ Tilbake
+            <ChevronLeft /> Tilbake
           </Button>
           <MainAction onClick={fill} disabled={filling || reading || products.length === 0}>
             Fyll handlekurven

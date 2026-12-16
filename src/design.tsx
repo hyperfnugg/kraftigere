@@ -2,7 +2,30 @@
 /* eslint-disable react-refresh/only-export-components */
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, ErrorLine, GlyphButton, MainAction, Notice, Pot, StatusLine, TextButton } from './ui'
+import {
+  Again,
+  Button,
+  Cart,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Cross,
+  Dots,
+  ErrorLine,
+  FoldMark,
+  Gear,
+  Grip,
+  House,
+  IconButton,
+  MainAction,
+  Minus,
+  Notice,
+  Plus,
+  Pot,
+  Star,
+  StatusLine,
+  TextButton,
+} from './ui'
 import './index.css'
 
 // The specimen page: every part DESIGN.md names, in each of its states, drawn with the app's
@@ -10,6 +33,24 @@ import './index.css'
 // rather than in ui.tsx, it's copied here with the same classes; keep the two in step.
 
 const COLOURS = ['black', 'white', 'muted', 'faint', 'line', 'subtle', 'accent', 'accent-dark', 'accent-light', 'accent-pale', 'danger']
+
+const ICONS = [
+  ['House', <House />],
+  ['Dots', <Dots />],
+  ['Plus', <Plus />],
+  ['Minus', <Minus />],
+  ['Cross', <Cross />],
+  ['Check', <Check />],
+  ['ChevronLeft', <ChevronLeft />],
+  ['ChevronRight', <ChevronRight />],
+  ['Again', <Again />],
+  ['Gear', <Gear />],
+  ['Star', <Star />],
+  ['Star, filled', <Star filled />],
+  ['Grip', <Grip />],
+  ['Cart', <Cart />],
+  ['Pot', <Pot />],
+] as const
 
 function Term({ name, children, note }: { name: string; children: ReactNode; note?: string }) {
   return (
@@ -38,9 +79,9 @@ function Row({ name, detail, pot, checked, dragging, grip }: { name: string; det
         </span>
       </label>
       {grip && (
-        <GlyphButton aria-label={`Flytt ${name}`} className="cursor-grab">
-          ↕
-        </GlyphButton>
+        <IconButton aria-label={`Flytt ${name}`} className="cursor-grab">
+          <Grip />
+        </IconButton>
       )}
     </li>
   )
@@ -68,8 +109,8 @@ function Specimen() {
         <div className="text-base">text-base · nearly everything</div>
         <div className="text-lg font-bold">text-lg bold · Section headings</div>
         <div className="text-lg">text-lg · Names in lists</div>
-        <div className="text-xl">text-xl · Glyph Buttons</div>
-        <div className="text-3xl leading-none">text-3xl · the glyph in a Glyph Box</div>
+        <div className="text-xl font-bold">text-xl bold · a Recipe's name</div>
+        <div className="text-2xl">text-2xl · the icon in an Icon Button or Icon Box</div>
       </Term>
 
       <Term name="Button" note="White, 1px black border, square. small in Rows and Chips.">
@@ -89,41 +130,32 @@ function Specimen() {
         </div>
       </Term>
 
-      <Term name="Glyph Button" note="A bare glyph, 44px to tap, always with an aria-label. Never an emoji.">
+      <Term name="Icon Button" note="A bare icon, 44px to tap, always with an aria-label. These are all the icons there are.">
         <div className="flex flex-wrap items-center">
-          {[
-            ['✕', 'Lukk'],
-            ['×', 'Fjern'],
-            ['↻', 'Lag på nytt'],
-            ['‹', 'Forrige uke'],
-            ['›', 'Neste uke'],
-            ['−', 'Færre'],
-            ['+', 'Flere'],
-            ['↕', 'Flytt'],
-          ].map(([g, label]) => (
-            <GlyphButton key={g} aria-label={label} title={label}>
-              {g}
-            </GlyphButton>
+          {ICONS.map(([name, icon]) => (
+            <IconButton key={name} aria-label={name} title={name}>
+              {icon}
+            </IconButton>
           ))}
-          <GlyphButton aria-label="Utdatert" className="text-accent">
-            ↻
-          </GlyphButton>
-          <GlyphButton aria-label="Disabled" disabled>
-            ↻
-          </GlyphButton>
+          <IconButton aria-label="Utdatert" className="text-accent">
+            <Again />
+          </IconButton>
+          <IconButton aria-label="Disabled" disabled>
+            <Again />
+          </IconButton>
         </div>
       </Term>
 
-      <Term name="Glyph Box" note="A Button holding one large glyph, where it stands with other Buttons. Inverted while open or current.">
+      <Term name="Icon Box" note="A Button holding one icon, where it stands with other Buttons. Inverted while open or current.">
         <div className="flex flex-wrap items-center gap-2">
-          <Button glyph aria-label="Hjem">
-            ⌂
+          <Button icon aria-label="Hjem">
+            <House />
           </Button>
-          <Button glyph aria-label="Føringer">
-            {'\u2699\uFE0E'}
+          <Button icon aria-label="Føringer">
+            <Gear />
           </Button>
-          <Button glyph inverted aria-label="Føringer, åpen">
-            {'\u2699\uFE0E'}
+          <Button icon inverted aria-label="Føringer, åpen">
+            <Gear />
           </Button>
           <Button>Lag oppskrifter</Button>
         </div>
@@ -131,27 +163,27 @@ function Specimen() {
 
       <Term name="Text Button" note="Reads as the text around it.">
         <div>
-          <TextButton className="font-bold">▸ Utenfor Oda (3)</TextButton>
+          <TextButton className="font-bold"><FoldMark /> Utenfor Oda (3)</TextButton>
         </div>
       </Term>
 
       <Term name="Tab Bar · Tab · Current" note="Equal square cells; the Current Tab inverted.">
         <div className="flex gap-2 border-t border-line py-2">
           <Button inverted className="flex-1">
-            <span className="text-2xl leading-none">⌂</span>
+            <House className="text-2xl" />
           </Button>
           <Button className="flex-1">Handle</Button>
           <Button className="flex-1">
-            <span className="text-2xl leading-none">⋮</span>
+            <Dots className="-mx-2 -my-1 text-2xl" />
           </Button>
         </div>
         <div className="flex gap-2 border-t border-line py-2">
           <Button className="flex-1">
-            <span className="text-2xl leading-none">⌂</span>
+            <House className="text-2xl" />
           </Button>
           <Button className="flex-1">Handle</Button>
-          <Button inverted className="flex-1">
-            Middag <span className="text-2xl leading-none">⋮</span>
+          <Button inverted className="flex-1 whitespace-nowrap">
+            Middag <Dots className="-mx-2 -my-1 text-2xl" />
           </Button>
         </div>
       </Term>
@@ -172,12 +204,12 @@ function Specimen() {
         <div className="flex gap-2">
           <div className="relative flex flex-1">
             <input placeholder="Hva trenger vi?" aria-label="Hva trenger vi?" defaultValue="mel" className="min-w-0 flex-1 p-2 pr-10 text-base" />
-            <button aria-label="Tøm" className="absolute inset-y-0 right-0 w-10 text-xl leading-none">
-              ×
+            <button aria-label="Tøm" className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-2xl">
+              <Cross />
             </button>
           </div>
-          <Button glyph aria-label="Legg til">
-            +
+          <Button icon aria-label="Legg til">
+            <Plus />
           </Button>
         </div>
         <div className="flex flex-wrap gap-2 p-[3px]">
@@ -199,8 +231,10 @@ function Specimen() {
       </Term>
 
       <Term name="Fold" note="A Section that opens in place.">
-        <details>
-          <summary className="py-2 text-lg font-bold">Avkrysset (2)</summary>
+        <details className="group">
+          <summary className="list-none py-2 text-lg font-bold [&::-webkit-details-marker]:hidden">
+            <FoldMark /> Avkrysset (2)
+          </summary>
           <ul>
             <Row name="melk" checked />
             <Row name="brød" checked />
@@ -233,27 +267,27 @@ function Specimen() {
 
       <Term name="Stepper">
         <div className="flex items-center">
-          <GlyphButton aria-label="Færre pakker" className="-ml-3">
-            −
-          </GlyphButton>
+          <IconButton aria-label="Færre pakker" className="-ml-3">
+            <Minus />
+          </IconButton>
           <span className="min-w-[2ch] text-center text-lg">2</span>
-          <GlyphButton aria-label="Flere pakker">+</GlyphButton>
+          <IconButton aria-label="Flere pakker"><Plus /></IconButton>
           <span className="text-accent">Sjekk antall</span>
         </div>
       </Term>
 
       <Term name="Week Switcher">
         <div className="flex items-center gap-2">
-          <GlyphButton aria-label="Forrige uke" className="text-2xl">
-            ‹
-          </GlyphButton>
+          <IconButton aria-label="Forrige uke">
+            <ChevronLeft />
+          </IconButton>
           <h3 className="flex flex-1 flex-col items-center">
             <span className="text-lg font-bold">Uke 46</span>
             <span className="text-sm text-muted">9.–15. nov</span>
           </h3>
-          <GlyphButton aria-label="Neste uke" className="text-2xl" disabled>
-            ›
-          </GlyphButton>
+          <IconButton aria-label="Neste uke" disabled>
+            <ChevronRight />
+          </IconButton>
         </div>
       </Term>
 
@@ -279,14 +313,14 @@ function Specimen() {
         <StatusLine>Lager oppskrifter … 3 av 7</StatusLine>
       </Term>
 
-      <Term name="Dialog" note="Square, a 1px black border, on a dimmed screen. ✕ closes.">
+      <Term name="Dialog" note="Square, a 1px black border, on a dimmed screen. The Cross closes.">
         <div className="flex justify-center bg-black/30 p-6">
           <div className="box-border flex w-[min(100%,24rem)] flex-col gap-3 border border-black bg-white p-4">
             <div className="flex items-center justify-between">
               <strong className="text-lg">løk, gul</strong>
-              <GlyphButton aria-label="Lukk" className="-m-2">
-                ✕
-              </GlyphButton>
+              <IconButton aria-label="Lukk" className="-m-2">
+                <Cross />
+              </IconButton>
             </div>
             <Button className="w-full text-left">Taco</Button>
             <Button className="w-full text-left">Fiskesuppe</Button>

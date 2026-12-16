@@ -151,7 +151,7 @@ test('a Recipe opens full screen from its dish, and hand edits stay', async ({ p
   await view.getByRole('button', { name: 'Endre', exact: true }).click()
   await expect(view.getByRole('textbox', { name: 'Fremgangsmåte steg 1' })).toHaveValue('Stub: Mindre salt')
 
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
   await expect(view).toHaveCount(0)
 
   await page.reload()
@@ -171,7 +171,7 @@ test('Rediger renames a Recipe and its dish, without making it Outdated', async 
   await expect(view.getByRole('heading', { name: 'Fredagstaco' })).toBeVisible()
   await expect(view.getByText('utdatert')).toHaveCount(0)
 
-  await view.getByRole('button', { name: '‹ Meny' }).click()
+  await view.getByRole('button', { name: 'Meny' }).click()
   await expect(page.getByRole('button', { name: 'Fredagstaco', exact: true })).toBeVisible()
   await expect(dishes(page).getByText('utdatert')).toHaveCount(0)
 })

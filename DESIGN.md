@@ -15,17 +15,17 @@ The bar at the bottom of every screen, holding the Tabs. It is the only way to t
 _Look_: a row of equal square cells with 1px black borders, fixed to the bottom, above a `line` rule.
 
 **Tab**:
-One cell of the Tab Bar: ⌂ (Home), "Handle" (Shop), and ⋮ (More). On a tab inside More, the ⋮ cell shows that tab's name too, like "Middag ⋮".
+One cell of the Tab Bar: the House (Home), "Handle" (Shop), and the Dots (More). On a tab inside More, the Dots' cell shows that tab's name too, before them.
 _Look_: black text on white; the Current Tab is inverted.
 
 **More**:
-The popover from ⋮ in the Tab Bar, holding the Avatar and the tabs that don't fit: Middag and Oda.
+The popover from the Dots in the Tab Bar, holding the Avatar and the tabs that don't fit: Middag and Oda.
 _UI_: "Mer" (its label)
 _Look_: a square white box with a 1px black border, no shadow, its tabs as full-width Buttons.
 _Avoid_: Menu (that's the week's dinners), overflow
 
 **Top Bar**:
-What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and ⚙; on Iverksett "‹ Meny" and the Main Action; on the Oda tab each step's actions: the Basket and "Neste", then "‹ Tilbake" and "Fyll handlekurven". A Notice, Status or Error Line goes under them, so it stays in view while the list scrolls.
+What stays at the top of a screen while it scrolls: on Hjem the Add Field and its Chips, on Middag the Week Switcher, the week's one action and the Gear; on Iverksett "Meny", after a Chevron, and the Main Action; on the Oda tab each step's actions: the Basket and "Neste", then "Tilbake", after a Chevron, and "Fyll handlekurven". A Notice, Status or Error Line goes under them, so it stays in view while the list scrolls.
 _Look_: `<TopBar>`: white, a `line` rule below, sticky at the top.
 
 **Avatar**:
@@ -33,7 +33,7 @@ The signed-in Family Member's initials in More, opening who's signed in, "Koble 
 _Look_: the one round thing in the app, since it stands for a person; `subtle` fill, black initials.
 
 **Dialog**:
-A box over the screen for one task, such as picking which dinner an Ingredient came from. Closed by ✕ in its corner, Esc, or tapping outside.
+A box over the screen for one task, such as picking which dinner an Ingredient came from. Closed by the Cross in its corner, Esc, or tapping outside.
 _Look_: a square white box with a 1px black border on a dimmed screen, at most 24rem wide.
 _Avoid_: modal, popup, sheet
 
@@ -44,7 +44,7 @@ _Avoid_: card, panel
 
 **Fold**:
 A Section that opens in place when its heading is tapped (a `<details>`), like the checked Entries on Handle.
-_Look_: a Section whose heading starts with the browser's ▸.
+_Look_: a Section whose heading starts with a Chevron (`<FoldMark>`), pointing right while folded and down while open.
 
 ### Lists
 
@@ -66,21 +66,21 @@ Everything secondary in a Row after its Name: the Source Mark, the Note, the amo
 _Look_: `muted`, the same size as the Name, wrapping under it when long.
 
 **Source Mark**:
-The pot glyph in a Detail saying an Entry came from Middag; tapping it opens which dinners.
-_Look_: a Glyph in `muted`.
+The Pot in a Detail saying an Entry came from Middag; tapping it opens which dinners.
+_Look_: an Icon in `muted`.
 
 **Grip**:
-The ↕ at the end of a Row on Handle, dragged to change the Store Order.
+The up-and-down arrow at the end of a Row on Handle, dragged to change the Store Order.
 _UI_: "Flytt" (its label)
-_Look_: a bare drawn ↕ in a 44px square, like a Glyph Button. It reaches into the Row's padding, so it doesn't make the Row taller than one on Hjem.
+_Look_: a bare Icon in a 44px square, like an Icon Button. It reaches into the Row's padding, so it doesn't make the Row taller than one on Hjem.
 _Avoid_: handle (Handle is a tab)
 
 ### Fields
 
 **Add Field**:
-The text field on Home for adding an Entry. It has focus when the app opens, and ⌂ in the Tab Bar focuses it, also when already on Home.
+The text field on Home for adding an Entry. It has focus when the app opens, and the House in the Tab Bar focuses it, also when already on Home.
 _UI_: "Hva trenger vi?" (its placeholder)
-_Look_: a 1px black border, square, `text-base`, filling the line beside its + Glyph Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and + add what the field shows, opening the Entry of a Ware already waiting; with nothing typed, Enter goes to the List and + opens the most added Staples. Its Chips show only once something is typed, and leave out Staples already waiting, which the field still completes to.
+_Look_: a 1px black border, square, `text-base`, filling the line beside its Plus Icon Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and Plus add what the field shows, opening the Entry of a Ware already waiting; with nothing typed, Enter goes to the List and Plus opens the most added Staples. Its Chips show only once something is typed, and leave out Staples already waiting, which the field still completes to.
 
 **Chip**:
 A pickable suggestion under a field, such as a Staple under the Add Field or a Favourite under a dish name. The field completes what's typed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion, and Enter picks it.
@@ -93,13 +93,13 @@ _UI_: "Søk, eller lim inn lenke fra oda.com"
 _Look_: like the Add Field.
 
 **Stepper**:
-− n + for a number, such as a Pack Count.
-_Look_: two Glyph Buttons around the number.
+Minus, a number and Plus, such as a Pack Count.
+_Look_: two Icon Buttons around the number.
 
 **Week Switcher**:
-‹ week › at the top of Middag, moving between weeks.
-_UI_: "Uke 46" over "9.–15. nov" ("30. nov–6. des" across a month); "Forrige uke" and "Neste uke" (the glyphs' labels)
-_Look_: two Glyph Buttons around a two-line label: the week `text-lg` bold, its dates `text-sm` `muted` under it.
+The week between two Chevrons at the top of Middag, moving between weeks.
+_UI_: "Uke 46" over "9.–15. nov" ("30. nov–6. des" across a month); "Forrige uke" and "Neste uke" (the Chevrons' labels)
+_Look_: two Icon Buttons around a two-line label: the week `text-lg` bold, its dates `text-sm` `muted` under it.
 
 ### Actions
 
@@ -108,25 +108,24 @@ A tappable box with a text label, for any action that isn't the Main Action.
 _Look_: `<Button>`: no fill, 1px black border, square, black text, 44px tall; `small` (36px, `text-sm`) for those in Rows and Chips.
 
 **Main Action**:
-The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog. On Middag it's the week's next step as an inverted Glyph Box in the Top Bar: the Pot, "Lag oppskrifter", while a day from today on wants a Recipe, then ✓ "Iverksett" for every Locked day not yet Confirmed, then none. A single day's Pot and ✓ are Glyph Buttons, not Main Actions.
+The one action a screen or Dialog exists for, such as "Fyll handlekurven", "Iverksett" or "Logg inn med Google". At most one per screen or Dialog. On Middag it's the week's next step as an inverted Icon Box in the Top Bar: the Pot, "Lag oppskrifter", while a day from today on wants a Recipe, then the Check, "Iverksett", for every Locked day not yet Confirmed, then none. A single day's Pot and Check are Icon Buttons, not Main Actions.
 _Look_: `<MainAction>`: a Button inverted: black fill, white text.
 
-**Glyph Button**:
-An action shown as a single text glyph instead of words: ✕, ×, ↻, ‹, ›, −, +, ↕, ☆ and ★ (making and removing a Favourite, beside the Recipe's name), and beside a day on Middag the Pot, "Lag oppskrift", while it wants a Recipe, then ✓ "Iverksett". Always has a Norwegian `aria-label`.
-_Look_: `<GlyphButton>`: the bare glyph in black, no box, `text-xl`, with a hit area of at least 44×44px.
-_Avoid_: icon, emoji
+**Icon Button**:
+An action shown as a single Icon instead of words: the Cross, Again, the Chevrons, Minus, Plus, the Star (outlined to make a Favourite, filled to remove it, beside the Recipe's name), and beside a day on Middag the Pot, "Lag oppskrift", while it wants a Recipe, then the Check, "Iverksett". Always has a Norwegian `aria-label`.
+_Look_: `<IconButton>`: the bare Icon in black, no box, `text-2xl`, with a hit area of at least 44×44px.
 
-**Glyph Box**:
-A Button holding a glyph instead of words, where it stands with other Buttons: ⌂ and ⋮ in the Tab Bar, + beside the Add Field, on Middag the Pot "Lag oppskrifter", ✓ "Iverksett" and ⚙ "Føringer" in the Top Bar, and on the Oda tab the drawn Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`. A glyph that has an emoji form, like ⚙, is followed by U+FE0E so phones draw the text glyph.
-_Look_: `<Button glyph>`: the glyph alone at `text-3xl`, so it holds its own in the box, in a 44px square (wider only when stretched, like ⌂ in the Tab Bar); where a Glyph Box sometimes isn't, its space stays, so what's beside it keeps its width; inverted while what it opens is open or current. (⋮ keeps `text-2xl`, since it shares its cell with a tab's name.)
-_Avoid_: icon button
+**Icon Box**:
+A Button holding an Icon instead of words, where it stands with other Buttons: the House and the Dots in the Tab Bar, Plus beside the Add Field, on Middag the Pot "Lag oppskrifter", the Check "Iverksett" and the Gear "Føringer" in the Top Bar, and on the Oda tab the Cart linking to the Basket on oda.com, its item count after it ("(5)"), faint while it's fetched. Always has a Norwegian `aria-label`.
+_Look_: `<Button icon>`: the Icon alone at `text-2xl`, in a 44px square (wider only when stretched, like the House in the Tab Bar); where an Icon Box sometimes isn't, its space stays, so what's beside it keeps its width; inverted while what it opens is open or current.
 
 **Text Button**:
 A button that reads as the text around it, such as a dish name that opens its Recipe.
 _Look_: `<TextButton>`: no box, the surrounding font.
 
-**Glyph**:
-A plain Unicode character used as a picture, such as ⌂ or ↻; where Unicode has only a colour emoji, a line drawing in the text's colour and size (the Source Mark's pot, the Grip). Never an emoji, an icon font or a picture file.
+**Icon**:
+A line drawing used as a picture, such as the House or the Pot. Drawn by hand as an SVG in `ui.tsx`, so it looks the same on every device. Never a text glyph (⌂, ↻), an emoji, an icon font, a library or a picture file. `/design.html` shows them all.
+_Look_: lines 1.75 wide with round ends on a 24-unit square, in the text's colour and sized by the text, so it also sits in a line of text. Never read out: what it's in has the label.
 
 ### Messages
 
@@ -187,7 +186,7 @@ Only the colours in the `@theme` of `src/index.css` exist. Each has one job:
 
 | Name | Job |
 |---|---|
-| `black` | Text, borders, Glyphs, the inverted fill |
+| `black` | Text, borders, Icons, the inverted fill |
 | `white` | The page, and every box's fill |
 | `muted` | Secondary text: Details, Status Lines, Empty |
 | `faint` | Disabled text and borders |
@@ -200,7 +199,7 @@ No other colour is added for decoration, grouping or success. If something needs
 
 ### Type
 
-`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button and the Week Switcher's dates, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for Glyph Buttons, `text-3xl` only for a Glyph Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
+`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button and the Week Switcher's dates, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for a Recipe's name, `text-2xl` only for the Icon in an Icon Button or Icon Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
 
 ### Space and layout
 
