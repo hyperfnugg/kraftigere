@@ -33,7 +33,7 @@ The signed-in Family Member's initials in More, opening who's signed in, "Koble 
 _Look_: the one round thing in the app, since it stands for a person; `subtle` fill, black initials.
 
 **Dialog**:
-A box over the screen for one task, such as picking which dinner an Ingredient came from. Closed by the Cross in its corner, Esc, or tapping outside.
+A box over the screen for one task, such as picking which dinner an Ingredient came from. Closed by the Cross in its corner, Esc, Back, or tapping outside.
 _Look_: a square white box with a 1px black border on a dimmed screen, at most 24rem wide.
 _Avoid_: modal, popup, sheet
 
@@ -208,6 +208,15 @@ No other colour is added for decoration, grouping or success. If something needs
 - Spacing is `gap` on the parent, not margins on children: `gap-1` inside a Row's Detail, `gap-2` between Rows' contents and in Sections, `gap-4` between Sections.
 - Anything tappable is at least 44×44px, except a `small` Button (36px tall) and a Chip.
 - Text never widens the page: long words wrap (`wrap-anywhere`).
+
+### Going back
+
+**A ‹ with a word goes up a level; Back goes to where you were.** "‹ Meny" on a Recipe opens its week's Menu even when the Recipe was opened from Handle, while the browser's or phone's Back returns to Handle. Back also steps out of what covers the screen: Iverksett, the Oda Order's Pack Counts, a Dialog. It doesn't close what opens in place, such as More, a Note or a day's editor.
+
+Exceptions:
+
+- ‹ › in the Week Switcher move sideways between weeks, and add no Back steps.
+- Back never returns to something finished: a sent Iverksett, or the Pack Counts of a filled Basket.
 
 ### Surfaces
 
