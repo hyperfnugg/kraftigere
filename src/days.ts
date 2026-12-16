@@ -178,11 +178,18 @@ export function useWeekDays(weekId: string) {
   return result?.weekId === weekId ? result : null
 }
 
-// The earliest stored day, if any: how far back Middag goes.
+// The earliest stored day, if any: how far back Middag goes. Until it's synced, an earlier one
+// may just not be in the cache.
 export function useFirstStoredDay() {
-  const [first, setFirst] = useState<string | undefined>()
-  useEffect(() => onSnapshot(query(daysRef, orderBy(documentId()), limit(1)), (snap) => setFirst(snap.docs[0]?.id)), [])
-  return first
+  const [result, setResult] = useState<{ first?: string; synced: boolean }>({ synced: false })
+  useEffect(
+    () =>
+      onSnapshot(query(daysRef, orderBy(documentId()), limit(1)), { includeMetadataChanges: true }, (snap) =>
+        setResult((r) => ({ first: snap.docs[0]?.id, synced: r.synced || !snap.metadata.fromCache })),
+      ),
+    [],
+  )
+  return result
 }
 
 // The latest Guidelines and week, including edits saved a moment ago (as you leave a field

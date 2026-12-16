@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { makeDishes, makeRecipe, warmUp } from './ai'
 import { ConfirmView } from './Confirm'
-import { addWeeks, dateId, isoWeekId, parseDateId, weekDateIds, weekDates, weekLabel, weekName } from './dates'
+import { addWeeks, dateId, isoWeekId, parseDateId, weekDates, weekLabel, weekName } from './dates'
 import { formatNumber, measureText } from './amounts'
 import {
   DAY_NAMES,
@@ -57,6 +57,8 @@ import {
   splitFromFavourite,
   useFavourites,
 } from './favourites'
+import { type Spot, goTo, layerOf, openLayer, replaceWith } from './navigation'
+import { recipePlace } from './places'
 import {
   Again,
   Button,
@@ -116,9 +118,10 @@ export function SavedText({
 const dayName = (date: string) => DAY_NAMES[dayOf(date)].toLowerCase()
 
 // "What's for dinner": planning a week's days from Guidelines and Day Notes, and cooking from
-// their Recipes. A dish tapped on the List opens at its day's Recipe (openAt, a date).
-export function MealsTab({ openAt }: { openAt: string | null }) {
-  const [weekId, setWeekId] = useState(() => isoWeekId(openAt ? parseDateId(openAt) : new Date()))
+// their Recipes. The week, and the day whose Recipe is open, are the spot's. Behind another tab
+// (not open) it's the spot Middag was left at.
+export function MealsTab({ spot, open }: { spot: Spot; open: boolean }) {
+  const { weekId, date } = spot.place.tab === 'Meals' ? spot.place : { weekId: isoWeekId(new Date()) }
   const guidelines = useGuidelines()
   const week = useWeekDays(weekId)
   const favourites = useFavourites()
@@ -130,11 +133,22 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
   const today = dateId(new Date())
   const thisWeek = isoWeekId(new Date())
   const nextWeek = addWeeks(thisWeek, 1)
-  const dates = weekDateIds(weekId)
-  const first = useFirstStoredDay()
+  const { first, synced: firstSynced } = useFirstStoredDay()
   const firstWeek = first ? isoWeekId(parseDateId(first)) : thisWeek
   const previous = weekId > thisWeek || firstWeek < weekId ? addWeeks(weekId, -1) : undefined
   const next = weekId < nextWeek ? addWeeks(weekId, 1) : undefined
+  // Flipping through weeks adds no Back steps.
+  const flipTo = (week: string) => replaceWith({ tab: 'Meals', weekId: week })
+
+  // A URL to a day without a Recipe, or one that's since been reset, opens its week, and one to
+  // a week that can't be reached opens this week. Only once that's sure, not while loading.
+  const noRecipe = !!date && !!week?.synced && !week.days.some((d) => d.date === date && shownRecipe(d))
+  const noWeek = !date && (weekId > nextWeek || (firstSynced && weekId < thisWeek && weekId < firstWeek))
+  useEffect(() => {
+    if (!open) return
+    if (noRecipe) replaceWith({ tab: 'Meals', weekId })
+    else if (noWeek) replaceWith({ tab: 'Meals', weekId: thisWeek })
+  }, [open, noRecipe, noWeek, weekId, thisWeek])
 
   // Days of this week and the next, from today on, get a dish as soon as they're missing.
   const thisJob = useAutoMake(thisWeek, today)
@@ -144,7 +158,7 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
 
   const switcher = (
     <>
-      <IconButton onClick={() => previous && setWeekId(previous)} disabled={!previous} aria-label="Forrige uke">
+      <IconButton onClick={() => previous && flipTo(previous)} disabled={!previous} aria-label="Forrige uke">
         <ChevronLeft />
       </IconButton>
       {/* Two lines, so the Top Bar's buttons fit beside it: the week, then its dates. */}
@@ -152,7 +166,7 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
         <span className={headingClass}>{weekName(weekId)}</span>
         <span className="text-sm text-muted">{weekDates(weekId)}</span>
       </h2>
-      <IconButton onClick={() => next && setWeekId(next)} disabled={!next} aria-label="Neste uke">
+      <IconButton onClick={() => next && flipTo(next)} disabled={!next} aria-label="Neste uke">
         <ChevronRight />
       </IconButton>
     </>
@@ -179,7 +193,8 @@ export function MealsTab({ openAt }: { openAt: string | null }) {
           guidelines={guidelines}
           favourites={favourites}
           job={job}
-          openAt={openAt && dates.includes(openAt) ? openAt : undefined}
+          openRecipe={date}
+          confirming={layerOf(spot.layers, 'confirm')?.dates}
         />
       )}
     </>
@@ -350,7 +365,8 @@ function MenuSection({
   guidelines,
   favourites,
   job,
-  openAt,
+  openRecipe,
+  confirming,
   switcher,
 }: {
   weekId: string
@@ -359,15 +375,17 @@ function MenuSection({
   guidelines: Guidelines
   favourites: Favourite[]
   job: Job
-  openAt?: string
+  // The day whose Recipe is open, and the days at Iverksett.
+  openRecipe?: string
+  confirming?: string[]
   switcher: ReactNode
 }) {
   const { busy, error, run, pending } = job
-  const [openRecipe, setOpenRecipe] = useState<string | null>(openAt ?? null)
   const [editing, setEditing] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState<string[] | null>(null)
   const [guidelinesOpen, setGuidelinesOpen] = useState(false)
   const open = days.find((d) => d.date === openRecipe && shownRecipe(d))
+  // "‹ Meny", up from a Recipe or Iverksett.
+  const toMenu = () => replaceWith({ tab: 'Meals', weekId })
   const weekNext = weekAction(days, today)
   const past = (d: MealDay) => isPast(d, today)
   const toggleEditing = (date: string) => setEditing(editing === date ? null : date)
@@ -378,7 +396,7 @@ function MenuSection({
   // edits it, until it's Confirmed. Taps inside the open editor are for its fields.
   function onDayClick(d: MealDay, e: MouseEvent) {
     if ((e.target as Element).closest('form')) return
-    if (shownRecipe(d)) setOpenRecipe(d.date)
+    if (shownRecipe(d)) goTo(recipePlace(d.date))
     else if (!d.confirmedAt && !past(d)) toggleEditing(d.date)
   }
 
@@ -406,7 +424,7 @@ function MenuSection({
   // ✓ beside a Locked day: Iverksett for that day alone.
   const confirmButton = (date: string) => (
     <IconButton
-      onClick={() => setConfirming([date])}
+      onClick={() => openLayer({ kind: 'confirm', dates: [date] })}
       disabled={!!busy}
       aria-label={`Iverksett ${dayName(date)}`}
       title="Iverksett"
@@ -434,7 +452,7 @@ function MenuSection({
       <Button
         icon
         inverted
-        onClick={() => setConfirming(weekNext.dates)}
+        onClick={() => openLayer({ kind: 'confirm', dates: weekNext.dates })}
         disabled={!!busy}
         aria-label="Iverksett"
         title="Iverksett"
@@ -443,8 +461,10 @@ function MenuSection({
       </Button>
     ) : null
 
-  const confirmDays = confirming
-    ?.map((date) => days.find((d) => d.date === date))
+  // None once they're all Confirmed, so Forward doesn't open Iverksett for them again.
+  const atConfirm = confirming?.map((date) => days.find((d) => d.date === date))
+  const confirmDays = atConfirm
+    ?.some((d) => d && readyToConfirm(d)) && atConfirm
     .flatMap((d) => (d && shownRecipe(d) ? [{ date: d.date, recipe: d.recipe!, favourite: d.favourite }] : []))
 
   return (
@@ -546,7 +566,7 @@ function MenuSection({
                     <span
                       role="button"
                       tabIndex={0}
-                      onKeyDown={(e) => e.key === 'Enter' && setOpenRecipe(d.date)}
+                      onKeyDown={(e) => e.key === 'Enter' && goTo(recipePlace(d.date))}
                       className="text-lg wrap-anywhere"
                     >
                       {dish}
@@ -577,27 +597,21 @@ function MenuSection({
           </div>
         )
       })}
-      {open && (
+      {/* Not under Iverksett, which covers it. */}
+      {open && !confirmDays && (
         <RecipeView
+          key={open.date}
           weekId={weekId}
           day={open}
           favourite={favouriteOf(open)}
           sameName={namedLike(favourites, open.recipe!.course, open.favourite)}
           outdated={open.confirmedAt ? undefined : recipeOutdatedSince(open, guidelines)}
           job={job}
-          onClose={() => setOpenRecipe(null)}
-          onConfirm={
-            readyToConfirm(open)
-              ? () => {
-                  // Iverksett goes back to the Menu, so the Recipe closes behind it.
-                  setOpenRecipe(null)
-                  setConfirming([open.date])
-                }
-              : undefined
-          }
+          onClose={toMenu}
+          onConfirm={readyToConfirm(open) ? () => openLayer({ kind: 'confirm', dates: [open.date] }) : undefined}
         />
       )}
-      {confirmDays && <ConfirmView days={confirmDays} onClose={() => setConfirming(null)} />}
+      {confirmDays && <ConfirmView days={confirmDays} onClose={toMenu} />}
     </section>
   )
 }

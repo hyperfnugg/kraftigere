@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
@@ -25,6 +25,8 @@ import {
   TopBar,
 } from './ui'
 import { useCompletion } from './completion'
+import { type Layer, currentSpot, goBack, goTo, layerOf, openLayer, replaceLayer, replaceWith, useSpot } from './navigation'
+import { type Tab, recipePlace, thisWeeksMenu } from './places'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
 import { signInWithGoogle, signOut, useOnline, useUser } from './firebase'
@@ -104,8 +106,6 @@ export default function App() {
   return <List user={user} />
 }
 
-type Tab = 'Home' | 'Meals' | 'Shop' | 'Oda'
-
 const TABS = [
   { tab: 'Home', label: <House />, name: 'Hjem' },
   { tab: 'Shop', label: 'Handle', name: 'Handle' },
@@ -117,35 +117,32 @@ const MORE_TABS = [
   { tab: 'Oda', name: 'Oda' },
 ] as const
 
+// Opening a tab starts it afresh: Middag on this week's Menu, and Oda on step 1.
+const openTab = (tab: Tab) => goTo(tab === 'Meals' ? thisWeeksMenu() : { tab })
+
+// An Entry's dishes, in a Dialog.
+const showDishes = (entry: Entry) => openLayer({ kind: 'dishes', entryId: entry.id })
+
 function List({ user }: { user: User }) {
   const { entries } = useEntries()
   useRemoveCheckedAfterShopping(entries)
   const online = useOnline()
-  // Back from linking Oda, the app opens on the Oda tab.
-  const [tab, setTab] = useState<Tab>(linkResult ? 'Oda' : 'Home')
+  const spot = useSpot()
+  const tab = spot.place.tab
   const [more, setMore] = useState(false)
   const addField = useRef<HTMLInputElement>(null)
-  const [dishesOf, setDishesOf] = useState<Entry | null>(null)
-  // A dish tapped on the List opens its Recipe in Middag.
-  const [recipeLink, setRecipeLink] = useState<Dish | null>(null)
+  const dishesLayer = layerOf(spot.layers, 'dishes')
+  const dishesOf = dishesLayer && entries.find((e) => e.id === dishesLayer.entryId)
 
-  function openRecipe(dish: Dish) {
-    setDishesOf(null)
-    setRecipeLink(dish)
-    setLinks(links + 1)
-    setTab('Meals')
-  }
-
-  // Middag stays as it was left, an open Recipe or Iverksett too, while other tabs are open:
-  // once opened it's only hidden. It isn't opened before it's needed, since opening it makes
-  // the week's Menu with the AI. A dish's link opens it afresh, at that Recipe.
-  const [mealsOpened, setMealsOpened] = useState(false)
-  if (tab === 'Meals' && !mealsOpened) setMealsOpened(true)
-  const [links, setLinks] = useState(0)
+  // Once opened, Middag is only hidden while other tabs are open, where it was left: what the AI
+  // is making goes on, and Back finds it as it was. It isn't opened before it's needed, since
+  // opening it makes the week's Menu with the AI.
+  const [mealsSpot, setMealsSpot] = useState(tab === 'Meals' ? spot : null)
+  if (tab === 'Meals' && mealsSpot !== spot) setMealsSpot(spot)
   // Oda keeps an Oda Order under way the same way, and reads the Basket again when the Family
   // Member unlinks from the ⋮ menu.
-  const [odaOpened, setOdaOpened] = useState(false)
-  if (tab === 'Oda' && !odaOpened) setOdaOpened(true)
+  const [odaSpot, setOdaSpot] = useState(tab === 'Oda' ? spot : null)
+  if (tab === 'Oda' && odaSpot !== spot) setOdaSpot(spot)
   const [odaLinks, setOdaLinks] = useState(0)
 
   const hidden = MORE_TABS.find((m) => m.tab === tab)
@@ -153,20 +150,21 @@ function List({ user }: { user: User }) {
   return (
     <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
       <div className="flex flex-1 flex-col gap-4">
-        {tab === 'Home' && <Home entries={entries} addField={addField} onDishes={setDishesOf} />}
-        {mealsOpened && (
+        {tab === 'Home' && <Home entries={entries} addField={addField} picking={!!layerOf(spot.layers, 'staples')} onDishes={showDishes} />}
+        {mealsSpot && (
           <div className={tab === 'Meals' ? 'contents' : 'hidden'}>
-            <MealsTab key={links} openAt={recipeLink?.date ?? null} />
+            <MealsTab spot={mealsSpot} open={tab === 'Meals'} />
           </div>
         )}
-        {tab === 'Shop' && <Shop entries={entries} onDishes={setDishesOf} />}
-        {odaOpened && (
+        {tab === 'Shop' && <Shop entries={entries} onDishes={showDishes} />}
+        {odaSpot && (
           <div className={tab === 'Oda' ? 'contents' : 'hidden'}>
-            <OdaTab entries={entries} refresh={odaLinks} onDishes={setDishesOf} />
+            <OdaTab entries={entries} layers={odaSpot.layers} refresh={odaLinks} onDishes={showDishes} />
           </div>
         )}
       </div>
-      {dishesOf && <Dishes entry={dishesOf} onOpen={openRecipe} onClose={() => setDishesOf(null)} />}
+      {/* A dish's Recipe takes the Dialog's place, so Back goes to the List. */}
+      {dishesOf && <Dishes entry={dishesOf} onOpen={(dish) => replaceWith(recipePlace(dish.date))} onClose={goBack} />}
 
       <nav className="sticky bottom-0 z-2 flex flex-col gap-2 border-t border-line bg-white py-2">
         {!online && <Notice>Frakoblet: endringer lagres når nettet er tilbake</Notice>}
@@ -176,11 +174,10 @@ function List({ user }: { user: User }) {
               key={t}
               inverted={tab === t}
               onClick={() => {
-                setRecipeLink(null)
                 setMore(false)
                 // Rendered at once, so the field is there to focus within the tap: iOS only
                 // brings up the keyboard then.
-                flushSync(() => setTab(t))
+                flushSync(() => openTab(t))
                 if (t === 'Home') addField.current?.focus()
               }}
               aria-pressed={tab === t}
@@ -212,9 +209,8 @@ function List({ user }: { user: User }) {
                 role="menuitem"
                 inverted={tab === t}
                 onClick={() => {
-                  setRecipeLink(null)
                   setMore(false)
-                  setTab(t)
+                  openTab(t)
                 }}
                 className="text-left"
               >
@@ -320,10 +316,13 @@ function Dishes({ entry, onOpen, onClose }: { entry: Entry; onOpen: (dish: Dish)
 function Home({
   entries,
   addField,
+  picking,
   onDishes,
 }: {
   entries: Entry[]
   addField: RefObject<HTMLInputElement | null>
+  // Whether the Staples to pick from are open.
+  picking: boolean
   onDishes: (entry: Entry) => void
 }) {
   const wares = useWares()
@@ -345,7 +344,15 @@ function Home({
   const waiting = new Set(entries.filter((e) => !e.checked).map((e) => e.ware))
   const hits = typed ? suggest(wares, typed) : []
   const choices = typed ? suggest(wares.filter((w) => !waiting.has(w.id)), typed).map((w) => ({ id: w.id, name: w.name })) : []
-  const [picking, setPicking] = useState(false)
+  // The Staples ticked in the picker, added when it closes, however it's closed, Back too.
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const addPicked = useEffectEvent(() => {
+    for (const w of wares) if (picked.has(w.id)) addEntry(w.name, entries, wares)
+    setPicked(new Set())
+  })
+  useEffect(() => {
+    if (picking) return () => addPicked()
+  }, [picking])
 
   // The field completes what's typed to the first Staple starting with it.
   const { completion, value, drop, onInput } = useCompletion(addField, text, hits)
@@ -368,7 +375,7 @@ function Home({
       if (add(shownWare?.name ?? shown)) e.stopPropagation()
     } else {
       setActive(-1)
-      setPicking(true)
+      openLayer({ kind: 'staples' })
     }
   }
   // The choice picked with Up and Down, while focus stays in the field. -1 is none.
@@ -667,10 +674,12 @@ function Home({
         <StaplePicker
           wares={wares}
           entries={entries}
-          onClose={(names) => {
-            for (const name of names) addEntry(name, entries, wares)
-            setPicking(false)
+          picked={picked}
+          setPicked={setPicked}
+          onClose={() => {
+            // Within the tap, for iOS to bring up the keyboard.
             addField.current?.focus()
+            goBack()
           }}
         />
       )}
@@ -678,16 +687,19 @@ function Home({
   )
 }
 
-// The 30 most added Staples not already waiting, most added first, to tick several and add
-// them all when the list closes, however it's closed.
+// The 30 most added Staples not already waiting, most added first, to tick several.
 function StaplePicker({
   wares,
   entries,
+  picked,
+  setPicked,
   onClose,
 }: {
   wares: Ware[]
   entries: Entry[]
-  onClose: (names: string[]) => void
+  picked: Set<string>
+  setPicked: (picked: Set<string>) => void
+  onClose: () => void
 }) {
   const [staples] = useState(() => {
     const waiting = new Set(entries.filter((e) => !e.checked).map((e) => e.ware))
@@ -696,12 +708,10 @@ function StaplePicker({
       .toSorted((a, b) => b.addCount - a.addCount)
       .slice(0, 30)
   })
-  const [picked, setPicked] = useState<Set<string>>(new Set())
-  const close = () => onClose(staples.filter((w) => picked.has(w.id)).map((w) => w.name))
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') close()
+      if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -716,7 +726,7 @@ function StaplePicker({
 
   return (
     <div
-      onClick={close}
+      onClick={onClose}
       className={overlayClass}
     >
       {/* dvh: the phone's visible height, without its address bar. */}
@@ -749,7 +759,7 @@ function StaplePicker({
             ))}
           </ul>
         )}
-        {picked.size > 0 ? <MainAction onClick={close}>Legg til {picked.size}</MainAction> : <Button onClick={close}>Lukk</Button>}
+        {picked.size > 0 ? <MainAction onClick={onClose}>Legg til {picked.size}</MainAction> : <Button onClick={onClose}>Lukk</Button>}
       </div>
     </div>
   )
@@ -1246,19 +1256,36 @@ function chooseRows(entries: Entry[], wares: Ware[], ticks: Record<string, boole
   }
 }
 
-type Step = 'products' | 'counts' | 'handover'
 
 // Oda: an Oda Order in three steps, kept on this device only, and kept while other tabs are open:
 // the Oda Products, the Pack Counts, then filling the Basket, which checks the Entries off and
 // hands over to oda.com. "Koble til Oda" when the Family Member has no working Oda Link of their
 // own. refresh changes when the Oda Link does, from the ⋮ menu.
-function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: number; onDishes: (entry: Entry) => void }) {
+function OdaTab({
+  entries,
+  layers,
+  refresh,
+  onDishes,
+}: {
+  entries: Entry[]
+  layers: Layer[]
+  refresh: number
+  onDishes: (entry: Entry) => void
+}) {
   const wares = useWares()
-  const [step, setStep] = useState<Step>('products')
-  // Read again on each step, as filling changes it.
-  const basket = useBasket(`${refresh} ${step}`)
-  const [linking, setLinking] = useState(false)
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const { chosen } = chooseRows(entries, wares, ticks)
+  // The Pack Counts need an Oda Product for every chosen Entry, which going Forward to them, or an
+  // Off Sale product, may not give.
+  const countable = chosen.length > 0 && chosen.every((r) => r.ware?.oda)
+  const step = layerOf(layers, 'handover') ? 'handover' : layerOf(layers, 'counts') && countable ? 'counts' : 'products'
+  // Counts the fills, as each changes the Basket.
+  const [fills, setFills] = useState(0)
+  const [filling, setFilling] = useState(false)
+  const [fillError, setFillError] = useState('')
+  // Read again on each step, and after filling.
+  const basket = useBasket(`${refresh} ${step} ${fills}`)
+  const [linking, setLinking] = useState(false)
   // Oda Products picked or suggested for Wares without one, saved on the Wares at "Neste".
   const [picks, setPicks] = useState<Picks>({})
   // Wares suggestions have been asked for, so each is asked once, and those whose answer is in.
@@ -1273,8 +1300,6 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [step])
-
-  const { chosen } = chooseRows(entries, wares, ticks)
 
   if (basket && basket !== 'error' && !basket.linked) {
     return (
@@ -1294,35 +1319,44 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
     )
   }
 
-  // A fresh Oda Order: the filled Entries are checked off and gone from step 1 anyway.
-  function startOver() {
-    setTicks({})
-    setPicks({})
-    setCounts({})
-    setNotice('')
-    setStep('products')
+  // Whether the Pack Counts are still what's open: Back leaves them while the Basket is being
+  // filled, and the outcome then shows on step 1.
+  const atCounts = () => currentSpot().layers.at(-1)?.kind === 'counts'
+  const toProducts = (notice: string) => {
+    setNotice(notice)
+    if (atCounts()) goBack()
   }
 
   if (step === 'handover') {
-    return <Handover url={basket && basket !== 'error' && basket.linked ? basket.url : ODA_CART} notice={notice} onDone={startOver} />
+    return <Handover url={basket && basket !== 'error' && basket.linked ? basket.url : ODA_CART} notice={notice} onDone={goBack} />
   }
-  if (step === 'counts') {
+  if (step === 'counts' || filling) {
     return (
       <CountsStep
         chosen={chosen.map((r) => r.entry)}
         wares={wares}
         counts={counts}
         setCounts={setCounts}
+        filling={filling}
+        setFilling={setFilling}
+        error={fillError}
         onDishes={onDishes}
-        onBack={() => setStep('products')}
+        onBack={goBack}
+        onError={(message) => (atCounts() || !message ? setFillError(message) : setNotice(message))}
         onFilled={(skipped) => {
-          setNotice(skipped.length > 0 ? `Allerede avkrysset, så ikke fylt: ${skipped.join(', ')}` : '')
-          setStep('handover')
+          // The Oda Order is over, and the next starts afresh: the filled Entries are checked off
+          // and gone from step 1 anyway.
+          setTicks({})
+          setPicks({})
+          setCounts({})
+          setFills((n) => n + 1)
+          const note = skipped.length > 0 ? `Allerede avkrysset, så ikke fylt: ${skipped.join(', ')}` : ''
+          if (atCounts()) {
+            setNotice(note)
+            replaceLayer({ kind: 'handover' })
+          } else setNotice(['Handlekurven er fylt.', note].filter(Boolean).join(' '))
         }}
-        onNothing={(skipped) => {
-          setNotice(`Allerede avkrysset: ${skipped.join(', ')}. Handlekurven er ikke endret.`)
-          setStep('products')
-        }}
+        onNothing={(skipped) => toProducts(`Allerede avkrysset: ${skipped.join(', ')}. Handlekurven er ikke endret.`)}
         onOffSale={(names) => {
           // Those Wares lost their Oda Product, and get a suggestion again.
           const ids = new Set(wares.filter((w) => names.includes(w.name)).map((w) => w.id))
@@ -1332,8 +1366,7 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
           // Still chosen, though without an Oda Product they would start unticked.
           const lost = chosen.filter((r) => r.ware && ids.has(r.ware.id)).map((r) => [r.entry.id, true])
           setTicks((all) => ({ ...all, ...Object.fromEntries(lost) }))
-          setNotice(`Ikke lenger tilgjengelig på Oda: ${names.join(', ')}. Velg et nytt Oda-produkt. Handlekurven er ikke endret.`)
-          setStep('products')
+          toProducts(`Ikke lenger tilgjengelig på Oda: ${names.join(', ')}. Velg et nytt Oda-produkt. Handlekurven er ikke endret.`)
         }}
       />
     )
@@ -1354,7 +1387,8 @@ function OdaTab({ entries, refresh, onDishes }: { entries: Entry[]; refresh: num
       onDishes={onDishes}
       onNext={() => {
         setNotice('')
-        setStep('counts')
+        setFillError('')
+        openLayer({ kind: 'counts' })
       }}
     />
   )
@@ -1687,8 +1721,12 @@ function CountsStep({
   wares,
   counts,
   setCounts,
+  filling,
+  setFilling,
+  error,
   onDishes,
   onBack,
+  onError,
   onFilled,
   onNothing,
   onOffSale,
@@ -1697,8 +1735,12 @@ function CountsStep({
   wares: Ware[]
   counts: Record<number, number>
   setCounts: (update: (counts: Record<number, number>) => Record<number, number>) => void
+  filling: boolean
+  setFilling: (filling: boolean) => void
+  error: string
   onDishes: (entry: Entry) => void
   onBack: () => void
+  onError: (message: string) => void
   onFilled: (skipped: string[]) => void
   onNothing: (skipped: string[]) => void
   onOffSale: (wareNames: string[]) => void
@@ -1708,8 +1750,6 @@ function CountsStep({
   const [read, setRead] = useState<Record<number, PackSize | null>>({})
   const [reading, setReading] = useState(() => unreadOf(products, wares).length > 0)
   const started = useRef(false)
-  const [filling, setFilling] = useState(false)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     if (started.current || products.length === 0) return
@@ -1750,17 +1790,17 @@ function CountsStep({
 
   async function fill() {
     setFilling(true)
-    setError('')
+    onError('')
     try {
       const packs = products.map((needs) => ({ productId: needs.product.id, count: countOf(needs) ?? 1 }))
       const filled = await fillBasket(chosen.map((e) => e.id), packs)
-      if (!filled.linked) setError('Koble til Oda på nytt')
+      if (!filled.linked) onError('Koble til Oda på nytt')
       else if (filled.offSale) onOffSale(filled.offSale)
       else if (filled.skipped.length === chosen.length) onNothing(filled.skipped)
       else onFilled(filled.skipped)
     } catch (e) {
       const { code, message } = e as { code?: string; message?: string }
-      setError(code === 'functions/unavailable' || code === 'functions/failed-precondition' ? (message ?? '') : 'Fikk ikke fylt handlekurven')
+      onError(code === 'functions/unavailable' || code === 'functions/failed-precondition' ? (message ?? '') : 'Fikk ikke fylt handlekurven')
     } finally {
       setFilling(false)
     }
