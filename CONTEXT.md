@@ -4,7 +4,7 @@ The family's one place for what to buy, plan and do. It starts with shared Lists
 
 ## Language
 
-The app speaks Norwegian (bokmål); code, docs and Firestore use the English terms. Each term's _UI_ line gives the word the Family sees.
+The app speaks Norwegian (bokmål); code, docs, Firestore and URLs use the English terms. Each term's _UI_ line gives the word the Family sees.
 
 ### Lists
 
