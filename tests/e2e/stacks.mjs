@@ -97,10 +97,12 @@ function start() {
   for (let i = 0; i < STACKS; i++) {
     const s = stack(i)
     run('node tests/e2e/fake-oda.mjs', { FAKE_ODA_PORT: String(s.fakeOdaPort) })
+    // Vite allows one build and one preview at a time per root, config and mode, which the stacks
+    // share. --bypass-lock turns that off: each stack has its own outDir and port.
     run(
       `firebase emulators:exec --config ${firebaseConfig(i)} --project demo-kraftigere --only auth,firestore,functions ` +
-        `"node scripts/seed.mjs && vite build --mode e2e --outDir dist-e2e/${i} --logLevel warn && ` +
-        `vite preview --mode e2e --outDir dist-e2e/${i} --port ${s.vitePort} --strictPort"`,
+        `"node scripts/seed.mjs && vite build --bypass-lock --mode e2e --outDir dist-e2e/${i} --logLevel warn && ` +
+        `vite preview --bypass-lock --mode e2e --outDir dist-e2e/${i} --port ${s.vitePort} --strictPort"`,
       {
         ...viteEnv(s),
         // e2e drives the AI stubs, even when functions/.env.local turns real Gemini on for
