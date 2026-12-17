@@ -93,6 +93,12 @@ function replace(next: Spot) {
 
 export const goTo = (place: Place) => push({ place, layers: [] })
 export const replaceWith = (place: Place) => replace({ place, layers: [] })
+// Goes back to a spot left earlier, a Back step for its Place and each Layer, so Back and ✕ step
+// out of the Layers in turn.
+export function goToSpot({ place, layers }: Spot) {
+  goTo(place)
+  for (const layer of layers) openLayer(layer)
+}
 export const openLayer = (layer: Layer) => push({ place: spot.place, layers: [...spot.layers, layer] })
 export const replaceLayer = (layer: Layer) => replace({ place: spot.place, layers: [...spot.layers.slice(0, -1), layer] })
 

@@ -24,8 +24,8 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
 - Back goes to where you were: Handle → a dish → its Recipe → Back is Handle again.
 - A ‹ with a word goes up a level. "‹ Meny" on a Recipe opens its week's Menu, also when you came from Handle, and the Menu takes the Recipe's place in the history.
 - ‹ › in the Week Switcher change the URL without adding Back steps.
-- Tapping Middag always opens this week's Menu, also from elsewhere in Middag. What the AI is making goes on regardless.
-- Tapping Oda always opens step 1, with ticks, products and Pack Counts as they were left.
+- A tab opens where it was left: Middag on the week or Recipe, with Iverksett if it was open, and Oda on its step, with ticks, products and Pack Counts as they were. Back from there steps out of those Layers in turn. What the AI is making goes on regardless.
+- Tapping the tab that's open opens it at its start: Middag on this week's Menu, Oda on step 1.
 - Filling the Basket clears those for every step, instead of "Ferdig" doing it. A failed fill, or one with nothing to fill, keeps them; Off Sale drops only those Wares' products, as today.
 - Back never returns to something finished: a sent Iverksett, or the Pack Counts of a filled Basket.
 - Back may leave a changed Recipe from a Favourite before "Oppdater favoritten" or "Bare denne dagen" is chosen. The choice is there when the Recipe is opened again. "‹ Meny" still waits for it.
@@ -66,7 +66,7 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
 - [x] **The Oda Order is cleared when the Basket is filled**, not at "Ferdig".
 - [x] **Commit: tabs, weeks and Recipes have URLs, and Back steps out of what covers them.** *(auto)*
 - [ ] **Try it on the dev server**, iterating on feedback, on a phone or as an installed app too: the Back gesture, Handle → dish → Recipe → Back, "‹ Meny" after that, Middag and Oda tapped from elsewhere, reloads, and whether Handle is scrolled to where it was. Skipped in AFK mode. *(user)*
-- [ ] **Tests.** A new `tests/e2e/navigation.spec.ts` for the rules under "Moving around", and existing specs that expect Middag to resume or "Ferdig" to clear the Oda Order updated. `pwa.spec.ts` also opens a deep URL offline.
+- [ ] **Tests.** A new `tests/e2e/navigation.spec.ts` for the rules under "Moving around", and existing specs that expect "Ferdig" to clear the Oda Order updated. `pwa.spec.ts` also opens a deep URL offline.
 - [ ] **Commit: e2e for URLs and Back.** *(manual)* — user-visible behaviour.
 - [ ] **Move plan to `plans/done/`**, and take it off **Now** in `ROADMAP.md`.
 - [ ] **Commit: complete URLs and Back.** *(auto)*
@@ -81,5 +81,7 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
 - `npx tsc -b`, `npm run lint`, `npm run test:unit` and the e2e suite pass.
 
 ## Notes
+
+2026-12-17: Tabs open where they were left, reversing "Middag always opens this week's Menu" from the grilling: starting fresh felt inconsistent beside the Oda Order and Iverksett keeping their choices.
 
 2026-12-16: Our own router rather than a library: there are five kinds of URL, and the harder parts (layers, Middag staying mounted) are Kraft's own. The URLs would survive a later switch, so no ADR. No 404 page, though public sites should have one: Kraft is private to a Family, and stale links have a sensible parent to open.

@@ -25,7 +25,7 @@ import {
   TopBar,
 } from './ui'
 import { useCompletion } from './completion'
-import { type Layer, currentSpot, goBack, goTo, layerOf, openLayer, replaceLayer, replaceWith, useSpot } from './navigation'
+import { type Layer, currentSpot, goBack, goTo, goToSpot, layerOf, openLayer, replaceLayer, replaceWith, useSpot } from './navigation'
 import { type Tab, recipePlace, thisWeeksMenu } from './places'
 import { readPackSizes, warmUp } from './ai'
 import { MAX_PACKS, type PackSize, formatAmount, hasAmounts, startingPacks } from './amounts'
@@ -117,9 +117,6 @@ const MORE_TABS = [
   { tab: 'Oda', name: 'Oda' },
 ] as const
 
-// Opening a tab starts it afresh: Middag on this week's Menu, and Oda on step 1.
-const openTab = (tab: Tab) => goTo(tab === 'Meals' ? thisWeeksMenu() : { tab })
-
 // An Entry's dishes, in a Dialog.
 const showDishes = (entry: Entry) => openLayer({ kind: 'dishes', entryId: entry.id })
 
@@ -144,6 +141,14 @@ function List({ user }: { user: User }) {
   const [odaSpot, setOdaSpot] = useState(tab === 'Oda' ? spot : null)
   if (tab === 'Oda' && odaSpot !== spot) setOdaSpot(spot)
   const [odaLinks, setOdaLinks] = useState(0)
+
+  // A tab opens where it was left, Layers and all. Tapped while open, it opens at its start:
+  // Middag on this week's Menu, and Oda on step 1.
+  const openTab = (t: Tab) => {
+    const left = t === 'Meals' ? mealsSpot : t === 'Oda' ? odaSpot : null
+    if (t !== tab && left) goToSpot(left)
+    else goTo(t === 'Meals' ? thisWeeksMenu() : { tab: t })
+  }
 
   const hidden = MORE_TABS.find((m) => m.tab === tab)
 
