@@ -7,9 +7,10 @@
   },
   "hosting": {
     "public": "dist",
+    "rewrites": [{ "source": "!/assets/**", "destination": "/index.html" }],
     "headers": [
       {
-        "regex": "^/(index\\.html|sw\\.js|manifest\\.webmanifest)?$",
+        "regex": "^/([^.]*|index\\.html|sw\\.js|manifest\\.webmanifest)$",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {

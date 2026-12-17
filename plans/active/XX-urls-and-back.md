@@ -45,7 +45,7 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
 - [x] **Hosting serves the app at every path.** In `firebase.json`:
   - A rewrite to `/index.html` for everything except `/assets/**`, so a missing asset is still a 404.
   - The `no-cache` header also covers the new paths. Its regex only matches `/` and three files today, so `/shop` would get Hosting's default caching and could serve an old `index.html` after a deploy. Any path without a dot will do.
-- [ ] **Commit: Hosting serves the app at every path.** *(manual)* — production hosting.
+- [x] **Commit: Hosting serves the app at every path.** *(manual)* — production hosting.
 - [x] **`src/places.ts`**, the `Place` type, parsing a path to a Place and writing one back, and **`src/navigation.ts`**, a hook over the History API. Unit tests for parsing and writing, including invalid weeks and dates, and this week written as `/meals`.
   - Going to the place you're already at adds no Back step.
   - Leaving through Back blurs the field being edited first, since fields save when they're left.
