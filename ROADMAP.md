@@ -4,11 +4,12 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
+- [Chores and Admin next to Groceries](plans/active/XX-chores-and-admin.md), the first step of [Tasks](docs/vision/tasks.md).
+
 ## Next
 
-Tasks, in this order. See [the vision](docs/vision/tasks.md).
+Tasks, after Chores and Admin, in this order. See [the vision](docs/vision/tasks.md).
 
-- Chores and Admin next to Groceries: moving an Entry after adding it, tinted Rows, and Handle becoming Handling with a filter per category. The sign-in refusal stops saying "admin", which is now a category.
 - Priority for Tasks: dragging, new ones on top and marked "Ny".
 - Personal Entries, then Reminders, with the top two on Home.
 
