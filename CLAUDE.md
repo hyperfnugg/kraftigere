@@ -26,9 +26,9 @@ Multi-step work lives in `plans/active/XX-<kebab-name>.md`. A plan is numbered o
 
 ## Merging
 
-No pull requests unless the user asks for one. Claude merges branches into `main` itself, and the user reviews commits afterwards in IntelliJ.
+No pull requests unless the user asks for one. Claude merges branches into `main` itself. The user gets a look before a push, and reviews commits in IntelliJ.
 
-- **Ask before anything reaches `main`.** List the commits that would go in and wait for an OK. An OK covers that one merge, not later ones.
+- **Ask once per push, not per commit.** Before pushing to `main`, give a short summary of what the session did (the commits, what changed, what was checked) and ask "should I push?". The user may dig into details first. An OK covers that one push. Committing on the branch never waits for this.
 - **Planned commits go in without asking:** commits from `*(auto)*` plan steps, and plan bookkeeping (moving a plan to `plans/done/`, numbering it). If any commit on the branch is something else, ask for the whole branch.
 
 - `git fetch` and rebase the branch on `origin/main` (Dependabot merges there often). Number any plan the branch finishes (see Plans) and commit that.
