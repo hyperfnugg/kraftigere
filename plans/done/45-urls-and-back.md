@@ -71,7 +71,7 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
 - [x] **Move plan to `plans/done/`**, and take it off **Now** in `ROADMAP.md`.
 - [x] **Commit: complete URLs and Back.** *(auto)*
 - [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
-- [ ] **Check production** after the deploy: `/shop` opens directly with `Cache-Control: no-cache`, and a made-up file under `/assets/` is a 404.
+- [x] **Check production** after the deploy: `/shop` opens directly with `Cache-Control: no-cache`, and a made-up file under `/assets/` is a 404.
 
 ## Done when
 
