@@ -32,7 +32,7 @@
 Commit cadence: roughly one commit per coherent chunk (1–2 prompts). Default commit policy is *(auto)*; use *(manual)* for CI, auth, security rules, or anything that wants review.>
 
 - [ ] **<Work step>** <details>
-- [ ] **Try it on the dev server**, iterating on feedback. Skipped in AFK mode. *(user)*
+- [ ] **Try it on the dev server**, iterating on feedback, then stop the dev server. If another task's dev server holds the ports, wait or ask for other ports. Skipped in AFK mode. *(user)*
 - [ ] **Tests** for <work step>.
 - [ ] **Commit: <summary of what landed>** *(auto)*
 - [ ] **<User-owned step>** <details> *(user)*
