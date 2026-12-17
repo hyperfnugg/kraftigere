@@ -24,6 +24,15 @@ Multi-step work lives in `plans/active/XX-<kebab-name>.md`. A plan is numbered o
 - Default to `*(auto)*` for low-risk routine changes; use `*(manual)*` for anything touching CI, auth, security rules, or user-visible behavior that wants review first.
 - Step ownership (`*(user)*`, `*(auto)*`, `*(manual)*`) goes as an inline tag at the end of each step.
 
+## Merging
+
+No pull requests unless the user asks for one. When a branch's work is committed, Claude merges it into `main` itself; the user reviews commits afterwards in IntelliJ, and that is the safety net.
+
+- `git fetch` and rebase the branch on `origin/main` (Dependabot merges there often). Number any plan the branch finishes (see Plans) and commit that.
+- If the branch changes code, run `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e. All must pass; the PR check won't run on a direct push. Docs-only branches skip this.
+- `git push origin HEAD:main`, fast-forward only, never force. This deploys to production. Then delete the branch on the remote. The user's own checkout of `main` catches up when they pull.
+- Stop and ask instead if the rebase conflicts, a check fails, or the branch is mid-plan with a `*(user)*` or `*(manual)*` step still open.
+
 ## Style
 
 - How the app looks and what its parts are called: `DESIGN.md`. Follow it, and update it when a new recurring part or rule appears.
