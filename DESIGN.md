@@ -15,11 +15,11 @@ The bar at the bottom of every screen, holding the Tabs. It is the only way to t
 _Look_: a row of equal square cells with 1px black borders, fixed to the bottom, above a `line` rule.
 
 **Tab**:
-One cell of the Tab Bar: the House (Home), "Handle" (Shop), and the Dots (More). On a tab inside More, the Dots' cell shows that tab's name too, before them.
+One cell of the Tab Bar: the House (Home), whichever tab in More was open last, from More, Back or a link ("Handle" until one is, and kept on the device), and the Dots (More).
 _Look_: black text on white; the Current Tab is inverted.
 
 **More**:
-The popover from the Dots in the Tab Bar, holding the Avatar and the tabs that don't fit: Middag and Oda.
+The popover from the Dots in the Tab Bar, holding the Avatar and the tabs: Handle, Middag and Oda.
 _UI_: "Mer" (its label)
 _Look_: a square white box with a 1px black border, no shadow, its tabs as full-width Buttons.
 _Avoid_: Menu (that's the week's dinners), overflow

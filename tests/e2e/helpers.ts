@@ -107,22 +107,19 @@ export async function writeDoc(path: string, fields: object) {
 }
 
 type TabName = 'Hjem' | 'Middag' | 'Handle' | 'Oda'
-// Behind ⋮, which carries the open one's name.
-const MORE: TabName[] = ['Middag', 'Oda']
-
+// All but Hjem are behind ⋮, and the one open last sits beside it in the bar.
 export async function openTab(page: Page, name: TabName) {
-  if (MORE.includes(name)) {
+  if (name === 'Hjem') {
+    await page.getByRole('button', { name, exact: true }).click()
+  } else {
     await page.getByRole('button', { name: 'Mer' }).click()
     await page.getByRole('menuitem', { name }).click()
-  } else {
-    await page.getByRole('button', { name, exact: true }).click()
   }
   await expectTab(page, name)
 }
 
 export async function expectTab(page: Page, name: TabName) {
-  if (MORE.includes(name)) await expect(page.getByRole('button', { name: 'Mer' })).toHaveText(new RegExp(`^${name}`))
-  else await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
 }
 
 // The fake Oda's Basket (tests/e2e/fake-oda.mjs), as quantities by product id.

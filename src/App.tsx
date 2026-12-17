@@ -106,16 +106,21 @@ export default function App() {
   return <List user={user} />
 }
 
-const TABS = [
-  { tab: 'Home', label: <House />, name: 'Hjem' },
-  { tab: 'Shop', label: 'Handle', name: 'Handle' },
-] as const
-
-// Behind ⋮, to keep the bar uncrowded.
+// Behind ⋮, to keep the bar uncrowded. The one open last also sits between the House and ⋮.
 const MORE_TABS = [
+  { tab: 'Shop', name: 'Handle' },
   { tab: 'Meals', name: 'Middag' },
   { tab: 'Oda', name: 'Oda' },
 ] as const
+type MoreTab = (typeof MORE_TABS)[number]['tab']
+const isMore = (tab: Tab): tab is MoreTab => MORE_TABS.some((m) => m.tab === tab)
+
+// Kept on this device, so the app reopens with the same tab between the House and ⋮.
+const MIDDLE_KEY = 'middleTab'
+function storedMiddle(): MoreTab {
+  const stored = localStorage.getItem(MIDDLE_KEY)
+  return MORE_TABS.find((m) => m.tab === stored)?.tab ?? 'Shop'
+}
 
 // An Entry's dishes, in a Dialog.
 const showDishes = (entry: Entry) => openLayer({ kind: 'dishes', entryId: entry.id })
@@ -150,7 +155,11 @@ function List({ user }: { user: User }) {
     else goTo(t === 'Meals' ? thisWeeksMenu() : { tab: t })
   }
 
-  const hidden = MORE_TABS.find((m) => m.tab === tab)
+  // However a tab behind ⋮ opens, from ⋮, Back or a link, it takes the middle of the bar.
+  const [middle, setMiddle] = useState<MoreTab>(() => (isMore(tab) ? tab : storedMiddle()))
+  if (isMore(tab) && tab !== middle) setMiddle(tab)
+  useEffect(() => localStorage.setItem(MIDDLE_KEY, middle), [middle])
+  const middleName = MORE_TABS.find((m) => m.tab === middle)!.name
 
   return (
     <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
@@ -174,30 +183,35 @@ function List({ user }: { user: User }) {
       <nav className="sticky bottom-0 z-2 flex flex-col gap-2 border-t border-line bg-white py-2">
         {!online && <Notice>Frakoblet: endringer lagres når nettet er tilbake</Notice>}
         <div className="flex gap-2">
-          {TABS.map(({ tab: t, label, name }) => (
-            <Button
-              key={t}
-              inverted={tab === t}
-              onClick={() => {
-                setMore(false)
-                // Rendered at once, so the field is there to focus within the tap: iOS only
-                // brings up the keyboard then.
-                flushSync(() => openTab(t))
-                if (t === 'Home') addField.current?.focus()
-              }}
-              aria-pressed={tab === t}
-              aria-label={name}
-              icon={t === 'Home'}
-              className="flex-1"
-            >
-              {label}
-            </Button>
-          ))}
-          {/* Names the tab behind it while that one is open. The Dots overhang their empty sides, so
-              the name fits beside them on a narrow phone. */}
-          <Button inverted={!!hidden} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Mer" className="flex-1 whitespace-nowrap">
-            {hidden && `${hidden.name} `}
-            <Dots className="-mx-2 -my-1 text-2xl" />
+          <Button
+            inverted={tab === 'Home'}
+            onClick={() => {
+              setMore(false)
+              // Rendered at once, so the field is there to focus within the tap: iOS only
+              // brings up the keyboard then.
+              flushSync(() => openTab('Home'))
+              addField.current?.focus()
+            }}
+            aria-pressed={tab === 'Home'}
+            aria-label="Hjem"
+            icon
+            className="flex-1"
+          >
+            <House />
+          </Button>
+          <Button
+            inverted={tab === middle}
+            onClick={() => {
+              setMore(false)
+              openTab(middle)
+            }}
+            aria-pressed={tab === middle}
+            className="flex-1"
+          >
+            {middleName}
+          </Button>
+          <Button inverted={more} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Mer" icon className="flex-1">
+            <Dots />
           </Button>
         </div>
         {/* A tap anywhere else closes the menu, and does nothing more. */}

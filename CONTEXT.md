@@ -157,7 +157,7 @@ _Avoid_: Add, inbox
 
 **Meals**:
 The tab for what's for dinner: planning the Menus of this week and next, and cooking from their Recipes. Earlier weeks that have a Menu can be looked back at. A week runs Monday to Sunday and is the ISO week.
-_UI_: "Middag", behind ⋮ in the tab bar, with weeks labelled like "Uke 44 · 26. okt–1. nov"
+_UI_: "Middag", behind ⋮ in the tab bar with Handle and Oda, with weeks labelled like "Uke 44 · 26. okt–1. nov"
 _Avoid_: Week (the tab's old name), planner, calendar
 
 **Shop**:
@@ -194,7 +194,7 @@ _Avoid_: Oda login, integration
 
 **Oda Order**:
 Getting Groceries Entries a Family Member chooses into their Basket, in three steps: an Oda Product for each Entry's Ware, the Pack Counts, then filling the Basket, which checks off those Entries. Filling is all or nothing. It ends with the handover: Kraft is done, and the Family Member goes on to order in Oda, never in Kraft, which doesn't follow it. Groceries stays open to everyone throughout, and two Family Members may each have one under way. An Entry someone else has checked off by then is skipped.
-_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Middag, and "Fyll handlekurven" fills the Basket
+_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Handle and Middag, and "Fyll handlekurven" fills the Basket
 _Avoid_: Checkout, basket run, sync
 
 **Off Sale**:

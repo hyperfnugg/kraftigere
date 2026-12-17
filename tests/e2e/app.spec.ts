@@ -5,6 +5,7 @@ import {
   addEntry,
   completeGooglePopup,
   entry,
+  expectTab,
   openTab,
   reset,
   seed,
@@ -34,6 +35,26 @@ test("who's signed in and Logg ut are behind the initials in the ⋮ menu", asyn
   await expect(page.getByText(MEMBERS[0])).toBeVisible()
   await page.getByRole('button', { name: 'Logg ut' }).click()
   await expect(page.getByRole('button', { name: 'Logg inn med Google' })).toBeVisible()
+})
+
+test('the tab open last from behind ⋮ sits beside it in the bar, also after Back and a reload', async ({ page }) => {
+  await signIn(page, MEMBERS[0])
+  const bar = page.getByRole('navigation')
+  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toBeVisible()
+
+  await openTab(page, 'Oda')
+  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toHaveCount(0)
+  await openTab(page, 'Hjem')
+  await expect(bar.getByRole('button', { name: 'Oda', exact: true })).toHaveAttribute('aria-pressed', 'false')
+
+  await page.reload()
+  await bar.getByRole('button', { name: 'Oda', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Koble til Oda' })).toBeVisible()
+
+  await openTab(page, 'Handle')
+  await page.goBack()
+  await expectTab(page, 'Oda')
+  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toHaveCount(0)
 })
 
 test('a non-member sees the not-authorized screen', async ({ page }) => {
