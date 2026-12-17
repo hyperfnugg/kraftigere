@@ -33,7 +33,10 @@ No pull requests unless the user asks for one. Claude merges branches into `main
 
 - `git fetch` and rebase the branch on `origin/main` (Dependabot merges there often). Number any plan the branch finishes (see Plans) and commit that.
 - If the branch changes code, run `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e. All must pass; the PR check won't run on a direct push. Docs-only branches skip this.
-- `git push origin HEAD:main`, fast-forward only, never force. This deploys to production. Then delete the branch on the remote. The user's own checkout of `main` catches up when they pull.
+- `git push origin HEAD:main`, fast-forward only, never force. This deploys to production. The user's own checkout of `main` catches up when they pull.
+- **Clean up right after the push:** stop any dev server the session started, delete the branch on the remote, and leave and remove the session's worktree (which deletes the local branch). Nothing merged should outlive the session.
+- **A session that ends without pushing** says so in its final report: the branch, its unpushed commits, and whether a worktree or dev server is still up. Work never goes quiet on a branch.
+- Leftovers from older sessions: `npm run tidy` (`scripts/tidy.sh`; `-n` for a dry run) removes worktrees and branches whose commits are all on `main`, and lists the rest and anything on the dev ports. It kills nothing.
 - Stop and ask instead if the rebase conflicts, a check fails, or the branch is mid-plan with a `*(user)*` or `*(manual)*` step still open.
 
 ## Style

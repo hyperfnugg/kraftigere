@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-kraftigere --only firestore \"vitest run tests/rules\"",
     "test:e2e": "playwright test",
-    "perf": "playwright test --config playwright.perf.config.ts"
+    "perf": "playwright test --config playwright.perf.config.ts",
+    "tidy": "scripts/tidy.sh"
   },
   "dependencies": {
     "downshift": "^9.5.2",
