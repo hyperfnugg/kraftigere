@@ -35,7 +35,10 @@ No pull requests unless the user asks for one. Claude merges branches into `main
 - If the branch changes code, run `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e. All must pass; the PR check won't run on a direct push. Docs-only branches skip this.
 - `git push origin HEAD:main`, fast-forward only, never force. This deploys to production.
 - **Clean up right after the push:** stop any dev server the session started, delete the branch on the remote, then `git pull --ff-only` in the user's checkout of `main` so the commits count as merged there, then leave and remove the session's worktree (which deletes the local branch). If their checkout isn't on `main` or can't fast-forward, keep the worktree and say so. Nothing merged should outlive the session.
-- **A session that ends without pushing** says so in its final report: the branch, its unpushed commits, and whether a worktree or dev server is still up. Work never goes quiet on a branch.
+- **End every session on one of two lines,** so the user knows at a glance whether to come back:
+  - `Nothing left for you: <what landed on main>, cleaned up.` Only once the work is pushed and nothing is left behind: no worktree, branch or dev server.
+  - `Waiting on you: <the one thing needed>.` Then what is still up: the branch, its unpushed commits, the worktree, any dev server.
+  Never pair a done-sounding summary with an open question; if anything waits on the user, it's the second line.
 - Leftovers from older sessions: `npm run tidy` (`scripts/tidy.sh`; `-n` for a dry run) removes worktrees and branches whose commits are all on `main`, and lists the rest and anything on the dev ports. It kills nothing.
 - Stop and ask instead if the rebase conflicts, a check fails, or the branch is mid-plan with a `*(user)*` or `*(manual)*` step still open.
 
