@@ -30,4 +30,8 @@ test('the service worker opens the app offline', async ({ page, context }) => {
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Logg inn med Google' })).toBeVisible()
+
+  // A URL further in, too.
+  await page.goto('./meals/2026-12-16')
+  await expect(page.getByRole('button', { name: 'Logg inn med Google' })).toBeVisible()
 })
