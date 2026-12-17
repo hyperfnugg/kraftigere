@@ -211,11 +211,11 @@ No other colour is added for decoration, grouping or success. If something needs
 
 ### Going back
 
-**A ‹ with a word goes up a level; Back goes to where you were.** "‹ Meny" on a Recipe opens its week's Menu even when the Recipe was opened from Handle, while the browser's or phone's Back returns to Handle. Back also steps out of what covers the screen: Iverksett, the Oda Order's Pack Counts, a Dialog. It doesn't close what opens in place, such as More, a Note or a day's editor.
+**A Chevron with a word goes up a level; Back goes to where you were.** "Meny", after a Chevron, on a Recipe opens its week's Menu even when the Recipe was opened from Handle, while the browser's or phone's Back returns to Handle. Back also steps out of what covers the screen: Iverksett, the Oda Order's Pack Counts, a Dialog. It doesn't close what opens in place, such as More, a Note or a day's editor.
 
 Exceptions:
 
-- ‹ › in the Week Switcher move sideways between weeks, and add no Back steps.
+- The Chevrons in the Week Switcher move sideways between weeks, and add no Back steps.
 - Back never returns to something finished: a sent Iverksett, or the Pack Counts of a filled Basket.
 
 ### Surfaces

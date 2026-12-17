@@ -17,7 +17,7 @@ const monday = () => {
 const recipeUrl = () => `/meals/${dateId(monday())}`
 const recipe = (page: Page) => page.getByRole('dialog', { name: 'Fiskesuppe' })
 const iverksett = (page: Page) => page.getByRole('dialog', { name: 'Iverksett', exact: true })
-const menu = (page: Page) => recipe(page).getByRole('button', { name: '‹ Meny' })
+const menu = (page: Page) => recipe(page).getByRole('button', { name: 'Meny' })
 const openRecipe = (page: Page) => dishes(page).getByRole('button', { name: 'Fiskesuppe' }).click()
 const at = (page: Page, path: string) => expect(page).toHaveURL((url) => url.pathname + url.search === path)
 
@@ -147,13 +147,13 @@ test('Middag opens where it was left, tapped again opens this week, and Back ret
 test('Back steps out of Iverksett, but not into it once sent', async ({ page }) => {
   await openMiddag(page, { recipes: true })
   await openRecipe(page)
-  await recipe(page).getByRole('button', { name: '✓ Til handlelisten' }).click()
+  await recipe(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(iverksett(page)).toBeVisible()
   await page.goBack()
   await expect(iverksett(page)).toHaveCount(0)
   await expect(recipe(page)).toBeVisible()
 
-  await recipe(page).getByRole('button', { name: '✓ Til handlelisten' }).click()
+  await recipe(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await iverksett(page).getByRole('button', { name: 'Til handlelisten' }).click()
   await expect(iverksett(page)).toHaveCount(0)
   await expect(recipe(page)).toHaveCount(0)
