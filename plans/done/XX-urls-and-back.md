@@ -65,11 +65,11 @@ Every tab, week and Recipe gets its own URL, and the browser's and phone's Back 
   - Pressing Back while the Basket is being filled doesn't stop the filling. Its outcome still clears or keeps the choices, and shows on step 1.
 - [x] **The Oda Order is cleared when the Basket is filled**, not at "Ferdig".
 - [x] **Commit: tabs, weeks and Recipes have URLs, and Back steps out of what covers them.** *(auto)*
-- [ ] **Try it on the dev server**, iterating on feedback, on a phone or as an installed app too: the Back gesture, Handle → dish → Recipe → Back, "‹ Meny" after that, Middag and Oda tapped from elsewhere, reloads, and whether Handle is scrolled to where it was. Skipped in AFK mode. *(user)*
+- [x] **Try it on the dev server**, iterating on feedback, on a phone or as an installed app too: the Back gesture, Handle → dish → Recipe → Back, "‹ Meny" after that, Middag and Oda tapped from elsewhere, reloads, and whether Handle is scrolled to where it was. Skipped in AFK mode. *(user)*
 - [x] **Tests.** A new `tests/e2e/navigation.spec.ts` for the rules under "Moving around", and existing specs that expect "Ferdig" to clear the Oda Order updated. `pwa.spec.ts` also opens a deep URL offline.
 - [x] **Commit: e2e for URLs and Back.** *(manual)* — user-visible behaviour.
-- [ ] **Move plan to `plans/done/`**, and take it off **Now** in `ROADMAP.md`.
-- [ ] **Commit: complete URLs and Back.** *(auto)*
+- [x] **Move plan to `plans/done/`**, and take it off **Now** in `ROADMAP.md`.
+- [x] **Commit: complete URLs and Back.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 - [ ] **Check production** after the deploy: `/shop` opens directly with `Cache-Control: no-cache`, and a made-up file under `/assets/` is a 404.
 

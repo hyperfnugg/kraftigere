@@ -4,8 +4,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- URLs and Back: a URL for every tab, week and Recipe, and a working Back. See [the plan](plans/active/XX-urls-and-back.md).
-
 ## Next
 
 Tasks, in this order. See [the vision](docs/vision/tasks.md).
