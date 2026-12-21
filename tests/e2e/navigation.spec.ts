@@ -25,6 +25,7 @@ const at = (page: Page, path: string) => expect(page).toHaveURL((url) => url.pat
 const putDish = () =>
   writeDoc('entries/lok', {
     text: { stringValue: 'løk' },
+    kind: { stringValue: 'groceries' },
     ware: { stringValue: 'lok' },
     checked: { booleanValue: false },
     createdAt: { timestampValue: '2026-11-04T08:00:00Z' },
@@ -233,6 +234,7 @@ test('Back to Handle finds it scrolled to where it was', async ({ page }) => {
   for (let i = 0; i < 40; i++) {
     await writeDoc(`entries/e${i}`, {
       text: { stringValue: `vare ${i}` },
+      kind: { stringValue: 'groceries' },
       ware: { stringValue: `vare-${i}` },
       checked: { booleanValue: false },
       createdAt: { timestampValue: '2026-11-04T08:00:00Z' },

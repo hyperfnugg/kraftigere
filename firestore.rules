@@ -23,13 +23,41 @@ service cloud.firestore {
     }
 
     // The Entry shape the app writes. See docs/adr/0003-data-shape-changes.md.
-    // An Entry is for one Ware and keeps the Ware's name as its text. Added by hand, it
-    // comes in the same batch that creates or counts its Ware. Iverksett adds it with the
+    // Every Entry has a kind: Groceries, or a Task (a Chore or Admin).
+    function isKind(kind) {
+      return kind in ['groceries', 'chore', 'admin'];
+    }
+
+    function isTaskKind(kind) {
+      return kind in ['chore', 'admin'];
+    }
+
+    function isNewEntry(data) {
+      return (data.kind == 'groceries' && isNewGroceries(data)) ||
+             (isTaskKind(data.kind) && isNewTask(data));
+    }
+
+    // A Task has text and maybe a Note, and no Ware or dishes.
+    function isNewTask(data) {
+      return data.keys().hasOnly(['kind', 'text', 'checked', 'createdAt', 'note']) &&
+             data.keys().hasAll(['kind', 'text', 'checked', 'createdAt']) &&
+             (!('note' in data) || isNote(data.note)) &&
+             isTaskName(data.text) &&
+             data.checked == false &&
+             data.createdAt == request.time;
+    }
+
+    function isTaskName(text) {
+      return text is string && text.size() >= 1 && text.size() <= 100;
+    }
+
+    // A Groceries Entry is for one Ware and keeps the Ware's name as its text. Added by hand,
+    // it comes in the same batch that creates or counts its Ware. Iverksett adds it with the
     // dishes that need it, without counting the Ware, so the rules don't look the Ware up
     // then (a batch may hold many, and rules can only read 20 documents per batch).
-    function isNewEntry(data) {
-      return data.keys().hasOnly(['text', 'ware', 'checked', 'createdAt', 'note', 'dishes']) &&
-             data.keys().hasAll(['text', 'ware', 'checked', 'createdAt']) &&
+    function isNewGroceries(data) {
+      return data.keys().hasOnly(['kind', 'text', 'ware', 'checked', 'createdAt', 'note', 'dishes']) &&
+             data.keys().hasAll(['kind', 'text', 'ware', 'checked', 'createdAt']) &&
              (!('note' in data) || isNote(data.note)) &&
              isWareName(data.text) &&
              isWareName(data.ware) &&
@@ -51,7 +79,7 @@ service cloud.firestore {
       return note is string && note.size() >= 1 && note.size() <= 200;
     }
 
-    // An update checks off or unchecks, sets or removes the Note, or adds dishes.
+    // An update checks off or unchecks, sets or removes the Note, or adds dishes to Groceries.
     // Checking off records when; unchecking forgets it.
     function isEntryUpdate(before, after) {
       let changed = after.diff(before).affectedKeys();
@@ -60,7 +88,18 @@ service cloud.firestore {
               (after.checked == true && after.checkedAt == request.time) ||
               (after.checked == false && !('checkedAt' in after))) &&
              (!('note' in after) || isNote(after.note)) &&
-             (!changed.hasAny(['dishes']) || isDishes(after.dishes));
+             (!changed.hasAny(['dishes']) || (after.kind == 'groceries' && isDishes(after.dishes)));
+    }
+
+    // A move changes the kind and nothing else the Family sees. Leaving Groceries drops the
+    // Ware and dishes; coming back brings the Ware, created or counted in the same batch.
+    function isMove(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return changed.hasAny(['kind']) &&
+             changed.hasOnly(['kind', 'ware', 'dishes']) &&
+             ((isTaskKind(after.kind) && !('ware' in after) && !('dishes' in after)) ||
+              (after.kind == 'groceries' && !('dishes' in after) && isWareName(after.ware) &&
+               getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.name == after.text));
     }
 
     function isWareName(name) {
@@ -112,6 +151,12 @@ service cloud.firestore {
                          request.resource.data.get('neverOda', true) == true) ||
                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['order']) &&
                          request.resource.data.order is number));
+      // Moving new text to a Task deletes the Ware its add created: added once, with no Oda
+      // Product, in the batch that sets its Task name.
+      allow delete: if isFamily() &&
+                       resource.data.addCount == 1 &&
+                       !('oda' in resource.data) &&
+                       getAfter(/databases/$(database)/documents/taskNames/$(wareId)).data.at == request.time;
     }
 
     // A remembered match, keyed on an Ingredient's normalized wording: the Ware (by id)
@@ -127,11 +172,26 @@ service cloud.firestore {
                                isWareName(request.resource.data.ware);
     }
 
+    // A Task name, keyed like Wares on its normalized text: the text and kind of the Task last
+    // added or moved with it, and when, so known text goes where it went last time. When text
+    // is both a Ware and a Task name, the later of the Ware's lastAddedAt and this at wins.
+    match /taskNames/{nameId} {
+      allow read: if isFamily();
+      allow create, update: if isFamily() &&
+                               request.resource.data.keys().hasOnly(['text', 'kind', 'at']) &&
+                               request.resource.data.keys().hasAll(['text', 'kind', 'at']) &&
+                               isTaskName(request.resource.data.text) &&
+                               isTaskKind(request.resource.data.kind) &&
+                               request.resource.data.at == request.time;
+    }
+
     match /entries/{entryId} {
       allow read: if isFamily();
       allow delete: if isFamily();
       allow create: if isFamily() && isNewEntry(request.resource.data);
-      allow update: if isFamily() && isEntryUpdate(resource.data, request.resource.data);
+      allow update: if isFamily() && isKind(request.resource.data.kind) &&
+                       (isEntryUpdate(resource.data, request.resource.data) ||
+                        isMove(resource.data, request.resource.data));
     }
 
     // Guidelines: one text for the Family. updatedAt is when it last changed, for Outdated.

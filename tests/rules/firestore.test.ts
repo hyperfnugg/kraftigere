@@ -40,7 +40,7 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'config/family'), { members: [MEMBER] })
     await setDoc(doc(ctx.firestore(), 'wares/milk'), { name: 'milk', addCount: 1, lastAddedAt: Timestamp.now() })
-    await setDoc(doc(ctx.firestore(), 'entries/e1'), { text: 'milk', ware: 'milk', checked: false, createdAt: Timestamp.now() })
+    await setDoc(doc(ctx.firestore(), 'entries/e1'), { kind: 'groceries', text: 'milk', ware: 'milk', checked: false, createdAt: Timestamp.now() })
   })
 })
 
@@ -56,6 +56,7 @@ const anon = () => env.unauthenticatedContext().firestore()
 
 // What the app's addEntry writes: the Entry, and its Ware created or counted in the same batch.
 const newEntry = (fields: object = {}) => ({
+  kind: 'groceries',
   text: 'eggs',
   ware: 'eggs',
   checked: false,
@@ -129,6 +130,12 @@ describe('/entries shape', () => {
     await assertFails(create(newEntry({ staple: 'eggs' })))
   })
 
+  test('a new Entry without a kind, or with an unknown one, is refused', async () => {
+    await assertFails(create({ text: 'eggs', ware: 'eggs', checked: false, createdAt: serverTimestamp() }))
+    await assertFails(create(newEntry({ kind: 'reminder' })))
+    await assertFails(create(newEntry({ kind: 1 })))
+  })
+
   test('a new Entry without its Ware, or with other text than the Ware name, is refused', async () => {
     await assertFails(create(newEntry(), null))
     await assertFails(create(newEntry({ text: 'Eggs' })))
@@ -163,6 +170,148 @@ describe('/entries shape', () => {
   })
 })
 
+// A Task: a Chore or Admin Entry, with text and maybe a Note, but no Ware or dishes.
+const newTask = (fields: object = {}) => ({
+  kind: 'chore',
+  text: 'rense sluk',
+  checked: false,
+  createdAt: serverTimestamp(),
+  ...fields,
+})
+
+describe('/entries that are Tasks', () => {
+  const create = (entry: object) => setDoc(doc(member(), `entries/task${n++}`), entry)
+
+  test('a Chore or Admin Entry has text, and may have a Note', async () => {
+    await assertSucceeds(create(newTask()))
+    await assertSucceeds(create(newTask({ kind: 'admin', text: 'betale faktura', note: 'innen fredag' })))
+    await assertSucceeds(create(newTask({ text: 'x'.repeat(100) })))
+  })
+
+  test('a Task with a Ware, dishes, bad text or an extra field is refused', async () => {
+    await assertFails(create(newTask({ ware: 'rense sluk' })))
+    await assertFails(create(newTask({ dishes: [{ course: 'Taco' }] })))
+    await assertFails(create(newTask({ text: '' })))
+    await assertFails(create(newTask({ text: 'x'.repeat(101) })))
+    await assertFails(create(newTask({ due: 'fredag' })))
+    await assertFails(create(newTask({ checked: true })))
+    await assertFails(create(newTask({ createdAt: clientTime })))
+    await assertFails(create({ kind: 'chore', checked: false, createdAt: serverTimestamp() }))
+  })
+
+  test('a Task is checked off, gets a Note and is removed like any Entry', async () => {
+    const t = doc(member(), 'entries/task-x')
+    await assertSucceeds(setDoc(t, newTask()))
+    await assertSucceeds(updateDoc(t, { checked: true, checkedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(t, { note: 'med eddik' }))
+    await assertFails(updateDoc(t, { dishes: [{ course: 'Taco' }] }))
+    await assertFails(updateDoc(t, { text: 'vaske sluk' }))
+    await assertSucceeds(deleteDoc(t))
+  })
+})
+
+// A move changes an Entry's kind in one update, so it keeps its id. The Ware goes when it
+// leaves Groceries and comes back, created or counted in the same batch, when it returns.
+describe('/entries moved between kinds', () => {
+  const e1 = () => doc(member(), 'entries/e1')
+  const toTask = (kind = 'chore') => ({ kind, ware: deleteField(), dishes: deleteField() })
+  // Back to Groceries, with its Ware counted as a hand add.
+  function toGroceries(db: Firestore, ware: object | null = countedWare('rense sluk'), wareId = 'rense sluk') {
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'entries/t1'), { kind: 'groceries', ware: wareId })
+    if (ware) batch.set(doc(db, `wares/${wareId}`), ware, { merge: true })
+    return batch.commit()
+  }
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'entries/t1'), { kind: 'chore', text: 'rense sluk', checked: false, createdAt: Timestamp.now() })
+    })
+  })
+
+  test('Groceries become a Chore or Admin, losing the Ware and dishes', async () => {
+    await assertSucceeds(updateDoc(e1(), { dishes: [{ course: 'Taco' }] }))
+    await assertSucceeds(updateDoc(e1(), toTask()))
+    await assertSucceeds(updateDoc(e1(), { kind: 'admin' }))
+  })
+
+  test('a Task back in Groceries gets its Ware in the same batch', async () => {
+    await assertSucceeds(toGroceries(member()))
+    await assertSucceeds(updateDoc(doc(member(), 'entries/t1'), { note: 'med eddik' }))
+  })
+
+  test('a Task back in Groceries without its Ware, or with another, is refused', async () => {
+    await assertFails(toGroceries(member(), null))
+    await assertFails(toGroceries(member(), countedWare('milk'), 'milk'))
+  })
+
+  // What moving new text does: the Entry becomes a Task, the Ware its add created goes, and the
+  // Task name remembers where it went.
+  function moveNew(db: Firestore, wareId = 'milk', taskName: object | null = { text: 'milk', kind: 'chore', at: serverTimestamp() }) {
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'entries/e1'), toTask())
+    batch.delete(doc(db, `wares/${wareId}`))
+    if (taskName) batch.set(doc(db, `taskNames/${wareId}`), taskName)
+    return batch.commit()
+  }
+
+  test('moving new text deletes the Ware its add created', async () => {
+    await assertSucceeds(moveNew(member()))
+  })
+
+  test('a move deletes no Ware added more than once, with an Oda Product, or without setting the Task name', async () => {
+    await assertFails(moveNew(member(), 'milk', null))
+    await assertFails(moveNew(member(), 'milk', { text: 'milk', kind: 'chore', at: clientTime }))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wares/bread'), { name: 'bread', addCount: 2, lastAddedAt: Timestamp.now() })
+      await setDoc(doc(ctx.firestore(), 'wares/oat'), {
+        name: 'oat',
+        addCount: 1,
+        lastAddedAt: Timestamp.now(),
+        oda: { id: 1, name: 'Havre', packText: '' },
+      })
+    })
+    await assertFails(moveNew(member(), 'bread', { text: 'bread', kind: 'chore', at: serverTimestamp() }))
+    await assertFails(moveNew(member(), 'oat', { text: 'oat', kind: 'chore', at: serverTimestamp() }))
+  })
+
+  test('a Task keeping a Ware, an unknown kind, or a move that changes anything else is refused', async () => {
+    await assertFails(updateDoc(e1(), { kind: 'chore' }))
+    await assertFails(updateDoc(e1(), { kind: 'chore', dishes: [{ course: 'Taco' }], ware: deleteField() }))
+    await assertFails(updateDoc(e1(), { ...toTask('reminder') }))
+    await assertFails(updateDoc(e1(), { ...toTask(), text: 'rense sluk' }))
+    await assertFails(updateDoc(e1(), { ...toTask(), checked: true, checkedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(member(), 'entries/t1'), { kind: 'admin', ware: 'rense sluk' }))
+  })
+})
+
+describe('/taskNames', () => {
+  const name = (id = 'rense sluk') => doc(member(), `taskNames/${id}`)
+  const taskName = (fields: object = {}) => ({ text: 'rense sluk', kind: 'chore', at: serverTimestamp(), ...fields })
+
+  test('a Family Member can read and write a Task name, a non-member cannot', async () => {
+    await assertSucceeds(setDoc(name(), taskName()))
+    await assertSucceeds(setDoc(name(), taskName({ text: 'Rense sluk', kind: 'admin' })))
+    await assertSucceeds(getDocs(collection(member(), 'taskNames')))
+    await assertFails(getDocs(collection(outsider(), 'taskNames')))
+    await assertFails(setDoc(doc(outsider(), 'taskNames/x'), taskName()))
+  })
+
+  test('a Task name in the wrong shape, or with a client time, is refused', async () => {
+    await assertFails(setDoc(name(), taskName({ kind: 'groceries' })))
+    await assertFails(setDoc(name(), taskName({ text: '' })))
+    await assertFails(setDoc(name(), taskName({ text: 'x'.repeat(101) })))
+    await assertFails(setDoc(name(), taskName({ at: clientTime })))
+    await assertFails(setDoc(name(), taskName({ count: 1 })))
+    await assertFails(setDoc(name(), { text: 'rense sluk', kind: 'chore' }))
+  })
+
+  test('a Task name cannot be deleted', async () => {
+    await assertSucceeds(setDoc(name(), taskName()))
+    await assertFails(deleteDoc(name()))
+  })
+})
+
 // Before ADR 0008 an Oda Order put a basket on its Entries and locked them. The clean-up removes
 // any left in production; until then they don't lock anything.
 describe('/entries with a basket left from an earlier Oda Order', () => {
@@ -170,7 +319,7 @@ describe('/entries with a basket left from an earlier Oda Order', () => {
 
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'entries/e2'), { text: 'milk', ware: 'milk', checked: false, createdAt: Timestamp.now(), basket })
+      await setDoc(doc(ctx.firestore(), 'entries/e2'), { kind: 'groceries', text: 'milk', ware: 'milk', checked: false, createdAt: Timestamp.now(), basket })
     })
   })
 
@@ -255,7 +404,7 @@ describe('/wares', () => {
     await assertFails(updateDoc(milk, { addCount: increment(1), lastAddedAt: serverTimestamp(), price: 10 }))
   })
 
-  test('a Ware cannot be deleted', async () => {
+  test('a Ware cannot be deleted on its own', async () => {
     await assertFails(deleteDoc(ware('milk')))
   })
 
@@ -361,6 +510,7 @@ describe('/matches', () => {
 describe('/entries made by Iverksett', () => {
   const dish = { week: '2026-W44', recipe: 'mon-0', course: 'Taco', grams: 200, pieces: 2 }
   const iverksatt = (fields: object = {}) => ({
+    kind: 'groceries',
     text: 'løk',
     ware: 'løk',
     dishes: [dish],

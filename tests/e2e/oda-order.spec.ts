@@ -36,7 +36,7 @@ async function put(name: string, oda: { id: number; name: string; packText: stri
     addCount: int(1),
     oda: { mapValue: { fields: { id: int(oda.id), name: str(oda.name), packText: str(oda.packText) } } },
   })
-  await writeDoc(`entries/${id}`, { text: str(name), ware: str(id), checked: { booleanValue: false }, createdAt: { timestampValue: '2026-11-04T08:00:00Z' } })
+  await writeDoc(`entries/${id}`, { kind: str('groceries'), text: str(name), ware: str(id), checked: { booleanValue: false }, createdAt: { timestampValue: '2026-11-04T08:00:00Z' } })
 }
 
 // Adds the Entries on Home, giving Smør its Oda Product there, then links Oda.

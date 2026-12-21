@@ -1,5 +1,8 @@
 import { type User } from 'firebase/auth'
 import {
+  type FirestoreDataConverter,
+  type QueryDocumentSnapshot,
+  type SnapshotOptions,
   type Timestamp,
   collection,
   deleteDoc,
@@ -22,17 +25,35 @@ import { db } from './firebase'
 // One dish Iverksett added an Entry for: its day, by date, and what its Recipe needs.
 export type Dish = { date: string; course: string; grams: number | null; pieces: number | null }
 
-export type Entry = {
+// What every kind of Entry has: checking off, a Note and removal are shared.
+type EntryBase = {
   id: string
-  // The Ware's name, and its id.
   text: string
-  ware: string
   checked: boolean
   note?: string
-  dishes?: Dish[]
   // Missing on Entries checked off before checkedAt existed.
   checkedAt?: Timestamp
   createdAt: Timestamp | null
+}
+
+// An Entry for a Ware: its text is the Ware's name, and ware its id.
+export type Groceries = EntryBase & { kind: 'groceries'; ware: string; dishes?: Dish[] }
+
+// A Chore (Fiks) or Admin: text, and no Ware.
+export type TaskKind = 'chore' | 'admin'
+export type Task = EntryBase & { kind: TaskKind }
+
+export type Entry = Groceries | Task
+
+export const isGroceries = (e: Entry): e is Groceries => e.kind === 'groceries'
+
+// Entries as read, with their id. The rules hold every Entry to one of the kinds' shapes.
+// Writes name their fields themselves, without it.
+export const entryConverter: FirestoreDataConverter<Entry> = {
+  toFirestore: () => {
+    throw new Error('Entries are written without the converter')
+  },
+  fromFirestore: (snap: QueryDocumentSnapshot, options?: SnapshotOptions) => ({ id: snap.id, ...snap.data(options) }) as Entry,
 }
 
 // How a Ware's name is written: trimmed, inner whitespace collapsed.
@@ -87,12 +108,12 @@ export function setOdaProducts(links: [string, OdaProduct][]) {
 
 // The Store Order of an Entry's Ware. A Ware from before Store Order goes by when its
 // Entry was added, the same scale, and an Entry not yet timed goes last.
-export function storeOrder(entry: Entry, wares: Ware[]) {
+export function storeOrder(entry: Groceries, wares: Ware[]) {
   return wares.find((w) => w.id === entry.ware)?.order ?? entry.createdAt?.toMillis() ?? Infinity
 }
 
 // Entries in Store Order, ties (one Iverksett's Entries before Store Order) broken by id.
-export function inStoreOrder(entries: Entry[], order: (e: Entry) => number) {
+export function inStoreOrder<E extends Entry>(entries: E[], order: (e: E) => number) {
   return entries.toSorted((a, b) => order(a) - order(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
@@ -115,7 +136,7 @@ export function reorder(others: number[], to: number): [number, number][] {
 // Entries in Store Order without the moved one, which lands at `to`. It works over every
 // Ware with a Store Order, not just those on the List, so that pushing on tied neighbours
 // also pushes any Ware without an Entry in the way, and none of them changes place.
-export function dropOrders(list: Entry[], moved: Entry, to: number, wares: Ware[], order: (e: Entry) => number) {
+export function dropOrders(list: Groceries[], moved: Groceries, to: number, wares: Ware[], order: (e: Groceries) => number) {
   const listed = new Set([...list.map((e) => e.ware), moved.ware])
   const all = [
     ...list.map((e) => ({ ware: e.ware, order: order(e), tie: e.id })),
@@ -187,11 +208,13 @@ export function suggest(wares: Ware[], text: string) {
 // gets the time as its Store Order, which is where its new Entry would sort anyway.
 export function addEntry(name: string, entries: Entry[], wares: Ware[]) {
   const ware = wareId(name)
-  const waiting = entries.find((e) => e.ware === ware && !e.checked)
+  const same = entries.filter(isGroceries).filter((e) => e.ware === ware)
+  const waiting = same.find((e) => !e.checked)
   if (waiting) return waiting
   const batch = writeBatch(db)
-  for (const e of entries) if (e.ware === ware) batch.delete(doc(db, 'entries', e.id))
+  for (const e of same) batch.delete(doc(db, 'entries', e.id))
   batch.set(doc(collection(db, 'entries')), {
+    kind: 'groceries',
     text: name,
     ware,
     checked: false,
@@ -258,15 +281,10 @@ export function useEntries() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const q = query(collection(db, 'entries'), orderBy('createdAt', 'asc'))
+    const q = query(collection(db, 'entries'), orderBy('createdAt', 'asc')).withConverter(entryConverter)
     return onSnapshot(q, (snap) => {
-      setEntries(
-        snap.docs.map((d) => ({
-          id: d.id,
-          // Estimate pending server times, so a check-off made offline has a time at once.
-          ...(d.data({ serverTimestamps: 'estimate' }) as Omit<Entry, 'id'>),
-        })),
-      )
+      // Estimate pending server times, so a check-off made offline has a time at once.
+      setEntries(snap.docs.map((d) => d.data({ serverTimestamps: 'estimate' })))
       setLoading(false)
     })
   }, [])

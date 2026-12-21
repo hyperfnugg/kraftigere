@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore'
 import { describe, expect, test } from 'vitest'
-import { type Entry, type Ware, dropOrders, inStoreOrder, reorder, storeOrder, suggest, typedName } from '../../src/entries'
+import { type Groceries, type Ware, dropOrders, inStoreOrder, reorder, storeOrder, suggest, typedName } from '../../src/entries'
 
 describe('typedName', () => {
   test('drops punctuation and spaces at the ends', () => {
@@ -36,7 +36,8 @@ describe('suggest', () => {
 })
 
 describe('storeOrder', () => {
-  const entry = (ware: string, createdAt: number | null): Entry => ({
+  const entry = (ware: string, createdAt: number | null): Groceries => ({
+    kind: 'groceries',
     id: ware,
     text: ware,
     ware,
@@ -90,9 +91,9 @@ describe('reorder', () => {
 
 describe('dropOrders', () => {
   const ware = (id: string, order?: number): Ware => ({ id, name: id, addCount: 1, order })
-  const entry = (id: string): Entry => ({ id, text: id, ware: id, checked: false, createdAt: null })
+  const entry = (id: string): Groceries => ({ kind: 'groceries', id, text: id, ware: id, checked: false, createdAt: null })
   const wares = [ware('a', 5), ware('b', 5), ware('c', 100), ware('h', 6), ware('old')]
-  const order = (e: Entry) => wares.find((w) => w.id === e.ware)!.order!
+  const order = (e: Groceries) => wares.find((w) => w.id === e.ware)!.order!
 
   test('between neighbours with room, writes only the moved Ware', () => {
     expect(dropOrders([entry('a'), entry('c')], entry('b'), 1, [ware('a', 10), ware('b', 50), ware('c', 30)], (e) => ({ a: 10, c: 30 })[e.ware]!)).toEqual([['b', 20]])

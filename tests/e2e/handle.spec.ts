@@ -71,7 +71,7 @@ test('Wares from before Store Order go by their Entries, and a drop between tied
     ['e3', 'yeast'],
   ]) {
     await writeDoc(`wares/${name}`, { name: { stringValue: name }, addCount: { integerValue: '0' } })
-    await writeDoc(`entries/${id}`, { text: { stringValue: name }, ware: { stringValue: name }, checked: { booleanValue: false }, createdAt: at })
+    await writeDoc(`entries/${id}`, { kind: { stringValue: 'groceries' }, text: { stringValue: name }, ware: { stringValue: name }, checked: { booleanValue: false }, createdAt: at })
   }
   const time = Date.parse(at.timestampValue)
   await writeDoc('wares/off', { name: { stringValue: 'off' }, addCount: { integerValue: '0' }, order: { integerValue: String(time + 1) } })

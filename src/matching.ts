@@ -1,5 +1,5 @@
 import { collection, doc, getDocs, increment, serverTimestamp, writeBatch } from 'firebase/firestore'
-import { type Dish, type Entry, type Ware, wareId } from './entries'
+import { type Dish, type Groceries, type Ware, entryConverter, isGroceries, wareId } from './entries'
 import { piecesOf, sumKnown } from './amounts'
 import { db } from './firebase'
 import type { Recipe } from './days'
@@ -24,20 +24,22 @@ export type Line = {
 // The Family's Wares, remembered matches and Entries, and which Favourites exist, read once
 // for Iverksett.
 export async function readFamilyMatches() {
-  const [wares, matches, entries, favourites] = await Promise.all(
-    ['wares', 'matches', 'entries', 'favourites'].map((c) => getDocs(collection(db, c))),
-  )
+  const [[wares, matches, favourites], entries] = await Promise.all([
+    Promise.all(['wares', 'matches', 'favourites'].map((c) => getDocs(collection(db, c)))),
+    getDocs(collection(db, 'entries').withConverter(entryConverter)),
+  ])
   return {
     favourites: favourites.docs.map((d) => d.id),
     wares: wares.docs.map((d) => ({ id: d.id, ...d.data() }) as Ware),
     matches: Object.fromEntries(matches.docs.map((d) => [d.id, d.data() as MatchDoc])),
-    entries: entries.docs.map((d) => ({ id: d.id, ...d.data() }) as Entry),
+    // Iverksett only ever touches Groceries.
+    entries: entries.docs.map((d) => d.data()).filter(isGroceries),
   }
 }
 
 // The Entry waiting on the List for a line's Ware, if any. Its line isn't shown at
 // Iverksett: the dishes are just added to it.
-export function waitingEntry(line: Line, entries: Entry[]) {
+export function waitingEntry(line: Line, entries: Groceries[]) {
   return entries.find((e) => e.ware === line.key && !e.checked)
 }
 
@@ -127,6 +129,7 @@ export function confirmDays(
     if (line.ticked) {
       for (const e of family.entries) if (e.ware === line.key) batch.delete(doc(db, 'entries', e.id))
       batch.set(doc(collection(db, 'entries')), {
+        kind: 'groceries',
         text: line.name,
         ware: line.key,
         dishes: dishesOf(line),

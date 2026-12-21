@@ -67,7 +67,8 @@ import {
   useWares,
   wareId,
   type Dish,
-  type Entry,
+  type Groceries,
+  isGroceries,
   type OdaProduct,
   type Ware,
 } from './entries'
@@ -123,11 +124,13 @@ function storedMiddle(): MoreTab {
 }
 
 // An Entry's dishes, in a Dialog.
-const showDishes = (entry: Entry) => openLayer({ kind: 'dishes', entryId: entry.id })
+const showDishes = (entry: Groceries) => openLayer({ kind: 'dishes', entryId: entry.id })
 
 function List({ user }: { user: User }) {
-  const { entries } = useEntries()
-  useRemoveCheckedAfterShopping(entries)
+  const { entries: all } = useEntries()
+  useRemoveCheckedAfterShopping(all)
+  // Home, Handle and Oda show Groceries only, for now.
+  const entries = all.filter(isGroceries)
   const online = useOnline()
   const spot = useSpot()
   const tab = spot.place.tab
@@ -247,7 +250,7 @@ function List({ user }: { user: User }) {
 const listClass = 'm-0 flex list-none flex-col p-0'
 
 // An Entry's Note, and the pot with what its dishes need, which lists the dishes.
-function Details({ entry, onDishes }: { entry: Entry; onDishes: (entry: Entry) => void }) {
+function Details({ entry, onDishes }: { entry: Groceries; onDishes: (entry: Groceries) => void }) {
   return (
     <>
       <Note entry={entry} />
@@ -256,7 +259,7 @@ function Details({ entry, onDishes }: { entry: Entry; onDishes: (entry: Entry) =
   )
 }
 
-function Note({ entry }: { entry: Entry }) {
+function Note({ entry }: { entry: Groceries }) {
   return entry.note && <span className="text-muted"> · {entry.note}</span>
 }
 
@@ -265,8 +268,8 @@ function DishesLink({
   onDishes,
   tabIndex,
 }: {
-  entry: Entry
-  onDishes: (entry: Entry) => void
+  entry: Groceries
+  onDishes: (entry: Groceries) => void
   tabIndex?: number
 }) {
   return (
@@ -298,7 +301,7 @@ const overlayClass = 'fixed inset-0 z-3 flex items-center justify-center bg-blac
 const dialogClass = 'box-border flex w-[min(100%_-_2rem,24rem)] flex-col gap-3 border border-black bg-white p-4'
 
 // The dishes an Entry was added for at Iverksett, each opening its Recipe.
-function Dishes({ entry, onOpen, onClose }: { entry: Entry; onOpen: (dish: Dish) => void; onClose: () => void }) {
+function Dishes({ entry, onOpen, onClose }: { entry: Groceries; onOpen: (dish: Dish) => void; onClose: () => void }) {
   return (
     <div
       onClick={onClose}
@@ -338,11 +341,11 @@ function Home({
   picking,
   onDishes,
 }: {
-  entries: Entry[]
+  entries: Groceries[]
   addField: RefObject<HTMLInputElement | null>
   // Whether the Staples to pick from are open.
   picking: boolean
-  onDishes: (entry: Entry) => void
+  onDishes: (entry: Groceries) => void
 }) {
   const wares = useWares()
   // What's typed, without the completion shown after it.
@@ -505,7 +508,7 @@ function Home({
     if (entry && (entry.note ?? '') !== open.note.trim()) setNote(entry.id, open.note)
   }
 
-  function toggleOpen(entry: Entry) {
+  function toggleOpen(entry: Groceries) {
     if (open?.entryId === entry.id) setOpen(null)
     else setOpen({ entryId: entry.id, note: entry.note ?? '' })
   }
@@ -715,7 +718,7 @@ function StaplePicker({
   onClose,
 }: {
   wares: Ware[]
-  entries: Entry[]
+  entries: Groceries[]
   picked: Set<string>
   setPicked: (picked: Set<string>) => void
   onClose: () => void
@@ -1098,8 +1101,8 @@ function Shop({
   entries,
   onDishes,
 }: {
-  entries: Entry[]
-  onDishes: (entry: Entry) => void
+  entries: Groceries[]
+  onDishes: (entry: Groceries) => void
 }) {
   // Entries checked off here stay in place until the screen sleeps or another tab opens
   // (which unmounts Handle), so the List doesn't jump around while shopping.
@@ -1118,13 +1121,13 @@ function Shop({
     document.addEventListener('visibilitychange', onHide)
     return () => document.removeEventListener('visibilitychange', onHide)
   }, [])
-  const inPlace = (e: Entry) => !e.checked || lingering.has(e.id)
+  const inPlace = (e: Groceries) => !e.checked || lingering.has(e.id)
 
   // In Store Order. A drop's orders show at once and until Firestore has them, so the old
   // order doesn't flash back.
   const wares = useWares()
   const [dropped, setDropped] = useState<Map<string, number> | null>(null)
-  const order = (e: Entry) => dropped?.get(e.ware) ?? storeOrder(e, wares)
+  const order = (e: Groceries) => dropped?.get(e.ware) ?? storeOrder(e, wares)
   const unchecked = inStoreOrder(entries.filter(inPlace), order)
   const checked = inStoreOrder(
     entries.filter((e) => !inPlace(e)),
@@ -1193,7 +1196,7 @@ function Shop({
 
   // The dragged Entry's Row stays in the list as its empty slot, and a lifted copy follows
   // the pointer.
-  const row = (entry: Entry, i: number, lifted = false) => (
+  const row = (entry: Groceries, i: number, lifted = false) => (
     <li
       key={lifted ? 'lifted' : entry.id}
       data-entry={lifted ? undefined : entry.id}
@@ -1254,12 +1257,12 @@ function Shop({
   )
 }
 
-type Row = { entry: Entry; ware?: Ware }
+type Row = { entry: Groceries; ware?: Ware }
 
 // The unchecked Entries for step 1, alphabetically: Wares never from Oda apart (outside), "Nye
 // varer" whose Wares have no Oda Product (fresh), and "Tidligere kjøpte varer" (known). Only known
 // ones start ticked: a suggestion is checked by ticking it. Chosen are the ticked ones.
-function chooseRows(entries: Entry[], wares: Ware[], ticks: Record<string, boolean>) {
+function chooseRows(entries: Groceries[], wares: Ware[], ticks: Record<string, boolean>) {
   const rows: Row[] = entries
     .filter((e) => !e.checked)
     .map((entry) => ({ entry, ware: wares.find((w) => w.id === entry.ware) }))
@@ -1286,10 +1289,10 @@ function OdaTab({
   refresh,
   onDishes,
 }: {
-  entries: Entry[]
+  entries: Groceries[]
   layers: Layer[]
   refresh: number
-  onDishes: (entry: Entry) => void
+  onDishes: (entry: Groceries) => void
 }) {
   const wares = useWares()
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
@@ -1466,7 +1469,7 @@ function ProductsStep({
   onNext,
 }: {
   basketLine: ReactNode
-  entries: Entry[]
+  entries: Groceries[]
   wares: Ware[]
   ticks: Record<string, boolean>
   setTicks: (ticks: Record<string, boolean>) => void
@@ -1476,7 +1479,7 @@ function ProductsStep({
   answered: Set<string>
   setAnswered: (update: (answered: Set<string>) => Set<string>) => void
   notice: string
-  onDishes: (entry: Entry) => void
+  onDishes: (entry: Groceries) => void
   onNext: () => void
 }) {
   const [unfolded, setUnfolded] = useState(false)
@@ -1701,10 +1704,10 @@ function PickLine({
 }
 
 // One Oda Product of the chosen Entries, with those Entries alphabetically.
-type ProductNeeds = { product: OdaProduct; entries: Entry[] }
+type ProductNeeds = { product: OdaProduct; entries: Groceries[] }
 
 // The chosen Entries by their Wares' Oda Products, alphabetically by product.
-function byProduct(chosen: Entry[], wares: Ware[]): ProductNeeds[] {
+function byProduct(chosen: Groceries[], wares: Ware[]): ProductNeeds[] {
   const needs = new Map<number, ProductNeeds>()
   for (const entry of chosen.toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))) {
     const product = wares.find((w) => w.id === entry.ware)?.oda
@@ -1750,14 +1753,14 @@ function CountsStep({
   onNothing,
   onOffSale,
 }: {
-  chosen: Entry[]
+  chosen: Groceries[]
   wares: Ware[]
   counts: Record<number, number>
   setCounts: (update: (counts: Record<number, number>) => Record<number, number>) => void
   filling: boolean
   setFilling: (filling: boolean) => void
   error: string
-  onDishes: (entry: Entry) => void
+  onDishes: (entry: Groceries) => void
   onBack: () => void
   onError: (message: string) => void
   onFilled: (skipped: string[]) => void

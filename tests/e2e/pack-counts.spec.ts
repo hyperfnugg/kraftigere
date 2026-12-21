@@ -35,6 +35,7 @@ async function put(name: string, oda: Oda, { dishes = [], note }: { dishes?: num
   })
   await writeDoc(`entries/${id}`, {
     text: str(name),
+    kind: str('groceries'),
     ware: str(id),
     checked: { booleanValue: false },
     createdAt: { timestampValue: '2026-11-04T08:00:00Z' },
