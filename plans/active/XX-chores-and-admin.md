@@ -1,6 +1,6 @@
 # Chores and Admin next to Groceries
 
-**Status:** ready-for-human · enhancement
+**Status:** ready-for-agent · enhancement
 
 The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) and Admin are added from Home's one field, moved there with one tap after adding, tinted so they're told apart without reading, and handled on Handle, which becomes Handling with a filter per category. Reminders wait for Personal (a later plan), and so does priority: Tasks are listed in the order they were added until then.
 
@@ -54,4 +54,4 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 
 - 2026-12-21: Decided: Tasks are Entries with a `kind`, in the same collection, not a `tasks` collection of their own. Listening, checking off, Notes, removal, and later priority and Personal are shared by every kind, and more kinds will come, so one place for them weighs more than keeping filters out of Oda, Iverksett and Store Order. The union type makes a missed filter a compile error. A move is an update, so the Entry keeps its id and its open Row. `CONTEXT.md` already calls a Task an Entry.
 - 2026-12-21: All Entries are read in one listener and split by `kind` in the app, so no composite index is needed. Firestore can't query for a missing field, so the migration sets `kind` instead of the rules taking a missing `kind` to mean Groceries.
-- 2026-12-17: When text is both a Ware and a Task name (a known Ware moved to Fiks from its opened Row), the one added or moved most recently wins, by comparing the Ware's `lastAddedAt` with the Task name's time. Moving a known Ware doesn't delete it, since it may have Oda Products and Store Order.
+- 2026-12-21: Decided: when text is both a Ware and a Task name (a known Ware moved to Fiks from its opened Row), the one added or moved most recently wins, by comparing the Ware's `lastAddedAt` with the Task name's time. Moving a known Ware doesn't delete it, since it may have an Oda Product and a Store Order; only a Ware the same add created goes.
