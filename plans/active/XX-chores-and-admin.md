@@ -6,7 +6,7 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 
 ## Scope
 
-- **Tasks are stored apart from Groceries.** A `tasks` collection holds Task Entries: text, category (`chore` or `admin`), checked, checkedAt, Note, createdAt. A `taskNames` collection, keyed like Wares on the normalized text, remembers each Task's text and its category, so known text goes where it went last time. Oda, Iverksett, Store Order and Middag keep reading `entries` and never see a Task.
+- **Every Entry has a kind.** Entries stay in one `entries` collection with a `kind` field: `groceries`, `chore` or `admin`, and later more. A Groceries Entry has a `ware` and may have `dishes`; a Task has neither. In TypeScript, `Entry` is a union on `kind`, so every place that needs a Ware has to check for Groceries first, and `npx tsc -b` finds the ones that don't. Checking off, Notes and the 15-minute removal stay shared. A `taskNames` collection, keyed like Wares on the normalized text, remembers each Task's text and its kind, so known text goes where it went last time.
 - **Home adds both.** Enter and + add what the field shows. Text known as a Task goes to its category; anything else goes to Groceries as today. Autocomplete covers Staples and Task names, each suggestion tinted by its category.
 - **Moving.** After adding new text, its Row shows "Fiks" and "Admin". One tap moves it: the Entry becomes a Task, and a Ware the add just created goes too. The moved Row stays on Home until something else is added or Home is left. Opening any Row shows the category buttons next to the Note, "Varer" included, so a Task can go back.
 - **Adding a Task that's already waiting** opens it, as with Wares.
@@ -23,10 +23,12 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 
 ## Steps
 
-- [ ] **Data shape.** `tasks` and `taskNames` in `firestore.rules`, each shape checked like Entries and Wares. Moving between Groceries and a Task is one batch: delete one Entry and create the other, delete a Ware with `addCount` 1 that this add created (the Wares rules gain a delete for that case only), and set the Task name's category. A `src/tasks.ts` with `useTasks`, `useTaskNames`, adding, moving, checking off, Note and removal; the 15-minute removal covers Tasks. Rules tests in `tests/rules/firestore.test.ts`.
-- [ ] **Commit: Tasks in Firestore.** *(manual)* — security rules, and a new delete on Wares.
+- [ ] **Data shape.** `kind` on Entries in `firestore.rules`: required on every Entry, with `ware`, `dishes` and the same-batch Ware check only for `groceries`. Moving changes `kind` in one update, with `ware` and `dishes` going when an Entry leaves Groceries and `ware` coming when it goes back. That batch also deletes a Ware with `addCount` 1 that this add created (the Wares rules gain a delete for that case only), and sets the Task name's kind. `taskNames` gets its own rule. `Entry` becomes a union on `kind` in `src/entries.ts`, read through a `withConverter`, and fixing what `npx tsc -b` then reports makes Oda, Iverksett, Store Order, Shop and `src/matching.ts` take Groceries only. `odaFill` in `functions/src/index.ts` refuses an Entry that isn't Groceries. Rules tests for each kind, and for moves, in `tests/rules/firestore.test.ts`.
+- [ ] **Migration.** `scripts/migrate-XX-entry-kind.mjs` gives every Entry without `kind` the value `groceries`, as in ADR 0003. Tried against the emulator with seeded data, and `scripts/seed.mjs` writes `kind`.
+- [ ] **Commit: Entries have a kind.** *(manual)* — security rules, a new delete on Wares, and a migration.
+- [ ] **Run the migration against production**, right after this deploys. Until it has run, the deployed app can't save changes to Entries that have no `kind`. *(user)*
 - [ ] **Colours.** `--color-chore`, `--color-chore-pale`, `--color-admin`, `--color-admin-pale` in the `@theme` of `src/index.css`. `DESIGN.md`'s colour section says what they're for and drops "no colour for grouping" for categories of Task; the design page (`src/design.tsx`) shows them.
-- [ ] **Home.** One add for both (`addEntry` or the Task add, by the known text); autocomplete over Staples and Task names with tints; tinted Task Rows; "Fiks" and "Admin" on the Row after adding new text; the moved Row staying until the next add or leaving Home; category buttons in an opened Row; a waiting Task opening when added again.
+- [ ] **Home.** One add for both (`addEntry` picks the kind from the known text); autocomplete over Staples and Task names with tints; tinted Task Rows; "Fiks" and "Admin" on the Row after adding new text; the moved Row staying until the next add or leaving Home; category buttons in an opened Row; a waiting Task opening when added again.
 - [ ] **Handling.** Rename the tab and the Shop term to Handling; Varer, Fiks and Admin buttons, opening on Varer; everything grouped by category when none is selected; Tasks in order added; checking off Tasks.
 - [ ] **Sign-in refusal** says who to ask without "admin", worded on the dev server, and the Maintainer's UI line in `CONTEXT.md` follows.
 - [ ] **Try it on the dev server**, iterating on feedback: the shades and how far the tint goes, the move buttons' place on the Row, the grouped view on Handling, and the refusal's wording. Skipped in AFK mode. *(user)*
@@ -44,11 +46,12 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 - After that, "rense sluk" is not a Ware: not in Staples, not in an Oda Order.
 - "melk" is added exactly as quickly as before, and Handling opens on Varer looking like Handle did.
 - Chores and Admin are told apart from Groceries and each other by colour, and their buttons carry their names.
-- The rules refuse a Task or Task name in the wrong shape, and a Ware delete other than the one moving allows.
+- Every Entry in production has a `kind`, and the rules refuse an Entry or Task name in the wrong shape, a Task with a Ware, and a Ware delete other than the one moving allows.
+- An Oda Order and Iverksett never show or touch a Task.
 - `npm run test:unit`, `npm run test:rules` and the e2e suite pass.
 
 ## Notes
 
-- 2026-12-17: Tasks get their own collection rather than a category on `entries`, so Oda, Iverksett and Store Order need no filters, and the vision's "Oda and Middag only deal with Groceries" holds by construction. The cost is a move being a delete and a create rather than an update; an Entry's id changes when it moves, which Home must follow to keep the moved Row in sight. Confirm before the Data shape step.
+- 2026-12-21: Decided: Tasks are Entries with a `kind`, in the same collection, not a `tasks` collection of their own. Listening, checking off, Notes, removal, and later priority and Personal are shared by every kind, and more kinds will come, so one place for them weighs more than keeping filters out of Oda, Iverksett and Store Order. The union type makes a missed filter a compile error. A move is an update, so the Entry keeps its id and its open Row. `CONTEXT.md` already calls a Task an Entry.
+- 2026-12-21: All Entries are read in one listener and split by `kind` in the app, so no composite index is needed. Firestore can't query for a missing field, so the migration sets `kind` instead of the rules taking a missing `kind` to mean Groceries.
 - 2026-12-17: When text is both a Ware and a Task name (a known Ware moved to Fiks from its opened Row), the one added or moved most recently wins, by comparing the Ware's `lastAddedAt` with the Task name's time. Moving a known Ware doesn't delete it, since it may have Oda Products and Store Order.
-- 2026-12-17: No data migration: existing Entries stay Groceries, and nothing changes shape in `entries` or `wares` beyond the new delete.
