@@ -29,14 +29,14 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 - [ ] **Run the migration against production**, right after this deploys. Until it has run, the deployed app can't save changes to Entries that have no `kind`. *(user)*
 - [ ] **Colours.** `--color-chore`, `--color-chore-pale`, `--color-admin`, `--color-admin-pale` in the `@theme` of `src/index.css`. `DESIGN.md`'s colour section says what they're for and drops "no colour for grouping" for categories of Task; the design page (`src/design.tsx`) shows them.
 - [ ] **Home.** One add for both (`addEntry` picks the kind from the known text); autocomplete over Staples and Task names with tints; tinted Task Rows; "Fiks" and "Admin" on the Row after adding new text; the moved Row staying until the next add or leaving Home; category buttons in an opened Row; a waiting Task opening when added again.
-- [ ] **Handling.** Rename the tab and the Shop term to Handling; Varer, Fiks and Admin buttons, opening on Varer; everything grouped by category when none is selected; Tasks in order added; checking off Tasks.
+- [ ] **Handling.** Rename the tab and the Shop term to Handling, behind ⋮ and in the Tab Bar's middle cell, with its URL in `src/places.ts` following the term and `/shop` still opening it; Varer, Fiks and Admin buttons, opening on Varer; everything grouped by category when none is selected; Tasks in order added; checking off Tasks.
 - [ ] **Sign-in refusal** says who to ask without "admin", worded on the dev server, and the Maintainer's UI line in `CONTEXT.md` follows.
 - [ ] **Try it on the dev server**, iterating on feedback: the shades and how far the tint goes, the move buttons' place on the Row, the grouped view on Handling, and the refusal's wording. Skipped in AFK mode. *(user)*
 - [ ] **Tests.** Unit tests for where added text goes and for suggestions over Wares and Task names (`tests/unit/`). A new `tests/e2e/tasks.spec.ts`: add new text and move it to Fiks, add it again and it goes to Fiks without buttons, the Ware gone after moving, a waiting Task opening, moving back to Varer, filtering and checking off on Handling. Update `hjem.spec.ts`, `handle.spec.ts` and `app.spec.ts` for the new names. Then `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e run.
 - [ ] **Commit: Chores and Admin on Home and Handling.** *(manual)* — user-visible behaviour throughout.
 - [ ] **Docs.** `CONTEXT.md`: Handling replaces Shop, Home adds Tasks, Task's UI words. `DESIGN.md`: Handle becomes Handling in its parts and labels. `ROADMAP.md`: this plan leaves Now. The vision's order of work marks step 1 done.
 - [ ] **Commit: docs for Chores and Admin.** *(auto)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-chores-and-admin.md plans/done/XX-chores-and-admin.md`.
+- [ ] **Move plan to `plans/done/`.** `git mv plans/active/46-chores-and-admin.md plans/done/46-chores-and-admin.md`.
 - [ ] **Commit: complete chores-and-admin milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
