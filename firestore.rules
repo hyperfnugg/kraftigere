@@ -99,7 +99,8 @@ service cloud.firestore {
              changed.hasOnly(['kind', 'ware', 'dishes']) &&
              ((isTaskKind(after.kind) && !('ware' in after) && !('dishes' in after)) ||
               (after.kind == 'groceries' && !('dishes' in after) && isWareName(after.ware) &&
-               getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.name == after.text));
+               getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.name == after.text &&
+               getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.lastAddedAt == request.time));
     }
 
     function isWareName(name) {

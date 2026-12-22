@@ -8,7 +8,7 @@ const thisWeek = { tab: 'Meals', weekId: '2026-W51' }
 describe('places', () => {
   test.each<[string, Place]>([
     ['/', { tab: 'Home' }],
-    ['/shop', { tab: 'Shop' }],
+    ['/handling', { tab: 'Handling' }],
     ['/oda', { tab: 'Oda' }],
     ['/meals', { tab: 'Meals', weekId: '2026-W51' }],
     ['/meals/2026-W52', { tab: 'Meals', weekId: '2026-W52' }],
@@ -30,11 +30,15 @@ describe('places', () => {
     (path) => expect(parsePlace(path, now)).toEqual(thisWeek),
   )
 
+  test('/shop, what Handling was called before, opens Handling', () => {
+    expect(parsePlace('/shop', now)).toEqual({ tab: 'Handling' })
+  })
+
   test.each(['/clearly-not-present', '/shop/2', '/meals/2026-W52/3', '/index.html'])('%s is Home', (path) =>
     expect(parsePlace(path, now)).toEqual({ tab: 'Home' }),
   )
 
   test('a slash at the end makes no difference', () => {
-    expect(parsePlace('/shop/', now)).toEqual({ tab: 'Shop' })
+    expect(parsePlace('/handling/', now)).toEqual({ tab: 'Handling' })
   })
 })

@@ -2,7 +2,7 @@
 
 How Kraft looks and what its parts are called. `CONTEXT.md` names the domain (Ware, Entry, Menu); this file names the screen (Row, Chip, Main Action), so a change can be talked about in either. To see every part and state rendered, run `npm run dev` and open `/design.html` (`src/design.tsx`, dev only).
 
-**Functional first, then friendly, then stylish.** The look is brutalist and early-web: system font, black on white, square boxes with 1px black borders, no shadows, no rounding, no motion. It is monochrome: colour appears only for something that needs attention.
+**Functional first, then friendly, then stylish.** The look is brutalist and early-web: system font, black on white, square boxes with 1px black borders, no shadows, no rounding, no motion. It is monochrome: colour appears only for something that needs attention, and to tell categories of Task apart.
 
 ## Language
 
@@ -53,6 +53,12 @@ One line of a list: an Entry, a Meal, an Oda line.
 _Look_: at least 44px tall, separated from the next by a `line` hairline; long words wrap rather than widen the page.
 _Avoid_: item, line (a Row on Iverksett is still a Row)
 
+**New**:
+The Rows on top of Hjem's List of what was just added there, or opened by adding, newest first, Tasks too. They stay there until Hjem is left, when they sort into place, so a batch stays in view to sort into categories. Each add scrolls to the top. New text's Row offers the other categories as buttons, and keeps offering them after a move, so a mistap can be undone.
+_Look_: Rows like any other, ended by a 2px `black` rule instead of the hairline.
+An older Row moved to another category from its opened Row stays where it is, in its new tint, until Hjem is left; it doesn't join New.
+_Avoid_: recent, Ny (that is the mark for an unprioritized Task)
+
 **Box**:
 The checkbox at the start of a Row. Ticked when its Entry is Checked.
 _Look_: the browser's checkbox, sized up to 1.25rem.
@@ -80,7 +86,7 @@ _Avoid_: handle (Handle is a tab)
 **Add Field**:
 The text field on Home for adding an Entry. It has focus when the app opens, and the House in the Tab Bar focuses it, also when already on Home.
 _UI_: "Hva trenger vi?" (its placeholder)
-_Look_: a 1px black border, square, `text-base`, filling the line beside its Plus Icon Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and Plus add what the field shows, opening the Entry of a Ware already waiting; with nothing typed, Enter goes to the List and Plus opens the most added Staples. Its Chips show only once something is typed, and leave out Staples already waiting, which the field still completes to.
+_Look_: a 1px black border, square, `text-base`, filling the line beside its Plus Icon Box ("Legg til"). What's typed is completed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion. Enter and Plus add what the field shows, and the field keeps focus; text already waiting isn't added again, its Entry going on top of New, closed, like a new one; with nothing typed, Enter goes to the List and Plus opens the most added Staples. Its Chips show only once something is typed, and leave out Staples already waiting, which the field still completes to.
 
 **Chip**:
 A pickable suggestion under a field, such as a Staple under the Add Field or a Favourite under a dish name. The field completes what's typed to the first Chip starting with it, the rest selected; Backspace or Esc drops the completion, and Enter picks it.
@@ -194,6 +200,10 @@ Only the colours in the `@theme` of `src/index.css` exist. Each has one job:
 | `subtle` | A quiet fill: the Avatar, the slot of a Row being dragged |
 | `accent` (`-dark`, `-light`, `-pale`) | Notices only |
 | `danger` | Error Lines only, and a Row that blocks the Main Action |
+| `chore` (`-pale`) | Chores (Fiks) |
+| `admin` (`-pale`) | Admin |
+
+A category of Task has a colour, so Tasks are told apart without reading: the pale shade fills its Rows and Suggestions behind black text, and its buttons have the pale shade with a border and text in the full shade, which fills only Handling's selected filter, behind white text. Varer's button is black on white. Groceries stay uncoloured.
 
 No other colour is added for decoration, grouping or success. If something needs to stand out without needing attention, use weight, inversion or position instead.
 

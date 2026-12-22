@@ -31,7 +31,7 @@ Chores and Admin can stay out of sight until their session. A Reminder has no se
 - **Moving.** After adding new text, its Row shows "Husk", "Fiks" and "Admin". One tap moves it, and ignoring them leaves it in Groceries. Known text shows no buttons, so "melk" is as quick as today. Opening any Row later shows the category buttons next to the Note.
 - **A moved Entry stays visible on Home** until something else is added or Home is left, so a mistap can be corrected.
 - **Moving cleans up.** If the add created a Ware and the Entry is then moved to a Task, the Ware goes too, so "ring tannlegen" never turns up among Wares or in Oda.
-- **Adding a Task that's already waiting** opens it, as with Wares.
+- **Adding text that's already waiting**, a Task or a Ware, puts it on top of Home's new Entries, closed, like a new add, and focus stays in the field.
 
 ## Home
 

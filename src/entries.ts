@@ -4,6 +4,7 @@ import {
   type QueryDocumentSnapshot,
   type SnapshotOptions,
   type Timestamp,
+  type WriteBatch,
   collection,
   deleteDoc,
   deleteField,
@@ -45,7 +46,23 @@ export type Task = EntryBase & { kind: TaskKind }
 
 export type Entry = Groceries | Task
 
+export type Kind = Entry['kind']
+
 export const isGroceries = (e: Entry): e is Groceries => e.kind === 'groceries'
+
+// A Task name: the text and kind of the Task last added or moved with this text, and when,
+// keyed like Wares. `at` is null until the server has stamped it.
+export type TaskName = { id: string; text: string; kind: TaskKind; at: Timestamp | null }
+
+// Where added text goes: to the kind it went to last. Text that is both a Ware and a Task name
+// goes by the later of the Ware's last hand add and the Task name's time.
+export function kindOf(name: string, wares: Ware[], taskNames: TaskName[]): Kind {
+  const id = wareId(name)
+  const task = taskNames.find((t) => t.id === id)
+  if (!task) return 'groceries'
+  const added = wares.find((w) => w.id === id)?.lastAddedAt?.toMillis() ?? -Infinity
+  return (task.at?.toMillis() ?? Infinity) >= added ? task.kind : 'groceries'
+}
 
 // Entries as read, with their id. The rules hold every Entry to one of the kinds' shapes.
 // Writes name their fields themselves, without it.
@@ -79,6 +96,8 @@ export type Ware = {
   id: string
   name: string
   addCount: number
+  // When it was last added by hand; missing on a Ware Iverksett made.
+  lastAddedAt?: Timestamp
   usuallyAtHome?: boolean
   oda?: OdaProduct
   // Never from Oda: kept out of every Oda Order.
@@ -132,7 +151,7 @@ export function reorder(others: number[], to: number): [number, number][] {
   return writes
 }
 
-// The Store Orders a drop on Handle writes, as [wareId, order] pairs. `list` is the List's
+// The Store Orders a drop on Handling writes, as [wareId, order] pairs. `list` is the List's
 // Entries in Store Order without the moved one, which lands at `to`. It works over every
 // Ware with a Store Order, not just those on the List, so that pushing on tied neighbours
 // also pushes any Ware without an Entry in the way, and none of them changes place.
@@ -177,6 +196,8 @@ export function useWares() {
             id: d.id,
             name: d.get('name'),
             addCount: d.get('addCount'),
+            // Estimated while pending, so a move back to Groceries wins over the Task name at once.
+            lastAddedAt: d.get('lastAddedAt', { serverTimestamps: 'estimate' }),
             usuallyAtHome: d.get('usuallyAtHome'),
             oda: d.get('oda'),
             neverOda: d.get('neverOda'),
@@ -190,48 +211,102 @@ export function useWares() {
   return wares
 }
 
-// Up to 5 Staples for what's typed, waiting on the List or not: names starting with it first, then names containing it, each ordered by how often they're added. With
-// nothing typed, the most added.
-export function suggest(wares: Ware[], text: string) {
-  const staples = wares.filter(isStaple)
-  const byCount = (a: Ware, b: Ware) => b.addCount - a.addCount
+// A Staple or Task name offered for what's typed, with the kind it would be added as.
+export type Suggestion = { id: string; name: string; kind: Kind }
+
+// Up to 5 Staples and Task names for what's typed, waiting or not: names starting with it
+// first, then names containing it. In each, Staples by how often they're added, then Task names
+// by how recently. Text that is both is offered once, as the kind it would be added as. With
+// nothing typed, the most added Staples.
+export function suggest(wares: Ware[], taskNames: TaskName[], text: string): Suggestion[] {
+  const staples = wares.filter(isStaple).sort((a, b) => b.addCount - a.addCount)
+  const recent = taskNames.toSorted((a, b) => (b.at?.toMillis() ?? Infinity) - (a.at?.toMillis() ?? Infinity))
+  const all = [
+    ...staples.map((w) => ({ id: w.id, name: w.name })),
+    ...recent.filter((t) => !staples.some((w) => w.id === t.id)).map((t) => ({ id: t.id, name: t.text })),
+  ].map((x) => ({ ...x, kind: kindOf(x.name, wares, taskNames) }))
   const t = wareId(text)
-  if (!t) return staples.sort(byCount).slice(0, 5)
-  const starting = staples.filter((s) => s.id.startsWith(t)).sort(byCount)
-  const containing = staples.filter((s) => !s.id.startsWith(t) && s.id.includes(t)).sort(byCount)
+  if (!t) return all.filter((x) => staples.some((w) => w.id === x.id)).slice(0, 5)
+  const starting = all.filter((x) => x.id.startsWith(t))
+  const containing = all.filter((x) => !x.id.startsWith(t) && x.id.includes(t))
   return [...starting, ...containing].slice(0, 5)
 }
 
-// Adds an Entry for the Ware with this name, creating the Ware or counting the add. A Ware
-// is on the List once: one that's waiting isn't added again, and its Entry is returned
-// instead. A Checked Entry for it is replaced. A new Ware, or one from before Store Order,
-// gets the time as its Store Order, which is where its new Entry would sort anyway.
-export function addEntry(name: string, entries: Entry[], wares: Ware[]) {
-  const ware = wareId(name)
-  const same = entries.filter(isGroceries).filter((e) => e.ware === ware)
+// The Task names, kept fresh by the persistent cache like Wares.
+export function useTaskNames() {
+  const [names, setNames] = useState<TaskName[]>([])
+  useEffect(
+    () =>
+      onSnapshot(collection(db, 'taskNames'), (snap) =>
+        setNames(snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Omit<TaskName, 'id'>) }))),
+      ),
+    [],
+  )
+  return names
+}
+
+// What adding did: opened an Entry already waiting, or added one, of a kind, as new text (known
+// as neither a Ware nor a Task name), and whether it created a Ware.
+export type Added = { waiting: Entry } | { id: string; kind: Kind; fresh: boolean; newWare: boolean }
+
+// Adds an Entry for this text, of the kind it went to last (see kindOf). Text is on the List
+// once: an Entry for it that's waiting isn't added again, and is returned instead. A Checked
+// one is replaced. Groceries create their Ware or count the add, and a new Ware, or one from
+// before Store Order, gets the time as its Store Order, which is where its new Entry would sort
+// anyway. A Task stamps its Task name.
+export function addEntry(name: string, entries: Entry[], wares: Ware[], taskNames: TaskName[]): Added {
+  const id = wareId(name)
+  const kind = kindOf(name, wares, taskNames)
+  const same = entries.filter((e) => (e.kind === 'groceries') === (kind === 'groceries') && wareId(e.text) === id)
   const waiting = same.find((e) => !e.checked)
-  if (waiting) return waiting
+  if (waiting) return { waiting }
+  const ware = wares.find((w) => w.id === id)
+  const fresh = !ware && !taskNames.some((t) => t.id === id)
   const batch = writeBatch(db)
   for (const e of same) batch.delete(doc(db, 'entries', e.id))
-  batch.set(doc(collection(db, 'entries')), {
-    kind: 'groceries',
-    text: name,
-    ware,
-    checked: false,
-    createdAt: serverTimestamp(),
-  })
+  const entry = doc(collection(db, 'entries'))
+  if (kind === 'groceries') {
+    batch.set(entry, { kind, text: name, ware: id, checked: false, createdAt: serverTimestamp() })
+    countAdd(batch, id, name, ware)
+  } else {
+    batch.set(entry, { kind, text: name, checked: false, createdAt: serverTimestamp() })
+    batch.set(doc(db, 'taskNames', id), { text: name, kind, at: serverTimestamp() })
+  }
+  batch.commit().catch(console.error)
+  return { id: entry.id, kind, fresh, newWare: kind === 'groceries' && !ware }
+}
+
+// Creates the Ware or counts a hand add, giving one without a Store Order the time as its own.
+function countAdd(batch: WriteBatch, id: string, name: string, ware?: Ware) {
   batch.set(
-    doc(db, 'wares', ware),
+    doc(db, 'wares', id),
     {
       name,
       addCount: increment(1),
       lastAddedAt: serverTimestamp(),
-      ...(wares.find((w) => w.id === ware)?.order === undefined && { order: Date.now() }),
+      ...(ware?.order === undefined && { order: Date.now() }),
     },
     { merge: true },
   )
-  batch.commit().catch(console.error)
-  return null
+}
+
+// Moves an Entry to another kind, keeping its id. A Task's Task name remembers where it went, so
+// the text goes there next time. Leaving Groceries drops the Ware and dishes, and with `dropWare`
+// deletes the Ware, which only the add that created it may. Back in Groceries, its Ware is
+// created or counted, so it's added there next time.
+export function moveEntry(entry: Entry, kind: Kind, wares: Ware[], dropWare = false) {
+  const id = wareId(entry.text)
+  const ref = doc(db, 'entries', entry.id)
+  const batch = writeBatch(db)
+  if (kind === 'groceries') {
+    batch.update(ref, { kind, ware: id })
+    countAdd(batch, id, entry.text, wares.find((w) => w.id === id))
+  } else {
+    batch.update(ref, entry.kind === 'groceries' ? { kind, ware: deleteField(), dishes: deleteField() } : { kind })
+    batch.set(doc(db, 'taskNames', id), { text: entry.text, kind, at: serverTimestamp() })
+    if (dropWare && entry.kind === 'groceries') batch.delete(doc(db, 'wares', entry.ware))
+  }
+  return batch.commit()
 }
 
 // Checking off records when, so Checked Entries can be removed after shopping.

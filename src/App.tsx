@@ -1,4 +1,15 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { useCombobox } from 'downshift'
 import { type User } from 'firebase/auth'
@@ -23,7 +34,9 @@ import {
   StatusLine,
   TextButton,
   TopBar,
+  KindButton,
 } from './ui'
+import { KINDS, KIND_NAMES, PALE } from './kinds'
 import { useCompletion } from './completion'
 import { type Layer, currentSpot, goBack, goTo, goToSpot, layerOf, openLayer, replaceLayer, replaceWith, useSpot } from './navigation'
 import { type Tab, recipePlace, thisWeeksMenu } from './places'
@@ -48,6 +61,11 @@ import {
 import {
   addEntry,
   isStaple,
+  moveEntry,
+  useTaskNames,
+  type Added,
+  type Entry,
+  type Kind,
   removeEntries,
   removeEntry,
   dropOrders,
@@ -97,7 +115,7 @@ export default function App() {
         <div>
           {access === 'unreachable'
             ? "Får ikke kontakt. Sjekk nettet og prøv igjen."
-            : 'Ingen tilgang. Be admin legge til Google-kontoen din.'}
+            : 'Ingen tilgang. Be den som har satt opp Kraft om å legge til Google-kontoen din.'}
         </div>
         <Button onClick={() => signOut()}>Logg ut</Button>
       </main>
@@ -109,7 +127,7 @@ export default function App() {
 
 // Behind ⋮, to keep the bar uncrowded. The one open last also sits between the House and ⋮.
 const MORE_TABS = [
-  { tab: 'Shop', name: 'Handle' },
+  { tab: 'Handling', name: 'Handling' },
   { tab: 'Meals', name: 'Middag' },
   { tab: 'Oda', name: 'Oda' },
 ] as const
@@ -120,7 +138,7 @@ const isMore = (tab: Tab): tab is MoreTab => MORE_TABS.some((m) => m.tab === tab
 const MIDDLE_KEY = 'middleTab'
 function storedMiddle(): MoreTab {
   const stored = localStorage.getItem(MIDDLE_KEY)
-  return MORE_TABS.find((m) => m.tab === stored)?.tab ?? 'Shop'
+  return MORE_TABS.find((m) => m.tab === stored)?.tab ?? 'Handling'
 }
 
 // An Entry's dishes, in a Dialog.
@@ -129,7 +147,7 @@ const showDishes = (entry: Groceries) => openLayer({ kind: 'dishes', entryId: en
 function List({ user }: { user: User }) {
   const { entries: all } = useEntries()
   useRemoveCheckedAfterShopping(all)
-  // Home, Handle and Oda show Groceries only, for now.
+  // Oda shows Groceries only.
   const entries = all.filter(isGroceries)
   const online = useOnline()
   const spot = useSpot()
@@ -149,6 +167,8 @@ function List({ user }: { user: User }) {
   const [odaSpot, setOdaSpot] = useState(tab === 'Oda' ? spot : null)
   if (tab === 'Oda' && odaSpot !== spot) setOdaSpot(spot)
   const [odaLinks, setOdaLinks] = useState(0)
+  // Handling's category, Varer at every app start, and kept while other tabs are open.
+  const [filter, setFilter] = useState<Kind | null>('groceries')
 
   // A tab opens where it was left, Layers and all. Tapped while open, it opens at its start:
   // Middag on this week's Menu, and Oda on step 1.
@@ -167,13 +187,13 @@ function List({ user }: { user: User }) {
   return (
     <main className="mx-auto box-border flex min-h-screen w-[min(100%,32rem)] flex-col gap-4 px-4 pt-4">
       <div className="flex flex-1 flex-col gap-4">
-        {tab === 'Home' && <Home entries={entries} addField={addField} picking={!!layerOf(spot.layers, 'staples')} onDishes={showDishes} />}
+        {tab === 'Home' && <Home entries={all} addField={addField} picking={!!layerOf(spot.layers, 'staples')} onDishes={showDishes} />}
         {mealsSpot && (
           <div className={tab === 'Meals' ? 'contents' : 'hidden'}>
             <MealsTab spot={mealsSpot} open={tab === 'Meals'} />
           </div>
         )}
-        {tab === 'Shop' && <Shop entries={entries} onDishes={showDishes} />}
+        {tab === 'Handling' && <Handling entries={all} filter={filter} setFilter={setFilter} onDishes={showDishes} />}
         {odaSpot && (
           <div className={tab === 'Oda' ? 'contents' : 'hidden'}>
             <OdaTab entries={entries} layers={odaSpot.layers} refresh={odaLinks} onDishes={showDishes} />
@@ -259,7 +279,7 @@ function Details({ entry, onDishes }: { entry: Groceries; onDishes: (entry: Groc
   )
 }
 
-function Note({ entry }: { entry: Groceries }) {
+function Note({ entry }: { entry: Entry }) {
   return entry.note && <span className="text-muted"> · {entry.note}</span>
 }
 
@@ -281,7 +301,7 @@ function DishesLink({
             aria-label="Fra middag"
             tabIndex={tabIndex}
             onClick={(e) => {
-              // Not the line's own tap: opening it on Hjem, checking it off on Handle.
+              // Not the line's own tap: opening it on Hjem, checking it off on Handling.
               e.preventDefault()
               e.stopPropagation()
               onDishes(entry)
@@ -333,43 +353,72 @@ function Dishes({ entry, onOpen, onClose }: { entry: Groceries; onOpen: (dish: D
   )
 }
 
-// "Quick, before I forget": adding and editing Groceries, alphabetically. Entries are never
-// checked off here. Removing takes two taps, to avoid misclicks.
+// A button for each kind an Entry can move to, its own left out: pale, as full colour would be
+// harsh among black-and-white Rows.
+// They take their Row's tabIndex, so the List stays one Tab stop.
+function MoveButtons({ entry, onMove, tabIndex }: { entry: Entry; onMove: (entry: Entry, kind: Kind) => void; tabIndex?: number }) {
+  return (
+    <span className="flex shrink-0 gap-2">
+      {KINDS.filter((k) => k !== entry.kind).map((k) => (
+        <KindButton key={k} kind={k} selected={false} type="button" tabIndex={tabIndex} onClick={() => onMove(entry, k)} />
+      ))}
+    </span>
+  )
+}
+
+// "Quick, before I forget": adding Groceries and Tasks, and editing Groceries, alphabetically
+// below what was just added.
+// Entries are never checked off here. Removing takes two taps, to avoid misclicks.
 function Home({
-  entries,
+  entries: all,
   addField,
   picking,
   onDishes,
 }: {
-  entries: Groceries[]
+  entries: Entry[]
   addField: RefObject<HTMLInputElement | null>
   // Whether the Staples to pick from are open.
   picking: boolean
   onDishes: (entry: Groceries) => void
 }) {
   const wares = useWares()
+  const taskNames = useTaskNames()
+  const entries = all.filter(isGroceries)
   // What's typed, without the completion shown after it.
   const [text, setText] = useState('')
   const [open, setOpen] = useState<{ entryId: string; note: string } | null>(null)
+  // What was just added, or opened by adding, newest first: New, on top of the List, Tasks too,
+  // until Home is left and they sort into place. So a batch stays in view to sort into
+  // categories. New text offers to move: `fresh`. A Ware its add created goes if it's moved:
+  // `newWare`.
+  const [added, setAdded] = useState<{ id: string; fresh: boolean; newWare: boolean }[]>([])
+  const addedOf = (id: string) => added.find((a) => a.id === id)
+  // Older Rows moved to another kind here stay in place, a Task too, until Home is left.
+  const [moved, setMoved] = useState<Set<string>>(new Set())
 
   // What's typed in the field narrows the List, matched like the Suggestions, until it's
   // cleared: by adding, Esc or ✕.
   const typed = typedName(text)
   const filter = wareId(typed)
-  const alphabetical = entries
-    .filter((e) => e.ware.includes(filter))
-    .toSorted((a, b) => a.text.localeCompare(b.text, 'nb'))
+  const matches = (e: Entry) => wareId(e.text).includes(filter)
+  const newRows = added.flatMap((a) => all.find((e) => e.id === a.id) ?? []).filter(matches)
+  const listed = [
+    ...newRows,
+    ...all
+      .filter((e) => (e.kind === 'groceries' || moved.has(e.id)) && matches(e) && !addedOf(e.id))
+      .toSorted((a, b) => a.text.localeCompare(b.text, 'nb')),
+  ]
 
-  // The Staples suggested for what's typed, none until something is: + beside the field
-  // has the most added. Chips leave out those waiting, which are on the List below, but the
-  // field still completes to them, and Enter then opens their Entry.
-  const waiting = new Set(entries.filter((e) => !e.checked).map((e) => e.ware))
-  const hits = typed ? suggest(wares, typed) : []
-  const choices = typed ? suggest(wares.filter((w) => !waiting.has(w.id)), typed).map((w) => ({ id: w.id, name: w.name })) : []
+  // The Staples and Task names suggested for what's typed, none until something is: + beside
+  // the field has the most added Staples. Chips leave out those waiting, but the field still
+  // completes to them, and Enter then puts their Entry on top of New.
+  const waiting = new Set(all.filter((e) => !e.checked).map((e) => wareId(e.text)))
+  const hits = typed ? suggest(wares, taskNames, typed) : []
+  const choices = hits.filter((h) => !waiting.has(h.id))
   // The Staples ticked in the picker, added when it closes, however it's closed, Back too.
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const addPicked = useEffectEvent(() => {
-    for (const w of wares) if (picked.has(w.id)) addEntry(w.name, entries, wares)
+    for (const w of wares) if (picked.has(w.id)) remember(addEntry(w.name, all, wares, taskNames))
     setPicked(new Set())
   })
   useEffect(() => {
@@ -390,11 +439,9 @@ function Home({
 
   // + adds what the field shows. With nothing typed, it opens the most added Staples to
   // pick several at once.
-  // A tap that opens a waiting Entry stops here, or the same click would close it again as a
-  // tap outside.
-  function plus(e: ReactMouseEvent<HTMLButtonElement>) {
+  function plus() {
     if (shown) {
-      if (add(shownWare?.name ?? shown)) e.stopPropagation()
+      add(shownWare?.name ?? shown)
     } else {
       setActive(-1)
       openLayer({ kind: 'staples' })
@@ -445,12 +492,32 @@ function Home({
     }
   }
 
-  // A Ware already waiting opens its Entry for the Note instead, and says so.
+  // Puts what adding did on top of New, and the List in view from its top.
+  function remember(a: Added) {
+    const entry = 'waiting' in a ? { id: a.waiting.id, fresh: false, newWare: false } : { id: a.id, fresh: a.fresh, newWare: a.newWare }
+    setAdded((all) => [entry, ...all.filter((x) => x.id !== entry.id)])
+    window.scrollTo(0, 0)
+  }
+
+  // Text already waiting isn't added again: its Entry goes on top of New, closed, like a new
+  // one, and the field keeps focus either way.
   function add(name: string) {
-    const waiting = addEntry(name, entries, wares)
-    if (waiting) setOpen({ entryId: waiting.id, note: waiting.note ?? '' })
+    remember(addEntry(name, all, wares, taskNames))
     type('')
-    return !!waiting
+  }
+
+  // Moves an Entry to another kind, leaving its Row where it is: in New, still offering to
+  // move, or in the List, so it doesn't jump or vanish from Home.
+  function move(entry: Entry, kind: Kind) {
+    const was = addedOf(entry.id)
+    moveEntry(entry, kind, wares, !!was?.newWare).catch(console.error)
+    if (!was) {
+      setMoved((m) => new Set(m).add(entry.id))
+      return
+    }
+    // Back in Groceries, a Ware the move creates goes again if it's moved on.
+    const newWare = kind === 'groceries' && !wares.some((w) => w.id === wareId(entry.text))
+    setAdded((all) => all.map((a) => (a.id === entry.id ? { ...a, newWare } : a)))
   }
 
   // Enter adds a highlighted choice, or else what the field shows, like +. With nothing
@@ -466,7 +533,7 @@ function Home({
   // The List is one Tab stop: the row last focused, or the first. Arrows move between rows,
   // and typing goes back to the field.
   const [current, setCurrent] = useState<string | null>(null)
-  const currentId = alphabetical.some((e) => e.id === current) ? current : (alphabetical[0]?.id ?? null)
+  const currentId = listed.some((e) => e.id === current) ? current : (listed[0]?.id ?? null)
   const rows = useRef(new Map<string, HTMLButtonElement>())
 
   // Right goes to a row's pot and Left back. Moving between rows stays on the pots,
@@ -483,17 +550,22 @@ function Home({
   }
 
   function onRowKeyDown(e: ReactKeyboardEvent<HTMLElement>, i: number) {
-    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: alphabetical.length - 1 }[e.key]
-    const pot = potOf(rows.current.get(alphabetical[i].id))
+    const to = {
+      ArrowDown: i + 1,
+      ArrowUp: i - 1,
+      Home: 0,
+      End: listed.length - 1,
+    }[e.key]
+    const pot = potOf(rows.current.get(listed[i].id))
     if (e.key === 'ArrowRight' && pot) {
       e.preventDefault()
-      focusRow(alphabetical[i].id, true)
+      focusRow(listed[i].id, true)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
-      focusRow(alphabetical[i].id)
+      focusRow(listed[i].id)
     } else if (to !== undefined) {
       e.preventDefault()
-      const row = alphabetical[Math.max(0, Math.min(to, alphabetical.length - 1))]
+      const row = listed[Math.max(0, Math.min(to, listed.length - 1))]
       if (row) focusRow(row.id, onPots.current)
     } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()
@@ -504,11 +576,11 @@ function Home({
 
   function saveNote() {
     if (!open) return
-    const entry = entries.find((e) => e.id === open.entryId)
+    const entry = all.find((e) => e.id === open.entryId)
     if (entry && (entry.note ?? '') !== open.note.trim()) setNote(entry.id, open.note)
   }
 
-  function toggleOpen(entry: Groceries) {
+  function toggleOpen(entry: Entry) {
     if (open?.entryId === entry.id) setOpen(null)
     else setOpen({ entryId: entry.id, note: entry.note ?? '' })
   }
@@ -606,7 +678,7 @@ function Home({
                 tabIndex={-1}
                 onClick={() => add(s.name)}
                 // A long name is cut short rather than pushing past the row.
-                className={`max-w-full shrink-0 truncate ${i === active ? 'outline-2 outline-offset-1 outline-black' : ''}`}
+                className={`max-w-full shrink-0 truncate ${PALE[s.kind]} ${i === active ? 'outline-2 outline-offset-1 outline-black' : ''}`}
               >
                 {s.name}
               </Button>
@@ -616,14 +688,15 @@ function Home({
       </TopBar>
 
       <ul className={listClass}>
-        {alphabetical.map((entry, i) => {
+        {listed.map((entry, i) => {
           const isOpen = open?.entryId === entry.id
           const tabIndex = entry.id === currentId ? 0 : -1
           return (
             <li
               key={entry.id}
               ref={isOpen ? openRef : undefined}
-              className="flex min-h-11 flex-col justify-center gap-2 border-b border-line py-2 text-lg"
+              // A heavier rule ends New, so the List below reads as alphabetical again.
+              className={`flex min-h-11 flex-col justify-center gap-2 py-2 text-lg ${i === newRows.length - 1 ? 'border-b-2 border-black' : 'border-b border-line'} ${entry.kind === 'groceries' ? '' : `-mx-2 px-2 ${PALE[entry.kind]}`}`}
             >
               <div className="flex items-center gap-3">
                 <span
@@ -645,21 +718,22 @@ function Home({
                     {entry.text}
                     <Note entry={entry} />
                   </button>
-                  <DishesLink entry={entry} onDishes={onDishes} tabIndex={tabIndex} />
+                  {isGroceries(entry) && <DishesLink entry={entry} onDishes={onDishes} tabIndex={tabIndex} />}
                 </span>
+                {!isOpen && addedOf(entry.id)?.fresh && <MoveButtons entry={entry} onMove={move} tabIndex={tabIndex} />}
                 {isOpen && (
-                    <Button
-                      small
-                      type="button"
-                      onClick={() => {
-                        removeEntry(entry.id)
-                        setOpen(null)
-                        const next = alphabetical[i + 1] ?? alphabetical[i - 1]
-                        if (next) focusRow(next.id)
-                      }}
-                    >
-                      Fjern
-                    </Button>
+                  <Button
+                    small
+                    type="button"
+                    onClick={() => {
+                      removeEntry(entry.id)
+                      setOpen(null)
+                      const next = listed[i + 1] ?? listed[i - 1]
+                      if (next) focusRow(next.id)
+                    }}
+                  >
+                    Fjern
+                  </Button>
                 )}
               </div>
               {isOpen && (
@@ -684,9 +758,10 @@ function Home({
                     aria-label="Notat"
                     className="min-w-0 flex-1 p-1 text-base"
                   />
+                  <MoveButtons entry={entry} onMove={move} />
                 </form>
               )}
-              {isOpen && <OdaProductLine ware={wares.find((w) => w.id === entry.ware)} />}
+              {isOpen && isGroceries(entry) && <OdaProductLine ware={wares.find((w) => w.id === entry.ware)} />}
             </li>
           )
         })}
@@ -908,7 +983,11 @@ function OdaProductLine({ ware }: { ware?: Ware }) {
 // Suggested or picked in the choosing, by Ware id, not yet saved.
 type Picks = Record<string, OdaResult>
 
-const toOdaProduct = (p: OdaProduct) => ({ id: p.id, name: p.name, packText: p.packText })
+const toOdaProduct = (p: OdaProduct) => ({
+  id: p.id,
+  name: p.name,
+  packText: p.packText,
+})
 
 function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -1019,9 +1098,18 @@ function OdaSearch({ ware, onClose, onPick }: { ware: Ware; onClose: () => void;
     stateReducer: (state, { type, changes }) => {
       // Leaving the field never picks, and "Flere" keeps the list open where it was.
       if (type === useCombobox.stateChangeTypes.InputBlur)
-        return { ...changes, selectedItem: state.selectedItem, inputValue: state.inputValue }
+        return {
+          ...changes,
+          selectedItem: state.selectedItem,
+          inputValue: state.inputValue,
+        }
       if (changes.selectedItem === 'more')
-        return { ...changes, isOpen: true, inputValue: state.inputValue, highlightedIndex: state.highlightedIndex }
+        return {
+          ...changes,
+          isOpen: true,
+          inputValue: state.inputValue,
+          highlightedIndex: state.highlightedIndex,
+        }
       return changes
     },
   })
@@ -1096,16 +1184,77 @@ function OdaSearch({ ware, onClose, onPick }: { ware: Ware; onClose: () => void;
 
 const varer = (n: number) => `${n} ${n === 1 ? 'vare' : 'varer'}`
 
-// "I'm in the store": unchecked first, big text, one tap to check off.
-function Shop({
+// "Doing it": Groceries in the store, and Chores and Admin, one category at a time, or with
+// none chosen, all of them grouped by category.
+function Handling({
   entries,
+  filter,
+  setFilter,
   onDishes,
 }: {
-  entries: Groceries[]
+  entries: Entry[]
+  filter: Kind | null
+  setFilter: (kind: Kind | null) => void
   onDishes: (entry: Groceries) => void
 }) {
+  const groceries = entries.filter(isGroceries)
+  const tasks = (kind: Kind) => entries.filter((e) => e.kind === kind)
+  const shown = filter ? [filter] : KINDS.filter((k) => tasks(k).length > 0)
+  return (
+    <>
+      <div className="flex gap-2">
+        {KINDS.map((k) => (
+          <KindButton
+            key={k}
+            kind={k}
+            selected={filter === k}
+            aria-pressed={filter === k}
+            onClick={() => setFilter(filter === k ? null : k)}
+            className="flex-1"
+          />
+        ))}
+      </div>
+      {shown.map((k) => (
+        <section key={k} className="flex flex-col">
+          {!filter && <h2 className="m-0 py-2 text-lg font-bold">{KIND_NAMES[k]}</h2>}
+          {k === 'groceries' ? <Store entries={groceries} onDishes={onDishes} /> : <Tasks entries={tasks(k)} />}
+        </section>
+      ))}
+    </>
+  )
+}
+
+// A category of Tasks, in the order they were added, tinted, one tap to check off.
+function Tasks({ entries }: { entries: Entry[] }) {
+  return (
+    <ul className={listClass}>
+      {entries.map((entry) => (
+        <li
+          key={entry.id}
+          className={`-mx-2 flex min-h-11 items-center gap-3 border-b border-line px-2 py-2 text-lg ${PALE[entry.kind]} ${entry.checked ? 'opacity-40' : ''}`}
+        >
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={entry.checked}
+              onChange={(e) => toggleEntry(entry.id, e.target.checked)}
+              className="size-6 shrink-0"
+            />
+            <span className={`min-w-0 wrap-anywhere ${entry.checked ? 'line-through' : ''}`}>
+              {entry.text}
+              <Note entry={entry} />
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// "I'm in the store": Groceries, unchecked first, big text, one tap to check off.
+function Store({ entries, onDishes }: { entries: Groceries[]; onDishes: (entry: Groceries) => void }) {
   // Entries checked off here stay in place until the screen sleeps or another tab opens
-  // (which unmounts Handle), so the List doesn't jump around while shopping.
+  // (which unmounts Handling), so the List doesn't jump around while shopping.
   const [lingering, setLingering] = useState<Set<string>>(new Set())
   function toggle(id: string, on: boolean) {
     toggleEntry(id, on)
@@ -1223,7 +1372,14 @@ function Shop({
           onPointerDown={(e) => {
             e.preventDefault()
             const r = e.currentTarget.closest('li')!.getBoundingClientRect()
-            setDrag({ id: entry.id, to: i, y: e.clientY, grab: e.clientY - r.top, left: r.left, width: r.width })
+            setDrag({
+              id: entry.id,
+              to: i,
+              y: e.clientY,
+              grab: e.clientY - r.top,
+              left: r.left,
+              width: r.width,
+            })
           }}
           className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-2xl select-none"
         >
@@ -1778,7 +1934,11 @@ function CountsStep({
     started.current = true
     const unread = unreadOf(products, wares)
     if (unread.length === 0) return
-    const asked = unread.map(({ product }) => ({ id: product.id, name: product.name, packText: product.packText }))
+    const asked = unread.map(({ product }) => ({
+      id: product.id,
+      name: product.name,
+      packText: product.packText,
+    }))
     readPackSizes(asked)
       .catch((e) => {
         console.warn('Fikk ikke lest pakningsstørrelser:', e)
@@ -1814,15 +1974,23 @@ function CountsStep({
     setFilling(true)
     onError('')
     try {
-      const packs = products.map((needs) => ({ productId: needs.product.id, count: countOf(needs) ?? 1 }))
-      const filled = await fillBasket(chosen.map((e) => e.id), packs)
+      const packs = products.map((needs) => ({
+        productId: needs.product.id,
+        count: countOf(needs) ?? 1,
+      }))
+      const filled = await fillBasket(
+        chosen.map((e) => e.id),
+        packs,
+      )
       if (!filled.linked) onError('Koble til Oda på nytt')
       else if (filled.offSale) onOffSale(filled.offSale)
       else if (filled.skipped.length === chosen.length) onNothing(filled.skipped)
       else onFilled(filled.skipped)
     } catch (e) {
       const { code, message } = e as { code?: string; message?: string }
-      onError(code === 'functions/unavailable' || code === 'functions/failed-precondition' ? (message ?? '') : 'Fikk ikke fylt handlekurven')
+      onError(
+        code === 'functions/unavailable' || code === 'functions/failed-precondition' ? (message ?? '') : 'Fikk ikke fylt handlekurven',
+      )
     } finally {
       setFilling(false)
     }

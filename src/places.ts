@@ -1,7 +1,7 @@
 import { dateId, isoWeekId, parseDateId, weekMonday } from './dates'
 
 // Somewhere in the app with a URL of its own. On Meals, date is the day whose Recipe is open.
-export type Place = { tab: 'Home' } | { tab: 'Shop' } | { tab: 'Oda' } | { tab: 'Meals'; weekId: string; date?: string }
+export type Place = { tab: 'Home' } | { tab: 'Handling' } | { tab: 'Oda' } | { tab: 'Meals'; weekId: string; date?: string }
 export type Tab = Place['tab']
 
 // This week's Menu, what Middag opens on.
@@ -15,7 +15,8 @@ export const recipePlace = (date: string): Place => ({ tab: 'Meals', weekId: iso
 export function parsePlace(path: string, now = new Date()): Place {
   const [tab, at, ...rest] = path.split('/').filter(Boolean)
   if (rest.length === 0) {
-    if (tab === 'shop' && !at) return { tab: 'Shop' }
+    // /shop is what Handling was called before.
+    if ((tab === 'handling' || tab === 'shop') && !at) return { tab: 'Handling' }
     if (tab === 'oda' && !at) return { tab: 'Oda' }
     if (tab === 'meals') {
       if (!at) return thisWeeksMenu(now)

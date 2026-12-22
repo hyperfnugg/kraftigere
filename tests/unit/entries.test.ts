@@ -1,6 +1,25 @@
 import { Timestamp } from 'firebase/firestore'
 import { describe, expect, test } from 'vitest'
-import { type Groceries, type Ware, dropOrders, inStoreOrder, reorder, storeOrder, suggest, typedName } from '../../src/entries'
+import {
+  type Groceries,
+  type TaskKind,
+  type TaskName,
+  type Ware,
+  dropOrders,
+  inStoreOrder,
+  kindOf,
+  reorder,
+  storeOrder,
+  suggest,
+  typedName,
+} from '../../src/entries'
+
+const taskName = (text: string, kind: TaskKind, at: number): TaskName => ({
+  id: text.toLowerCase(),
+  text,
+  kind,
+  at: Timestamp.fromMillis(at),
+})
 
 describe('typedName', () => {
   test('drops punctuation and spaces at the ends', () => {
@@ -21,17 +40,60 @@ describe('typedName', () => {
 describe('suggest', () => {
   const ware = (name: string, addCount: number): Ware => ({ id: name.toLowerCase(), name, addCount })
   const wares = [ware('Melk', 5), ware('Mel', 2), ware('Smør', 9), ware('Hjemmelaget', 1), ware('Mango', 0)]
+  const names = (s: { name: string }[]) => s.map((x) => x.name)
 
   test('with nothing typed, the most added Staples', () => {
-    expect(suggest(wares, '').map((w) => w.name)).toEqual(['Smør', 'Melk', 'Mel', 'Hjemmelaget'])
+    expect(names(suggest(wares, [], ''))).toEqual(['Smør', 'Melk', 'Mel', 'Hjemmelaget'])
   })
 
   test('names starting with the text first, then names containing it', () => {
-    expect(suggest(wares, 'mel').map((w) => w.name)).toEqual(['Melk', 'Mel', 'Hjemmelaget'])
+    expect(names(suggest(wares, [], 'mel'))).toEqual(['Melk', 'Mel', 'Hjemmelaget'])
   })
 
-  test('includes Staples waiting on the List, to open their Entry', () => {
-    expect(suggest(wares, 'mel').map((w) => w.name)).toEqual(['Melk', 'Mel', 'Hjemmelaget'])
+  test('Task names come after Staples that match as well, most recent first, each with its kind', () => {
+    const taskNames = [taskName('Melde flytting', 'admin', 100), taskName('Mellomgang', 'chore', 200), taskName('Male', 'chore', 300)]
+    expect(suggest(wares, taskNames, 'mel').map((x) => [x.name, x.kind])).toEqual([
+      ['Melk', 'groceries'],
+      ['Mel', 'groceries'],
+      ['Mellomgang', 'chore'],
+      ['Melde flytting', 'admin'],
+      ['Hjemmelaget', 'groceries'],
+    ])
+  })
+
+  test('text that is both a Ware and a Task name is suggested once, where it went last', () => {
+    const vask = { ...ware('Vask', 3), lastAddedAt: Timestamp.fromMillis(100) }
+    expect(suggest([vask], [taskName('Vask', 'chore', 200)], 'va').map((x) => [x.name, x.kind])).toEqual([['Vask', 'chore']])
+    expect(suggest([vask], [taskName('Vask', 'chore', 50)], 'va').map((x) => [x.name, x.kind])).toEqual([['Vask', 'groceries']])
+  })
+})
+
+describe('kindOf', () => {
+  const ware = (name: string, at?: number): Ware => ({
+    id: name.toLowerCase(),
+    name,
+    addCount: at === undefined ? 0 : 1,
+    ...(at !== undefined && { lastAddedAt: Timestamp.fromMillis(at) }),
+  })
+
+  test('new text goes to Groceries', () => {
+    expect(kindOf('rense sluk', [ware('melk', 1)], [])).toBe('groceries')
+  })
+
+  test('text known as a Task goes to its category, however it is written', () => {
+    expect(kindOf('Rense  sluk', [], [taskName('rense sluk', 'chore', 1)])).toBe('chore')
+    expect(kindOf('betale faktura', [], [taskName('Betale faktura', 'admin', 1)])).toBe('admin')
+  })
+
+  test('text that is both a Ware and a Task name goes where it was added or moved last', () => {
+    expect(kindOf('vask', [ware('vask', 100)], [taskName('vask', 'chore', 200)])).toBe('chore')
+    expect(kindOf('vask', [ware('vask', 300)], [taskName('vask', 'chore', 200)])).toBe('groceries')
+    // A Ware Iverksett made, never added by hand, has no time: the Task name wins.
+    expect(kindOf('vask', [ware('vask')], [taskName('vask', 'chore', 200)])).toBe('chore')
+  })
+
+  test('a Task name not yet stamped by the server counts as just now', () => {
+    expect(kindOf('vask', [ware('vask', 300)], [{ id: 'vask', text: 'vask', kind: 'chore', at: null }])).toBe('chore')
   })
 })
 

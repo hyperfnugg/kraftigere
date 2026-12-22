@@ -10,11 +10,11 @@ test('Remove checked removes only the Checked Entries', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'milk')
   await addEntry(page, 'eggs')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'milk').getByRole('checkbox').click()
   await expect(entry(page, 'milk').getByRole('checkbox')).toBeChecked()
   await openTab(page, 'Hjem')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
 
   // Avkrysset starts closed, with Fjern avkryssede inside it.
   await expect(entry(page, 'milk')).toBeHidden()
@@ -27,10 +27,10 @@ test('Remove checked removes only the Checked Entries', async ({ page }) => {
   await expect(page.getByText(/^Avkrysset/)).toHaveCount(0)
 })
 
-test('an Entry checked off on Handle stays in place until the page hides', async ({ page }) => {
+test('an Entry checked off on Handling stays in place until the page hides', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   for (const text of ['milk', 'eggs', 'bread']) await addEntry(page, text)
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'milk').getByRole('checkbox').click()
   await expect(entry(page, 'milk').getByRole('checkbox')).toBeChecked()
   await expect(page.getByRole('listitem')).toHaveText(['milk', 'eggs', 'bread'])
@@ -56,7 +56,7 @@ test('Checked Entries are removed 15 minutes after the most recent check-off', a
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'milk')
   await addEntry(page, 'eggs')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'milk').getByRole('checkbox').click()
   await expect(entry(page, 'milk').getByRole('checkbox')).toBeChecked()
 

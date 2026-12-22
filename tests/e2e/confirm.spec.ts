@@ -128,7 +128,7 @@ test('a Ware already waiting on the List is left off the screen, and gets the di
 test('a Ware checked off on the List gets a new Entry', async ({ page }) => {
   await addThenMakeRecipes(page, async (page) => {
     await addEntry(page, 'løk')
-    await openTab(page, 'Handle')
+    await openTab(page, 'Handling')
     await entry(page, 'løk').getByRole('checkbox').click()
     await expect(entry(page, 'løk').getByRole('checkbox')).toBeChecked()
   })
@@ -230,8 +230,8 @@ test('an Iverksett Entry shows what its dishes need, lists them, takes a Note, a
   await entry(page, 'løk').getByRole('button', { name: 'Fjern' }).click()
   await expect(entry(page, 'løk')).toHaveCount(0)
 
-  // On Handle, the pot lists the dishes without checking the Entry off.
-  await openTab(page, 'Handle')
+  // On Handling, the pot lists the dishes without checking the Entry off.
+  await openTab(page, 'Handling')
   await entry(page, 'salt').getByRole('button', { name: 'Fra middag' }).click()
   await page.getByRole('dialog', { name: 'salt fra middag' }).getByRole('button', { name: 'Lukk' }).click()
   await expect(entry(page, 'salt').getByRole('checkbox')).not.toBeChecked()

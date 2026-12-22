@@ -50,8 +50,8 @@ const putDish = () =>
 test('each tab has a URL, Back and Forward move between them, and a reload stays', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await at(page, '/')
-  await openTab(page, 'Handle')
-  await at(page, '/shop')
+  await openTab(page, 'Handling')
+  await at(page, '/handling')
   await openTab(page, 'Middag')
   await at(page, '/meals')
   // Tapping the tab that's open adds no Back step.
@@ -64,11 +64,11 @@ test('each tab has a URL, Back and Forward move between them, and a reload stays
   await page.goBack()
   await expectTab(page, 'Middag')
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
   await page.goBack()
   await expectTab(page, 'Hjem')
   await page.goForward()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
 })
 
 test('flipping through weeks changes the URL without Back steps', async ({ page }) => {
@@ -82,10 +82,10 @@ test('flipping through weeks changes the URL without Back steps', async ({ page 
   await expectTab(page, 'Hjem')
 })
 
-test('Back from a Recipe opened on Handle is Handle, and ‹ Meny its Menu', async ({ page }) => {
+test('Back from a Recipe opened on Handling is Handling, and ‹ Meny its Menu', async ({ page }) => {
   await openMiddag(page, { recipes: true })
   await putDish()
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   const open = async () => {
     await entry(page, 'løk').getByRole('button', { name: 'Fra middag' }).click()
     await page.getByRole('dialog', { name: 'løk fra middag' }).getByRole('button', { name: 'Fiskesuppe' }).click()
@@ -94,7 +94,7 @@ test('Back from a Recipe opened on Handle is Handle, and ‹ Meny its Menu', asy
   }
   await open()
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // Back also closes the Dialog itself.
@@ -102,14 +102,14 @@ test('Back from a Recipe opened on Handle is Handle, and ‹ Meny its Menu', asy
   await expect(page.getByRole('dialog', { name: 'løk fra middag' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
 
   await open()
   await menu(page).click()
   await expect(recipe(page)).toHaveCount(0)
   await at(page, '/meals')
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
 })
 
 test('Middag opens where it was left, tapped again opens this week, and Back returns to the Recipe', async ({ page }) => {
@@ -119,12 +119,12 @@ test('Middag opens where it was left, tapped again opens this week, and Back ret
   await page.reload()
   await expect(recipe(page)).toBeVisible()
 
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await openTab(page, 'Middag')
   await expect(recipe(page)).toBeVisible()
   await at(page, recipeUrl())
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
   await page.goForward()
   await expect(recipe(page)).toBeVisible()
 
@@ -134,7 +134,7 @@ test('Middag opens where it was left, tapped again opens this week, and Back ret
   await page.goBack()
   await expect(recipe(page)).toBeVisible()
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
   await page.goBack()
   await expect(recipe(page)).toBeVisible()
 
@@ -214,7 +214,7 @@ test('an Oda Order keeps its choices across Back and tabs until the Basket is fi
   await expect(count).toHaveText('2')
 
   // Oda opens where it was left, and Back steps out of the Pack Counts to step 1.
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await openTab(page, 'Oda')
   await expect(count).toHaveText('2')
   await page.goBack()
@@ -230,7 +230,7 @@ test('an Oda Order keeps its choices across Back and tabs until the Basket is fi
   await expect(count).toHaveCount(0)
 })
 
-test('Back to Handle finds it scrolled to where it was', async ({ page }) => {
+test('Back to Handling finds it scrolled to where it was', async ({ page }) => {
   for (let i = 0; i < 40; i++) {
     await writeDoc(`entries/e${i}`, {
       text: { stringValue: `vare ${i}` },
@@ -241,13 +241,13 @@ test('Back to Handle finds it scrolled to where it was', async ({ page }) => {
     })
   }
   await signIn(page, MEMBERS[0])
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(page.getByRole('listitem')).toHaveCount(40)
   await page.evaluate(() => window.scrollTo(0, 600))
   await openTab(page, 'Middag')
   await expect(dishes(page).first()).toBeVisible()
   await page.goBack()
-  await expectTab(page, 'Handle')
+  await expectTab(page, 'Handling')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600)
 })
 
@@ -268,7 +268,7 @@ test('a URL that leads nowhere opens the closest place there is', async ({ page 
 })
 
 test('a URL opened signed out is there after signing in', async ({ page }) => {
-  await page.goto('/shop')
+  await page.goto('/handling')
   await expect(page.getByRole('button', { name: 'Logg inn med Google' })).toBeVisible()
-  await at(page, '/shop')
+  await at(page, '/handling')
 })

@@ -1,4 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
+import type { Kind } from './entries'
+import { KIND_NAMES } from './kinds'
 
 // The parts DESIGN.md names that recur across screens. Each takes a className for layout only:
 // a second utility for a property one of these sets doesn't reliably win.
@@ -8,27 +10,53 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
 // A square box with a 1px black border; `small` in Rows and Chips, `inverted` for the Main
 // Action and the Current Tab, `icon` for an Icon Box: one icon in a 44px square (wider only
 // when stretched, like the House in the Tab Bar). No fill of its own, so a Chip can take one.
+// `colours` replaces its border, fill and text colours, for a category's button.
 export function Button({
   small,
   inverted,
   icon,
+  colours,
   className = '',
   ...props
-}: ButtonProps & { small?: boolean; inverted?: boolean; icon?: boolean }) {
+}: ButtonProps & { small?: boolean; inverted?: boolean; icon?: boolean; colours?: string }) {
   const size = icon
     ? 'inline-flex size-11 shrink-0 items-center justify-center text-2xl'
     : small
       ? 'min-h-9 px-3 py-1 text-sm'
       : 'min-h-11 px-4 py-2 text-base'
-  const tone = inverted
-    ? 'border-black bg-black text-white disabled:border-faint disabled:bg-white disabled:text-faint'
-    : 'border-black text-black disabled:border-faint disabled:text-faint'
+  const tone =
+    colours ??
+    (inverted
+      ? 'border-black bg-black text-white disabled:border-faint disabled:bg-white disabled:text-faint'
+      : 'border-black text-black disabled:border-faint disabled:text-faint')
   return <button {...props} className={`${size} border ${tone} ${className}`} />
 }
 
 // The one action a screen or Dialog exists for.
 export function MainAction(props: ButtonProps) {
   return <Button inverted {...props} />
+}
+
+const FULL: Record<Kind, string> = {
+  groceries: 'border-black bg-black text-white',
+  chore: 'border-chore bg-chore text-white',
+  admin: 'border-admin bg-admin text-white',
+}
+// Its own fill, so it doesn't take the tint of the Row it sits on.
+const OUTLINE: Record<Kind, string> = {
+  groceries: 'border-black bg-white text-black',
+  chore: 'border-chore bg-chore-pale text-chore',
+  admin: 'border-admin bg-admin-pale text-admin',
+}
+
+// A category's button, small, named after it: filled in its colour, or with `selected` false,
+// its pale tint outlined in its colour. Varer, uncoloured, is black on white.
+export function KindButton({ kind, selected = true, ...props }: ButtonProps & { kind: Kind; selected?: boolean }) {
+  return (
+    <Button small colours={selected ? FULL[kind] : OUTLINE[kind]} {...props}>
+      {KIND_NAMES[kind]}
+    </Button>
+  )
 }
 
 // A Main Action that leaves Kraft for another site, in a new tab: a link that looks like one.

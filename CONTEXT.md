@@ -216,5 +216,5 @@ _Avoid_: User, member (without "Family")
 
 **Maintainer**:
 The single person who maintains Families and their Family Members. This is a system-wide role. No Family has its own head.
-_UI_: "admin"
+_UI_: "den som har satt opp Kraft"
 _Avoid_: Admin (that is a kind of Task), owner, head of family

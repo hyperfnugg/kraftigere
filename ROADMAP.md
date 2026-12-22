@@ -20,6 +20,7 @@ Other:
 
 ## Ideas
 
+- Autocomplete for oda wares in list
 - A configurable first day of Middag's week, set in Føringer, which becomes a modal.
 - Rescaling a Recipe's amounts when its servings change.
 - A list of Favourites: their names and use counts, and removing one without finding a week it was used.

@@ -23,6 +23,11 @@
   --color-accent-dark: #5a3c00;
   --color-accent-light: #e0c080;
   --color-accent-pale: #fff8e8;
+  /* Categories of Task: full on the category's button, pale on its Rows and Suggestions. */
+  --color-chore: #1b7030;
+  --color-chore-pale: #e3f3e6;
+  --color-admin: #1f5fbf;
+  --color-admin-pale: #e4edfa;
 
   /* Sizes without Tailwind's line-heights, so text keeps the browser's. */
   --text-*: initial;

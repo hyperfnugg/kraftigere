@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { MEMBERS, addEntry, chip, entry, openTab, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
+import { MEMBERS, addEntry, chip, entry, names, openTab, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 // A Ware as the REST API takes it, added by hand `count` times. 0 is one only Iverksett made.
 const ware = (name: string, count: number) => ({ name: { stringValue: name }, addCount: { integerValue: String(count) } })
 
-test('a Ware that is waiting, in any spelling, has no chip, but the field completes to it and Enter opens its Entry', async ({ page }) => {
+test('a Ware that is waiting, in any spelling, has no chip, but the field completes to it, and Enter puts its Entry on top, closed', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'Melk')
   await addEntry(page, 'Ost')
@@ -18,11 +18,12 @@ test('a Ware that is waiting, in any spelling, has no chip, but the field comple
   await expect(page.getByPlaceholder('Hva trenger vi?')).toHaveValue('melk')
   await expect(page.getByRole('option')).toHaveCount(0)
   await page.getByPlaceholder('Hva trenger vi?').fill(' melk. ')
-  await expect(page.getByRole('listitem')).toHaveText(['Melk'])
+  await expect(names(page)).toHaveText(['Melk'])
   await page.getByPlaceholder('Hva trenger vi?').press('Enter')
-  await expect(entry(page, 'Melk').getByRole('textbox', { name: 'Notat' })).toBeFocused()
-  // Not added again: still one row each.
-  await expect(page.getByRole('listitem')).toHaveCount(2)
+  // Not added again: still one row each, Melk back on top, closed, and the field keeps focus.
+  await expect(names(page)).toHaveText(['Melk', 'Ost'])
+  await expect(page.getByRole('textbox', { name: 'Notat' })).toHaveCount(0)
+  await expect(page.getByPlaceholder('Hva trenger vi?')).toBeFocused()
 
   await expect.poll(async () => (await readDoc('wares/melk')).addCount?.integerValue).toBe('1')
   expect((await readDoc('wares/melk')).name.stringValue).toBe('Melk')
@@ -31,13 +32,13 @@ test('a Ware that is waiting, in any spelling, has no chip, but the field comple
 test('adding a Ware that is checked off replaces its Entry with a new one', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'Melk')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'Melk').getByRole('checkbox').click()
   await expect(entry(page, 'Melk').getByRole('checkbox')).toBeChecked()
 
   await openTab(page, 'Hjem')
   await addEntry(page, 'melk')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(entry(page, 'Melk')).toHaveCount(1)
   await expect(entry(page, 'Melk').getByRole('checkbox')).not.toBeChecked()
   await expect.poll(async () => (await readDoc('wares/melk')).addCount.integerValue).toBe('2')
@@ -85,7 +86,7 @@ test('with the field empty, + offers the most added Staples not already waiting'
   await addEntry(page, 'eggs')
   await offered(['milk', 'bread'])
 
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'eggs').getByRole('checkbox').click()
   await expect(entry(page, 'eggs').getByRole('checkbox')).toBeChecked()
   await openTab(page, 'Hjem')

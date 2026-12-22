@@ -174,7 +174,7 @@ test('Groceries stays open during an Oda Order, and an Entry checked off elsewhe
   const other = await (await browser.newContext()).newPage()
   await signIn(other, MEMBERS[1])
   await expect(other.getByPlaceholder('Hva trenger vi?')).toBeVisible()
-  await openTab(other, 'Handle')
+  await openTab(other, 'Handling')
   await tick(other, 'Smør').click()
   await expect.poll(() => checked('Smør')).toBe(true)
 

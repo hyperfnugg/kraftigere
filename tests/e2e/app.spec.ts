@@ -40,10 +40,10 @@ test("who's signed in and Logg ut are behind the initials in the ⋮ menu", asyn
 test('the tab open last from behind ⋮ sits beside it in the bar, also after Back and a reload', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   const bar = page.getByRole('navigation')
-  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toBeVisible()
+  await expect(bar.getByRole('button', { name: 'Handling', exact: true })).toBeVisible()
 
   await openTab(page, 'Oda')
-  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: 'Handling', exact: true })).toHaveCount(0)
   await openTab(page, 'Hjem')
   await expect(bar.getByRole('button', { name: 'Oda', exact: true })).toHaveAttribute('aria-pressed', 'false')
 
@@ -51,10 +51,10 @@ test('the tab open last from behind ⋮ sits beside it in the bar, also after Ba
   await bar.getByRole('button', { name: 'Oda', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Koble til Oda' })).toBeVisible()
 
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await page.goBack()
   await expectTab(page, 'Oda')
-  await expect(bar.getByRole('button', { name: 'Handle', exact: true })).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: 'Handling', exact: true })).toHaveCount(0)
 })
 
 test('a non-member sees the not-authorized screen', async ({ page }) => {
@@ -72,11 +72,11 @@ test('a Family Member removed by the Maintainer ends on Not authorized, despite 
   await expect(entry(page, 'milk')).toHaveCount(0)
 })
 
-test('add on Home, check off and uncheck in Shop, remove on Home', async ({ page }) => {
+test('add on Home, check off and uncheck on Handling, remove on Home', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'milk')
 
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   const checkbox = entry(page, 'milk').getByRole('checkbox')
   // The checkbox is controlled by Firestore, so it flips after the write, not on click.
   await checkbox.click()
@@ -102,14 +102,14 @@ test('Home removes in two taps and never checks off', async ({ page }) => {
   await expect(entry(page, 'milk')).toHaveCount(0)
 })
 
-test('Shop folds Checked Entries away under Avkrysset once Handle is left', async ({ page }) => {
+test('Handling folds Checked Entries away under Avkrysset once Handling is left', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   for (const text of ['milk', 'eggs', 'bread']) await addEntry(page, text)
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await entry(page, 'milk').getByRole('checkbox').click()
   await expect(page.getByRole('listitem')).toHaveText(['milk', 'eggs', 'bread'])
   await openTab(page, 'Hjem')
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(page.getByRole('listitem')).toHaveText(['eggs', 'bread'])
   await page.getByText('Avkrysset (1)').click()
   await expect(page.getByRole('listitem')).toHaveText(['eggs', 'bread', 'milk'])

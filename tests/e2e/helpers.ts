@@ -72,6 +72,9 @@ export function chip(page: Page, text: string) {
   return page.getByRole('option', { name: new RegExp(`^${name}$`, 'i') })
 }
 
+// The Names on Home's List, with their Notes, in order: without a Row's move buttons.
+export const names = (page: Page) => page.getByRole('listitem').locator('button[aria-expanded]')
+
 export function entry(page: Page, text: string) {
   return page.getByRole('listitem').filter({ hasText: text })
 }
@@ -106,7 +109,7 @@ export async function writeDoc(path: string, fields: object) {
   if (!res.ok) throw new Error(`write failed: ${path} ${res.status}`)
 }
 
-type TabName = 'Hjem' | 'Middag' | 'Handle' | 'Oda'
+type TabName = 'Hjem' | 'Middag' | 'Handling' | 'Oda'
 // All but Hjem are behind ⋮, and the one open last sits beside it in the bar.
 export async function openTab(page: Page, name: TabName) {
   if (name === 'Hjem') {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MEMBERS, addEntry, chip, entry, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
+import { MEMBERS, addEntry, chip, entry, names, openTab, plus, readDoc, reset, seed, signIn, writeDoc } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -12,9 +12,12 @@ const row = (page: Page, name: string) => page.getByRole('button', { name, exact
 // A Ware as the REST API takes it, added by hand `count` times.
 const ware = (name: string, count: number) => ({ name: { stringValue: name }, addCount: { integerValue: String(count) } })
 
-test('the List is alphabetical, and what is typed filters it until Esc or × clears it', async ({ page }) => {
+test('what is added goes on top, newest first, until Home is left; the List is alphabetical, and what is typed filters it until Esc or × clears it', async ({ page }) => {
   await signIn(page, MEMBERS[0])
-  for (const text of ['Ost', 'Melk', 'Brød']) await addEntry(page, text)
+  for (const text of ['Melk', 'Ost', 'Brød']) await addEntry(page, text)
+  await expect(names(page)).toHaveText(['Brød', 'Ost', 'Melk'])
+  await openTab(page, 'Handling')
+  await openTab(page, 'Hjem')
   await expect(page.getByRole('listitem')).toHaveText(['Brød', 'Melk', 'Ost'])
 
   await field(page).fill('me')
@@ -80,7 +83,7 @@ test('Enter adds what is typed as a new Ware when no Staple starts with it, and 
   await expect(page.getByRole('option')).toHaveCount(0)
   await field(page).fill(' Ost. ')
   await field(page).press('Enter')
-  await expect(page.getByRole('listitem')).toHaveText(['Ost'])
+  await expect(names(page)).toHaveText(['Ost'])
   await expect(field(page)).toHaveValue('')
   await expect.poll(async () => (await readDoc('wares/ost').catch(() => null))?.name.stringValue).toBe('Ost')
 
@@ -88,13 +91,13 @@ test('Enter adds what is typed as a new Ware when no Staple starts with it, and 
   await field(page).fill('me')
   await expect(field(page)).toHaveValue('melk')
   await plus(page).click()
-  await expect(page.getByRole('listitem')).toHaveText(['Melk', 'Ost'])
+  await expect(names(page)).toHaveText(['Melk', 'Ost'])
 
   // From the keyboard too.
   await field(page).fill('Brød')
   await plus(page).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('listitem')).toHaveText(['Brød', 'Melk', 'Ost'])
+  await expect(names(page)).toHaveText(['Brød', 'Melk', 'Ost'])
 })
 
 test('with nothing typed, + picks several of the most added Staples, added on closing', async ({ page }) => {
@@ -121,7 +124,7 @@ test('with nothing typed, + picks several of the most added Staples, added on cl
   await picker.getByRole('checkbox', { name: 'bread' }).check()
   await picker.getByRole('button', { name: 'Legg til 2' }).click()
   await expect(picker).toHaveCount(0)
-  await expect(page.getByRole('listitem')).toHaveText(['bread', 'milk'])
+  await expect(page.getByRole('listitem')).toHaveText(['milk', 'bread'])
 
   // Those waiting aren't offered again. Esc closes, adding what's ticked.
   await plus(page).click()
@@ -129,7 +132,7 @@ test('with nothing typed, + picks several of the most added Staples, added on cl
   await picker.getByRole('checkbox', { name: 'eggs' }).check()
   await page.keyboard.press('Escape')
   await expect(picker).toHaveCount(0)
-  await expect(page.getByRole('listitem')).toHaveText(['bread', 'eggs', 'milk'])
+  await expect(page.getByRole('listitem')).toHaveText(['eggs', 'milk', 'bread'])
 })
 
 test('the field has focus when the page opens', async ({ page, context }) => {
@@ -143,7 +146,7 @@ test('the field has focus when the page opens', async ({ page, context }) => {
 test('⌂ focuses the field, from another tab and on Home itself', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   const home = page.getByRole('button', { name: 'Hjem', exact: true })
-  await page.getByRole('button', { name: 'Handle', exact: true }).click()
+  await page.getByRole('button', { name: 'Handling', exact: true }).click()
   await expect(field(page)).toHaveCount(0)
   await home.click()
   await expect(field(page)).toBeFocused()
@@ -189,7 +192,7 @@ test('the List works from the keyboard', async ({ page }) => {
   await expect(field(page)).toBeFocused()
   // Completed to the Staple Ost.
   await expect(field(page)).toHaveValue('ost')
-  await expect(page.getByRole('listitem')).toHaveText(['Ost'])
+  await expect(names(page)).toHaveText(['Ost'])
 })
 
 test('an open Entry closes on a tap outside, keeping its Note, and a tap on another row opens that one', async ({ page }) => {
@@ -201,7 +204,7 @@ test('an open Entry closes on a tap outside, keeping its Note, and a tap on anot
   await note.fill('grovt')
   await field(page).click()
   await expect(note).toHaveCount(0)
-  await expect(entry(page, 'Brød')).toHaveText('Brød · grovt')
+  await expect(row(page, 'Brød · grovt')).toBeVisible()
 
   // Closing the row above moves the one below, and the tap still lands on it.
   await entry(page, 'Brød').getByText('Brød').click()
@@ -211,7 +214,7 @@ test('an open Entry closes on a tap outside, keeping its Note, and a tap on anot
 
   // Fjern is on the open row's title line.
   await entry(page, 'Ost').getByRole('button', { name: 'Fjern' }).click()
-  await expect(page.getByRole('listitem')).toHaveText(['Brød · grovt'])
+  await expect(names(page)).toHaveText(['Brød · grovt'])
 })
 
 test('chips that do not fit in one row are left out', async ({ page }) => {

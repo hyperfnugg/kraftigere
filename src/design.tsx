@@ -32,7 +32,7 @@ import './index.css'
 // own components and classes. Dev only, at /design.html. Where a part lives inside a screen
 // rather than in ui.tsx, it's copied here with the same classes; keep the two in step.
 
-const COLOURS = ['black', 'white', 'muted', 'faint', 'line', 'subtle', 'accent', 'accent-dark', 'accent-light', 'accent-pale', 'danger']
+const COLOURS = ['black', 'white', 'muted', 'faint', 'line', 'subtle', 'accent', 'accent-dark', 'accent-light', 'accent-pale', 'danger', 'chore', 'chore-pale', 'admin', 'admin-pale']
 
 const ICONS = [
   ['House', <House />],
@@ -93,7 +93,7 @@ function Specimen() {
       <h1 className="text-2xl font-bold">Kraft · design</h1>
       <p className="py-2 text-muted">Every part named in DESIGN.md, in each of its states. The app draws them from the same components and classes.</p>
 
-      <Term name="Colour" note="Only these exist. Colour is for attention: accent for Notices, danger for Error Lines.">
+      <Term name="Colour" note="Only these exist. Colour is for attention, accent for Notices and danger for Error Lines, and for telling categories of Task apart.">
         <div className="grid grid-cols-2 gap-2">
           {COLOURS.map((c) => (
             <div key={c} className="flex items-center gap-2">

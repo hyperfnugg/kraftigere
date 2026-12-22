@@ -240,9 +240,14 @@ describe('/entries moved between kinds', () => {
     await assertSucceeds(updateDoc(doc(member(), 'entries/t1'), { note: 'med eddik' }))
   })
 
-  test('a Task back in Groceries without its Ware, or with another, is refused', async () => {
+  test('a Task back in Groceries without its Ware counted, or with another, is refused', async () => {
     await assertFails(toGroceries(member(), null))
     await assertFails(toGroceries(member(), countedWare('milk'), 'milk'))
+    // Its Ware exists, but the move doesn't count an add.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wares/rense sluk'), { name: 'rense sluk', addCount: 1, lastAddedAt: Timestamp.now() })
+    })
+    await assertFails(toGroceries(member(), null))
   })
 
   // What moving new text does: the Entry becomes a Task, the Ware its add created goes, and the

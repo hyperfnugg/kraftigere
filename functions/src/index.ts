@@ -263,8 +263,9 @@ export const odaFill = onCall(async (req: CallableRequest<{ entries?: unknown; p
   const request = fillRequest(req.data)
   if (!request) throw new HttpsError('invalid-argument', 'No Entries')
   const entries = await db.getAll(...request.entries.map((id) => db.collection('entries').doc(id)))
-  // Only Groceries have a Ware to fill; a Task never goes in an Oda Order.
-  if (entries.some((e) => e.exists && e.get('kind') !== 'groceries')) throw new HttpsError('invalid-argument', 'Not Groceries')
+  // Only Groceries have a Ware to fill; a Task never goes in an Oda Order. An Entry from before
+  // kinds is Groceries until the migration has run.
+  if (entries.some((e) => e.exists && (e.get('kind') ?? 'groceries') !== 'groceries')) throw new HttpsError('invalid-argument', 'Not Groceries')
   const waiting = entries.filter((e) => e.exists && !e.get('checked'))
   const skipped = entries.filter((e) => e.exists && e.get('checked')).map((e) => e.get('text') as string)
   if (waiting.length === 0) return { linked: true, skipped }

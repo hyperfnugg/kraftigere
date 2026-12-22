@@ -26,7 +26,7 @@ async function drag(page: Page, from: string, onto: string) {
 test('dragging a row moves its Ware, writing only it, and the order holds after a reload', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   for (const text of ['milk', 'eggs', 'bread']) await addEntry(page, text)
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   // New Wares come in the order they were first added.
   await expect(rows(page)).toHaveText(['milk', 'eggs', 'bread'])
   const [milk, eggs] = [await order('milk'), await order('eggs')]
@@ -37,14 +37,14 @@ test('dragging a row moves its Ware, writing only it, and the order holds after 
   expect([await order('milk'), await order('eggs')]).toEqual([milk, eggs])
 
   await page.reload()
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(rows(page)).toHaveText(['milk', 'bread', 'eggs'])
 })
 
 test('a Ware added again returns to its place, and a new one comes last', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   for (const text of ['milk', 'eggs', 'bread']) await addEntry(page, text)
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await drag(page, 'bread', 'milk')
   await expect(rows(page)).toHaveText(['bread', 'milk', 'eggs'])
 
@@ -55,7 +55,7 @@ test('a Ware added again returns to its place, and a new one comes last', async 
   await addEntry(page, 'butter')
   await addEntry(page, 'bread')
 
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(rows(page)).toHaveText(['bread', 'milk', 'eggs', 'butter'])
 })
 
@@ -77,7 +77,7 @@ test('Wares from before Store Order go by their Entries, and a drop between tied
   await writeDoc('wares/off', { name: { stringValue: 'off' }, addCount: { integerValue: '0' }, order: { integerValue: String(time + 1) } })
 
   await signIn(page, MEMBERS[0])
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   // Tied, by Entry id.
   await expect(rows(page)).toHaveText(['flour', 'salt', 'yeast'])
   await drag(page, 'yeast', 'salt')
@@ -89,14 +89,14 @@ test('Wares from before Store Order go by their Entries, and a drop between tied
   expect(await order('flour')).toBeUndefined()
 
   await page.reload()
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(rows(page)).toHaveText(['flour', 'yeast', 'salt'])
 })
 
 test('Checked Entries have no handle', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   for (const text of ['milk', 'eggs']) await addEntry(page, text)
-  await openTab(page, 'Handle')
+  await openTab(page, 'Handling')
   await expect(page.getByLabel(/^Flytt /)).toHaveCount(2)
   await entry(page, 'milk').getByRole('checkbox').click()
   await expect(page.getByLabel(/^Flytt /)).toHaveCount(1)
