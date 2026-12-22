@@ -26,7 +26,7 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 - [x] **Data shape.** `kind` on Entries in `firestore.rules`: required on every Entry, with `ware`, `dishes` and the same-batch Ware check only for `groceries`. Moving changes `kind` in one update, with `ware` and `dishes` going when an Entry leaves Groceries and `ware` coming when it goes back. That batch also deletes a Ware with `addCount` 1 that this add created (the Wares rules gain a delete for that case only), and sets the Task name's kind. `taskNames` gets its own rule. `Entry` becomes a union on `kind` in `src/entries.ts`, read through a `withConverter`, and fixing what `npx tsc -b` then reports makes Oda, Iverksett, Store Order, Shop and `src/matching.ts` take Groceries only. `odaFill` in `functions/src/index.ts` refuses an Entry that isn't Groceries. Rules tests for each kind, and for moves, in `tests/rules/firestore.test.ts`.
 - [x] **Migration.** `scripts/migrate-46-entry-kind.mjs` gives every Entry without `kind` the value `groceries`, as in ADR 0003. Tried against the emulator with seeded data. (`scripts/seed.mjs` writes no Entries, so it has no `kind` to write; the e2e specs that write Entries directly now do.)
 - [x] **Commit: Entries have a kind.** *(manual)* — security rules, a new delete on Wares, and a migration.
-- [ ] **Run the migration against production**, right after this deploys. Until it has run, the deployed app can't save changes to Entries that have no `kind`. *(user)*
+- [ ] **Run the migration against production**, right after this deploys. Until it has run, the deployed app can't save changes to Entries that have no `kind`. Left open when the plan moved to done, since it follows the push. *(user)*
 - [x] **Colours.** `--color-chore`, `--color-chore-pale`, `--color-admin`, `--color-admin-pale` in the `@theme` of `src/index.css`. `DESIGN.md`'s colour section says what they're for and drops "no colour for grouping" for categories of Task; the design page (`src/design.tsx`) shows them.
 - [x] **Home.** One add for both (`addEntry` picks the kind from the known text); autocomplete over Staples and Task names with tints; tinted Task Rows; "Fiks" and "Admin" on the Row after adding new text; New on top of the List until Home is left, newest first, scrolled to on each add, ended by a heavier rule; category buttons in an opened Row, whose Row stays in place when moved; text already waiting going on top of New, closed, when added again.
 - [x] **Handling.** Rename the tab and the Shop term to Handling, behind ⋮ and in the Tab Bar's middle cell, with its URL in `src/places.ts` following the term and `/shop` still opening it; Varer, Fiks and Admin buttons, opening on Varer; everything grouped by category when none is selected; Tasks in order added; checking off Tasks.
@@ -36,9 +36,9 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 - [x] **Commit: Chores and Admin on Home and Handling.** *(manual)* — user-visible behaviour throughout.
 - [x] **Docs.** `CONTEXT.md`: Handling replaces Shop, Home adds Tasks, Task's UI words. `DESIGN.md`: Handle becomes Handling in its parts and labels. `ROADMAP.md`: this plan leaves Now. The vision's order of work marks step 1 done.
 - [x] **Commit: docs for Chores and Admin.** *(auto)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/46-chores-and-admin.md plans/done/46-chores-and-admin.md`.
-- [ ] **Commit: complete chores-and-admin milestone.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/46-chores-and-admin.md plans/done/46-chores-and-admin.md`.
+- [x] **Commit: complete chores-and-admin milestone.** *(auto)*
+- [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
 
