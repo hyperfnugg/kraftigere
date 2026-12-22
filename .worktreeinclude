@@ -1,0 +1,6 @@
+# Gitignored files Claude Code copies into each worktree it creates, so `npm run dev` there works
+# like in the main checkout. See https://code.claude.com/docs/en/worktrees
+# Real Gemini locally (GEMINI_PROJECT), see README.
+functions/.env.local
+# The dev Oda Link: a snapshot, which the worktree's dev server then keeps on its own.
+.oda-link.json
