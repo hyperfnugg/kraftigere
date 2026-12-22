@@ -15,11 +15,11 @@ The bar at the bottom of every screen, holding the Tabs. It is the only way to t
 _Look_: a row of equal square cells with 1px black borders, fixed to the bottom, above a `line` rule.
 
 **Tab**:
-One cell of the Tab Bar: the House (Home), whichever tab in More was open last, from More, Back or a link ("Handle" until one is, and kept on the device), and the Dots (More).
+One cell of the Tab Bar: the House (Home), whichever tab in More was open last, from More, Back or a link ("Handling" until one is, and kept on the device), and the Dots (More).
 _Look_: black text on white; the Current Tab is inverted.
 
 **More**:
-The popover from the Dots in the Tab Bar, holding the Avatar and the tabs: Handle, Middag and Oda.
+The popover from the Dots in the Tab Bar, holding the Avatar and the tabs: Handling, Middag and Oda.
 _UI_: "Mer" (its label)
 _Look_: a square white box with a 1px black border, no shadow, its tabs as full-width Buttons.
 _Avoid_: Menu (that's the week's dinners), overflow
@@ -43,7 +43,7 @@ _Look_: no box; a `text-lg` black heading over its content.
 _Avoid_: card, panel
 
 **Fold**:
-A Section that opens in place when its heading is tapped (a `<details>`), like the checked Entries on Handle.
+A Section that opens in place when its heading is tapped (a `<details>`), like the checked Entries on Handling.
 _Look_: a Section whose heading starts with a Chevron (`<FoldMark>`), pointing right while folded and down while open.
 
 ### Lists
@@ -76,10 +76,10 @@ The Pot in a Detail saying an Entry came from Middag; tapping it opens which din
 _Look_: an Icon in `muted`.
 
 **Grip**:
-The up-and-down arrow at the end of a Row on Handle, dragged to change the Store Order.
+The up-and-down arrow at the end of a Groceries Row on Handling, dragged to change the Store Order.
 _UI_: "Flytt" (its label)
 _Look_: a bare Icon in a 44px square, like an Icon Button. It reaches into the Row's padding, so it doesn't make the Row taller than one on Hjem.
-_Avoid_: handle (Handle is a tab)
+_Avoid_: handle (it reads like Handling, a tab)
 
 ### Fields
 
@@ -221,7 +221,7 @@ No other colour is added for decoration, grouping or success. If something needs
 
 ### Going back
 
-**A Chevron with a word goes up a level; Back goes to where you were.** "Meny", after a Chevron, on a Recipe opens its week's Menu even when the Recipe was opened from Handle, while the browser's or phone's Back returns to Handle. Back also steps out of what covers the screen: Iverksett, the Oda Order's Pack Counts, a Dialog. It doesn't close what opens in place, such as More, a Note or a day's editor.
+**A Chevron with a word goes up a level; Back goes to where you were.** "Meny", after a Chevron, on a Recipe opens its week's Menu even when the Recipe was opened from Handling, while the browser's or phone's Back returns to Handling. Back also steps out of what covers the screen: Iverksett, the Oda Order's Pack Counts, a Dialog. It doesn't close what opens in place, such as More, a Note or a day's editor.
 
 Exceptions:
 
@@ -235,7 +235,7 @@ Square corners everywhere (except the Avatar). Borders are 1px `black`; hairline
 ### Copy
 
 - Norwegian bokmål, in sentence case: "Fyll handlekurven", not "Fyll Handlekurven".
-- Labels are verbs for actions ("Legg til", "Iverksett") and nouns for places ("Handle", "Middag").
+- Labels are verbs for actions ("Legg til", "Iverksett") and nouns for places ("Handling", "Middag").
 - Busy and Status texts end in " …" with a space, and say what's happening: "Finner Oda-produkter …".
 - Error Lines say what failed and what to do, without apologising.
 - Domain words follow the _UI_ lines in `CONTEXT.md`.

@@ -94,6 +94,6 @@ Oda and Middag only deal with Groceries.
 
 ## Order of work
 
-1. **Tasks with categories.** Moving after adding, tints, and Handling with its filters. Chores and Admin only, since Reminders need Personal.
+1. ~~**Tasks with categories.** Moving after adding, tints, and Handling with its filters. Chores and Admin only, since Reminders need Personal.~~ Done in [plan 46](../../plans/done/46-chores-and-admin.md).
 2. **Priority.** Dragging and "Ny".
 3. **Personal, then Reminders**, with the top two on Home.

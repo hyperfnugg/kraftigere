@@ -33,9 +33,9 @@ The first step of [the Tasks vision](../../docs/vision/tasks.md): Chores (Fiks) 
 - [x] **Sign-in refusal** says who to ask without "admin", worded on the dev server, and the Maintainer's UI line in `CONTEXT.md` follows.
 - [x] **Try it on the dev server**, iterating on feedback: the shades and how far the tint goes, the move buttons' place on the Row, the grouped view on Handling, and the refusal's wording. Skipped in AFK mode. *(user)*
 - [x] **Tests.** Unit tests for where added text goes and for suggestions over Wares and Task names (`tests/unit/`). A new `tests/e2e/tasks.spec.ts`: add new text and move it to Fiks, add it again and it goes to Fiks without buttons, the Ware gone after moving, a waiting Task going on top of New, closed, with focus in the field, moving back to Varer, filtering and checking off on Handling. Update `hjem.spec.ts`, `handle.spec.ts` and `app.spec.ts` for the new names. Then `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e run.
-- [ ] **Commit: Chores and Admin on Home and Handling.** *(manual)* — user-visible behaviour throughout.
-- [ ] **Docs.** `CONTEXT.md`: Handling replaces Shop, Home adds Tasks, Task's UI words. `DESIGN.md`: Handle becomes Handling in its parts and labels. `ROADMAP.md`: this plan leaves Now. The vision's order of work marks step 1 done.
-- [ ] **Commit: docs for Chores and Admin.** *(auto)*
+- [x] **Commit: Chores and Admin on Home and Handling.** *(manual)* — user-visible behaviour throughout.
+- [x] **Docs.** `CONTEXT.md`: Handling replaces Shop, Home adds Tasks, Task's UI words. `DESIGN.md`: Handle becomes Handling in its parts and labels. `ROADMAP.md`: this plan leaves Now. The vision's order of work marks step 1 done.
+- [x] **Commit: docs for Chores and Admin.** *(auto)*
 - [ ] **Move plan to `plans/done/`.** `git mv plans/active/46-chores-and-admin.md plans/done/46-chores-and-admin.md`.
 - [ ] **Commit: complete chores-and-admin milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.

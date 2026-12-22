@@ -33,14 +33,19 @@ _UI_: "Basisvare"
 _Avoid_: Favourite, regular, item
 
 **Store Order**:
-Where a Ware sits in the store, so Handle lists Entries in the order the Family walks it. It belongs to the Ware, not the Entry, so a Ware added again goes back to its place. A new Ware comes last. A Family Member sets it by dragging on Handle.
+Where a Ware sits in the store, so Handling lists Groceries in the order the Family walks it. It belongs to the Ware, not the Entry, so a Ware added again goes back to its place. A new Ware comes last. A Family Member sets it by dragging on Handle.
 _UI_: not named; the drag handle says "Flytt"
 _Avoid_: Sort order, position, aisle
 
 **Task**:
 An Entry for something to do rather than buy, with no Ware. Its category is Reminder, Chore or Admin, and it has a priority among the others of that category.
-_UI_: "oppgave"
+_UI_: "oppgave", never shown: a Task is told by its category's colour, and moved with buttons named "Varer", "Fiks" and "Admin"
 _Avoid_: To-do, item
+
+**Task name**:
+The text of a Task and the category it went to last, so the same text goes there when added again. When text is also a Ware, the one added or moved most recently wins.
+_UI_: not shown; Task names are suggested as the add field is typed in
+_Avoid_: Template, saved task
 
 **Reminder**:
 A Task for something small to do when the chance comes, such as "ring tannlegen", so it stays in sight instead of waiting for a session. Reminders are always Personal.
@@ -151,19 +156,19 @@ _Avoid_: Stale, dirty
 ### Tabs
 
 **Home**:
-The tab for "quick, before I forget": adding to Groceries and editing it, never checking off.
+The tab for "quick, before I forget": adding Groceries and Tasks from one field, editing Groceries, and moving what was just added to its category, never checking off.
 _UI_: ⌂, read out as "Hjem"
 _Avoid_: Add, inbox
 
 **Meals**:
 The tab for what's for dinner: planning the Menus of this week and next, and cooking from their Recipes. Earlier weeks that have a Menu can be looked back at. A week runs Monday to Sunday and is the ISO week.
-_UI_: "Middag", behind ⋮ in the tab bar with Handle and Oda, with weeks labelled like "Uke 44 · 26. okt–1. nov"
+_UI_: "Middag", behind ⋮ in the tab bar with Handling and Oda, with weeks labelled like "Uke 44 · 26. okt–1. nov"
 _Avoid_: Week (the tab's old name), planner, calendar
 
-**Shop**:
-The tab for "I'm in the store": Groceries with unchecked first and one tap to check off.
-_UI_: "Handle"
-_Avoid_: Store, buy
+**Handling**:
+The tab for doing what's on the Lists, one tap to check off: one category at a time, Groceries in Store Order with unchecked first and Tasks in the order added, or with none chosen, everything grouped by category. It opens on Groceries at every app start.
+_UI_: "Handling", with "Varer", "Fiks" and "Admin" to choose a category
+_Avoid_: Shop and Handle (its old names), store, buy
 
 ### Oda
 
@@ -194,7 +199,7 @@ _Avoid_: Oda login, integration
 
 **Oda Order**:
 Getting Groceries Entries a Family Member chooses into their Basket, in three steps: an Oda Product for each Entry's Ware, the Pack Counts, then filling the Basket, which checks off those Entries. Filling is all or nothing. It ends with the handover: Kraft is done, and the Family Member goes on to order in Oda, never in Kraft, which doesn't follow it. Groceries stays open to everyone throughout, and two Family Members may each have one under way. An Entry someone else has checked off by then is skipped.
-_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Handle and Middag, and "Fyll handlekurven" fills the Basket
+_UI_: "odabestilling"; its tab "Oda", behind ⋮ with Handling and Middag, and "Fyll handlekurven" fills the Basket
 _Avoid_: Checkout, basket run, sync
 
 **Off Sale**:

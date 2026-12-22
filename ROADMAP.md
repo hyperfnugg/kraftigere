@@ -4,7 +4,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- [Chores and Admin next to Groceries](plans/active/46-chores-and-admin.md), the first step of [Tasks](docs/vision/tasks.md).
 - [Renaming Wares on Home](plans/active/47-rename-wares.md), a taken name refused for now.
 
 ## Next
