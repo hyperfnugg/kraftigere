@@ -25,10 +25,10 @@ The second step of [the Tasks vision](../../docs/vision/tasks.md): each category
 - [x] **Try it on the dev server**, iterating on feedback: how "Ny" looks, and whether tapping a Row marked "Ny" should only clear the mark. Skipped in AFK mode. *(user)*
 - [x] **Tests.** `tests/e2e/tasks.spec.ts`: a new Task on top marked "Ny", dragging clears the mark and holds after a reload, a tap clears it without checking off, a move marks it again. Then `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e run.
 - [x] **Commit: priority for Tasks.** *(manual)* — security rules and user-visible behaviour.
-- [ ] **Docs.** `CONTEXT.md`: Task's priority and Handling's order. `DESIGN.md`: the Grip on Tasks, and "Ny". `ROADMAP.md`: this leaves Now. The vision marks step 2 done.
-- [ ] **Commit: docs for Task priority.** *(auto)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/XX-task-priority.md plans/done/XX-task-priority.md`.
-- [ ] **Commit: complete task-priority milestone.** *(auto)*
+- [x] **Docs.** `CONTEXT.md`: Task's priority and Handling's order. `DESIGN.md`: the Grip on Tasks, and "Ny". `ROADMAP.md`: this leaves Now. The vision marks step 2 done.
+- [x] **Commit: docs for Task priority.** *(auto)*
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-task-priority.md plans/done/XX-task-priority.md`.
+- [x] **Commit: complete task-priority milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
