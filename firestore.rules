@@ -103,8 +103,45 @@ service cloud.firestore {
                getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.lastAddedAt == request.time));
     }
 
+    // Renaming a Ware gives its Entries the Ware's name after the batch. A new spelling changes only
+    // the text; a move to a new id changes the Ware too.
+    function isEntryRename(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return after.kind == 'groceries' && changed.hasAny(['text']) && changed.hasOnly(['ware', 'text']) &&
+             getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.name == after.text;
+    }
+
     function isWareName(name) {
       return name is string && name.size() >= 1 && name.size() <= 100;
+    }
+
+    // A name's Ware id, as wareId in src/entries.ts makes it from a name already cleaned of stray
+    // spaces. "/" can't be in an id. lower() only lowers A to Z, so the other capitals a name is
+    // likely to have are lowered by hand.
+    function isNameOf(name, wareId) {
+      return isWareName(name) &&
+             name.lower().replace('Æ', 'æ').replace('Ø', 'ø').replace('Å', 'å').replace('Ä', 'ä')
+                 .replace('Ö', 'ö').replace('Ü', 'ü').replace('É', 'é').replace('È', 'è')
+                 .replace('/', '∕') == wareId;
+    }
+
+    // A rename to another id moves the Ware, as three writes in one transaction: the new Ware, a
+    // copy of the old one but for its name and renamedFrom; renames/<old id>, which says where it
+    // went, as rules can't find the new id on their own; and the old one's delete. Each requires
+    // the others, so neither half passes alone.
+    function isMovedWare(wareId, data) {
+      let old = /databases/$(database)/documents/wares/$(data.renamedFrom);
+      return isNameOf(data.name, wareId) &&
+             exists(old) && !existsAfter(old) &&
+             data.diff(get(old).data).affectedKeys().hasOnly(['name', 'renamedFrom']);
+    }
+
+    // The new Ware must not exist before the transaction: the renames document stays, and would
+    // otherwise let a Ware made later with the old name be deleted on its own.
+    function isMovedAway(wareId) {
+      let to = getAfter(/databases/$(database)/documents/renames/$(wareId)).data.to;
+      return !exists(/databases/$(database)/documents/wares/$(to)) &&
+             getAfter(/databases/$(database)/documents/wares/$(to)).data.renamedFrom == wareId;
     }
 
     // The Oda Product a Ware points to: Oda's id, its name and pack text as Oda gave them, and
@@ -126,6 +163,7 @@ service cloud.firestore {
     // sits in the store, is a number on the scale of epoch millis.
     match /wares/{wareId} {
       allow read: if isFamily();
+      allow create: if isFamily() && isMovedWare(wareId, request.resource.data);
       allow create: if isFamily() &&
                        request.resource.data.keys().hasOnly(['name', 'addCount', 'lastAddedAt', 'usuallyAtHome', 'order']) &&
                        request.resource.data.keys().hasAll(['name', 'addCount']) &&
@@ -152,12 +190,25 @@ service cloud.firestore {
                          request.resource.data.get('neverOda', true) == true) ||
                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['order']) &&
                          request.resource.data.order is number));
+      // A new spelling of the same name.
+      allow update: if isFamily() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) &&
+                       isNameOf(request.resource.data.name, wareId);
+      allow delete: if isFamily() && isMovedAway(wareId);
       // Moving new text to a Task deletes the Ware its add created: added once, with no Oda
       // Product, in the batch that sets its Task name.
       allow delete: if isFamily() &&
                        resource.data.addCount == 1 &&
                        !('oda' in resource.data) &&
                        getAfter(/databases/$(database)/documents/taskNames/$(wareId)).data.at == request.time;
+    }
+
+    // Where a renamed Ware went, by its old id. Kept as a trace.
+    match /renames/{wareId} {
+      allow read: if isFamily();
+      allow create, update: if isFamily() &&
+                               request.resource.data.keys().hasOnly(['to']) &&
+                               getAfter(/databases/$(database)/documents/wares/$(request.resource.data.to)).data.renamedFrom == wareId;
     }
 
     // A remembered match, keyed on an Ingredient's normalized wording: the Ware (by id)
@@ -192,7 +243,8 @@ service cloud.firestore {
       allow create: if isFamily() && isNewEntry(request.resource.data);
       allow update: if isFamily() && isKind(request.resource.data.kind) &&
                        (isEntryUpdate(resource.data, request.resource.data) ||
-                        isMove(resource.data, request.resource.data));
+                        isMove(resource.data, request.resource.data) ||
+                        isEntryRename(resource.data, request.resource.data));
     }
 
     // Guidelines: one text for the Family. updatedAt is when it last changed, for Outdated.
