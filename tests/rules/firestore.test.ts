@@ -490,6 +490,121 @@ describe('/wares', () => {
   })
 })
 
+describe('renaming a Ware', () => {
+  const old = { name: 'løk', addCount: 3, lastAddedAt: Timestamp.fromMillis(1000), order: 1500, usuallyAtHome: true, neverOda: true, oda: { id: 1, name: 'Gul løk', packText: '' } }
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wares/løk'), old)
+      await setDoc(doc(ctx.firestore(), 'entries/l1'), { kind: 'groceries', text: 'løk', ware: 'løk', checked: false, createdAt: Timestamp.now(), note: 'to' })
+      await setDoc(doc(ctx.firestore(), 'matches/kepaløk'), { wording: 'kepaløk', ware: 'løk' })
+    })
+  })
+
+  // What renameWare writes when the id changes. Each part can be changed, or left out with null.
+  function move({
+    from = 'løk',
+    to = 'løk, gul',
+    ware = { ...old, name: to, renamedFrom: from } as object | null,
+    trace = { to } as object | null,
+    remove = true,
+    entry = { ware: to, text: to } as object | null,
+  } = {}) {
+    const db = member()
+    const batch = writeBatch(db)
+    if (ware) batch.set(doc(db, `wares/${to}`), ware)
+    if (trace) batch.set(doc(db, `renames/${from}`), trace)
+    if (remove) batch.delete(doc(db, `wares/${from}`))
+    if (entry) batch.update(doc(db, 'entries/l1'), entry)
+    return batch.commit()
+  }
+
+  function respell(name: string, text = name) {
+    const db = member()
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'wares/løk'), { name })
+    batch.update(doc(db, 'entries/l1'), { text })
+    return batch.commit()
+  }
+
+  test('a new spelling changes the name and the text of its Entries', async () => {
+    await assertSucceeds(respell('Løk'))
+    await assertSucceeds(respell('LØK'))
+  })
+
+  test('a new spelling with another id, or an Entry with other text, is refused', async () => {
+    await assertFails(respell('løk, gul'))
+    await assertFails(respell(''))
+    await assertFails(respell('Løk', 'LØK'))
+    await assertFails(updateDoc(doc(member(), 'wares/løk'), { name: 'Løk', order: 1 }))
+    await assertFails(updateDoc(doc(member(), 'entries/l1'), { text: 'Løk' }))
+  })
+
+  test('a move copies the Ware and repoints its Entries and matches', async () => {
+    const db = member()
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'wares/løk, gul'), { ...old, name: 'Løk, gul', renamedFrom: 'løk' })
+    batch.set(doc(db, 'renames/løk'), { to: 'løk, gul' })
+    batch.delete(doc(db, 'wares/løk'))
+    batch.update(doc(db, 'entries/l1'), { ware: 'løk, gul', text: 'Løk, gul' })
+    batch.update(doc(db, 'matches/kepaløk'), { ware: 'løk, gul' })
+    await assertSucceeds(batch.commit())
+  })
+
+  test('a moved Ware can be used, and moved on and back', async () => {
+    await assertSucceeds(move())
+    await assertSucceeds(updateDoc(doc(member(), 'wares/løk, gul'), { order: 2000 }))
+    await assertSucceeds(move({ from: 'løk, gul', to: 'løk', ware: { ...old, order: 2000, renamedFrom: 'løk, gul' } }))
+    await assertSucceeds(move({ ware: { ...old, order: 2000, name: 'løk, gul', renamedFrom: 'løk' } }))
+  })
+
+  test('a name with a slash moves to its id', async () => {
+    await assertSucceeds(move({ to: 'løk∕purre', ware: { ...old, name: 'Løk/purre', renamedFrom: 'løk' }, entry: { ware: 'løk∕purre', text: 'Løk/purre' } }))
+  })
+
+  test('a move onto a taken id is refused', async () => {
+    await assertFails(move({ to: 'milk' }))
+  })
+
+  test("a create that doesn't copy the old Ware, or has another id than its name, is refused", async () => {
+    await assertFails(move({ ware: { ...old, name: 'løk, gul', renamedFrom: 'løk', addCount: 4 } }))
+    await assertFails(move({ ware: { name: 'løk, gul', renamedFrom: 'løk', addCount: 3 } }))
+    await assertFails(move({ ware: { ...old, name: 'løk, gul', renamedFrom: 'løk', price: 10 } }))
+    await assertFails(move({ ware: { ...old, name: 'purre', renamedFrom: 'løk' }, entry: { ware: 'løk, gul', text: 'purre' } }))
+    await assertFails(move({ ware: { ...old, name: 'løk, gul', renamedFrom: 'nope' } }))
+  })
+
+  test('no part of a move passes without the others', async () => {
+    await assertFails(move({ remove: false }))
+    await assertFails(move({ trace: null }))
+    await assertFails(move({ ware: null, entry: null }))
+    await assertFails(move({ ware: null, trace: null, entry: null }))
+    await assertFails(move({ ware: null, remove: false, entry: null }))
+    await assertFails(move({ trace: { to: 'milk' } }))
+  })
+
+  test('a Ware added again with the old name cannot be deleted on its own', async () => {
+    await assertSucceeds(move())
+    await assertSucceeds(setDoc(doc(member(), 'wares/løk'), countedWare('løk')))
+    await assertFails(deleteDoc(doc(member(), 'wares/løk')))
+    await assertFails(move({ ware: null, entry: null }))
+  })
+
+  test("an Entry pointed at a Ware that doesn't exist, or with other text than its name, is refused", async () => {
+    await assertFails(updateDoc(doc(member(), 'entries/l1'), { ware: 'nope', text: 'nope' }))
+    await assertFails(move({ entry: { ware: 'løk, gul', text: 'løk' } }))
+    await assertFails(move({ entry: { ware: 'løk, gul', text: 'løk, gul', note: 'tre' } }))
+  })
+
+  test('a non-member cannot rename or read renames, and a rename stays', async () => {
+    await assertFails(updateDoc(doc(outsider(), 'wares/løk'), { name: 'Løk' }))
+    await assertFails(getDocs(collection(outsider(), 'renames')))
+    await assertSucceeds(move())
+    await assertSucceeds(getDoc(doc(member(), 'renames/løk')))
+    await assertFails(deleteDoc(doc(member(), 'renames/løk')))
+  })
+})
+
 describe('/matches', () => {
   test('a Family Member can read and write a remembered match, a non-member cannot', async () => {
     await assertSucceeds(setDoc(doc(member(), 'matches/helmelk'), { wording: 'helmelk', ware: 'milk' }))
