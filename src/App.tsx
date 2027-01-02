@@ -631,11 +631,19 @@ function Home({
   }
 
   // A tap outside the Row saves a new name. Before the tap's own action, which may leave Home. If
-  // it can't be saved, the Row stays open.
+  // it can't be saved, the Row stays open. Once the field shows why, another tap outside drops the
+  // name and closes the Row: a phone has no Esc.
   useEffect(() => {
     if (!rename) return
     function onClick(e: MouseEvent) {
-      if (!openRef.current || !e.composedPath().includes(openRef.current)) saveRename()
+      if (openRef.current && e.composedPath().includes(openRef.current)) return
+      if (!rename?.error) {
+        saveRename()
+        return
+      }
+      saveNote()
+      setOpen(null)
+      setRename(null)
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)

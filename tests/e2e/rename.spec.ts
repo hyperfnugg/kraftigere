@@ -86,12 +86,6 @@ test('a name another Ware has is refused, naming it, until another is given', as
   await expect(error).toBeVisible()
   await expect(field(page)).toHaveValue('LØK,  gul')
 
-  // Nor does a tap on another Row save it, or leave it.
-  await entry(page, 'ost').getByText('ost').click()
-  await expect(error).toBeVisible()
-  await expect(note(page)).toHaveCount(1)
-  expect(await wareNames()).toEqual(['Løk, gul', 'løk', 'ost'])
-
   // An empty name isn't saved either.
   await field(page).fill(' ')
   await expect(error).toHaveCount(0)
@@ -104,6 +98,32 @@ test('a name another Ware has is refused, naming it, until another is given', as
   await expect(names(page)).toHaveText(['purre', 'ost'])
   await expect(entry(page, 'ost').getByRole('textbox', { name: 'Notat' })).toBeVisible()
   await expect.poll(wareNames).toEqual(['Løk, gul', 'ost', 'purre'])
+})
+
+test('a tap outside with a taken name shows why, and another drops the name', async ({ page }) => {
+  await writeDoc('wares/purre', { name: { stringValue: 'purre' }, addCount: { integerValue: '0' } })
+  await signIn(page, MEMBERS[0])
+  for (const text of ['ost', 'løk']) await addEntry(page, text)
+  await startRename(page, 'løk')
+  await field(page).fill('purre')
+  const outside = page.getByPlaceholder('Hva trenger vi?')
+  await outside.click()
+  await expect(page.getByText('Det finnes allerede en vare som heter «purre»')).toBeVisible()
+  await expect(field(page)).toHaveValue('purre')
+  await outside.click()
+  await expect(field(page)).toHaveCount(0)
+  await expect(note(page)).toHaveCount(0)
+  await expect(names(page)).toHaveText(['løk', 'ost'])
+
+  // On another Row, the second tap opens that one.
+  await startRename(page, 'løk')
+  await field(page).fill('purre')
+  await entry(page, 'ost').getByText('ost').click()
+  await expect(field(page)).toHaveValue('purre')
+  await entry(page, 'ost').getByText('ost').click()
+  await expect(entry(page, 'ost').getByRole('textbox', { name: 'Notat' })).toBeVisible()
+  await expect(note(page)).toHaveCount(1)
+  expect(await wareNames()).toEqual(['løk', 'ost', 'purre'])
 })
 
 test('a tap on another tab saves the new name', async ({ page }) => {
