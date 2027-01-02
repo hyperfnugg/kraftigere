@@ -51,7 +51,7 @@ The Handle tab becomes **Handling**, which in Norwegian means both shopping and 
 
 - Each category of Task has its own order, changed by dragging as on Handle today. Groceries keep their Store Order.
 - **A new Task goes on top**, so it's seen straight away. The cost is accepted: a trivial new Reminder can push an important one off Home until someone drags it back.
-- **"Ny"** marks a Task nobody has prioritized yet. Dragging it or tapping anywhere on its Row clears the mark. It never clears with time. Groceries have no "Ny", since their order matters less.
+- **"Ny"** marks a Task nobody has prioritized yet. Dragging it or tapping anywhere on its Row clears the mark, and that tap checks it off only on the Box. It never clears with time. Groceries have no "Ny", since their order matters less.
 
 ## Checking off
 
@@ -95,5 +95,5 @@ Oda and Middag only deal with Groceries.
 ## Order of work
 
 1. ~~**Tasks with categories.** Moving after adding, tints, and Handling with its filters. Chores and Admin only, since Reminders need Personal.~~ Done in [plan 46](../../plans/done/46-chores-and-admin.md).
-2. **Priority.** Dragging and "Ny".
+2. ~~**Priority.** Dragging and "Ny".~~ Done in [Priority for Tasks](../../plans/done/XX-task-priority.md).
 3. **Personal, then Reminders**, with the top two on Home.

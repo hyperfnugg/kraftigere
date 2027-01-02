@@ -38,8 +38,8 @@ _UI_: not named; the drag handle says "Flytt"
 _Avoid_: Sort order, position, aisle
 
 **Task**:
-An Entry for something to do rather than buy, with no Ware. Its category is Reminder, Chore or Admin, and it has a priority among the others of that category.
-_UI_: "oppgave", never shown: a Task is told by its category's colour, and moved with buttons named "Varer", "Fiks" and "Admin"
+An Entry for something to do rather than buy, with no Ware. Its category is Reminder, Chore or Admin, and it has a priority among the others of that category, set by dragging on Handling. A new Task, or one moved to another category, goes on top, and is marked until someone prioritizes it by dragging it or tapping its Row.
+_UI_: "oppgave", never shown: a Task is told by its category's colour, and moved with buttons named "Varer", "Fiks" and "Admin"; the mark is "Ny"
 _Avoid_: To-do, item
 
 **Task name**:
@@ -166,7 +166,7 @@ _UI_: "Middag", behind ⋮ in the tab bar with Handling and Oda, with weeks labe
 _Avoid_: Week (the tab's old name), planner, calendar
 
 **Handling**:
-The tab for doing what's on the Lists, one tap to check off: one category at a time, Groceries in Store Order with unchecked first and Tasks in the order added, or with none chosen, everything grouped by category. It opens on Groceries at every app start.
+The tab for doing what's on the Lists, one tap to check off: one category at a time, Groceries in Store Order with unchecked first and Tasks by priority, or with none chosen, everything grouped by category. It opens on Groceries at every app start.
 _UI_: "Handling", with "Varer", "Fiks" and "Admin" to choose a category
 _Avoid_: Shop and Handle (its old names), store, buy
 

@@ -77,10 +77,16 @@ The Pot in a Detail saying an Entry came from Middag; tapping it opens which din
 _Look_: an Icon in `muted`.
 
 **Grip**:
-The up-and-down arrow at the end of a Groceries Row on Handling, dragged to change the Store Order.
+The up-and-down arrow at the end of an unchecked Row on Handling, dragged to change the Store Order of Groceries or the priority of a Task.
 _UI_: "Flytt" (its label)
 _Look_: a bare Icon in a 44px square, like an Icon Button. It reaches into the Row's padding, so it doesn't make the Row taller than one on Hjem.
 _Avoid_: handle (it reads like Handling, a tab)
+
+**Ny**:
+The mark before the Grip of a Task on Handling that nobody has prioritized. Dragging the Row or tapping it clears the mark; that tap doesn't check the Task off unless it's on the Box. Not shown on Hjem.
+_UI_: "Ny"
+_Look_: bold `text-base` in the category's full shade.
+_Avoid_: New (that is what was just added on Hjem)
 
 ### Fields
 
@@ -170,7 +176,7 @@ _Look_: a 2px black outline.
 
 **Dragging**:
 The Row being moved by its Grip.
-_Look_: a white copy of the Row with a 2px black outline follows the finger; where it would land, the Row's slot stays open, empty and `subtle`, and the other Rows jump to make room.
+_Look_: a copy of the Row, white or in its Task's tint, with a 2px black outline follows the finger; where it would land, the Row's slot stays open, empty and `subtle`, and the other Rows jump to make room.
 
 **Offline**:
 The app has no network; changes are saved when it's back.
@@ -204,13 +210,13 @@ Only the colours in the `@theme` of `src/index.css` exist. Each has one job:
 | `chore` (`-pale`) | Chores (Fiks) |
 | `admin` (`-pale`) | Admin |
 
-A category of Task has a colour, so Tasks are told apart without reading: the pale shade fills its Rows and Suggestions behind black text, and its buttons have the pale shade with a border and text in the full shade, which fills only Handling's selected filter, behind white text. Varer's button is black on white. Groceries stay uncoloured.
+A category of Task has a colour, so Tasks are told apart without reading: the pale shade fills its Rows and Suggestions behind black text, and its buttons have the pale shade with a border and text in the full shade, which fills only Handling's selected filter, behind white text. "Ny" is in the full shade too. Varer's button is black on white. Groceries stay uncoloured.
 
 No other colour is added for decoration, grouping or success. If something needs to stand out without needing attention, use weight, inversion or position instead.
 
 ### Type
 
-`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button and the Week Switcher's dates, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for a Recipe's name, `text-2xl` only for the Icon in an Icon Button or Icon Box. Bold is for Section headings, the Week Switcher, and Names that must stand out (a line that blocks the Main Action). No titles on screens.
+`system-ui` throughout. Sizes come from the theme: `text-sm` only for a `small` Button and the Week Switcher's dates, `text-base` for nearly everything, `text-lg` for Section headings and the Week Switcher, `text-xl` for a Recipe's name, `text-2xl` only for the Icon in an Icon Button or Icon Box. Bold is for Section headings, the Week Switcher, "Ny", and Names that must stand out (a line that blocks the Main Action). No titles on screens.
 
 ### Space and layout
 

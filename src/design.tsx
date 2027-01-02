@@ -62,9 +62,9 @@ function Term({ name, children, note }: { name: string; children: ReactNode; not
   )
 }
 
-function Row({ name, detail, pot, checked, dragging, grip }: { name: string; detail?: string; pot?: string; checked?: boolean; dragging?: boolean; grip?: boolean }) {
+function Row({ name, detail, pot, checked, dragging, grip, isNew }: { name: string; detail?: string; pot?: string; checked?: boolean; dragging?: boolean; grip?: boolean; isNew?: boolean }) {
   return (
-    <li className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${checked ? 'opacity-40' : ''} ${dragging ? 'outline-2 -outline-offset-2 outline-black' : ''}`}>
+    <li className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${checked ? 'opacity-40' : ''} ${isNew ? '-mx-2 bg-chore-pale px-2' : ''} ${dragging ? 'outline-2 -outline-offset-2 outline-black' : ''}`}>
       <label className="flex min-w-0 flex-1 items-center gap-3">
         <input type="checkbox" defaultChecked={checked} className="size-5 shrink-0" />
         <span className={`min-w-0 wrap-anywhere ${checked ? 'line-through' : ''}`}>
@@ -77,6 +77,7 @@ function Row({ name, detail, pot, checked, dragging, grip }: { name: string; det
             </span>
           )}
         </span>
+        {isNew && <span className="ml-auto shrink-0 text-base font-bold text-chore">Ny</span>}
       </label>
       {grip && (
         <IconButton aria-label={`Flytt ${name}`} className="cursor-grab">
@@ -220,12 +221,13 @@ function Specimen() {
         </div>
       </Term>
 
-      <Term name="Row · Box · Name · Detail · Source Mark · Grip" note="At least 44px, a line hairline below. Long words wrap.">
+      <Term name="Row · Box · Name · Detail · Source Mark · Grip · Ny" note="At least 44px, a line hairline below. Long words wrap.">
         <ul>
           <Row name="løk, gul" pot="300 g (2,5 stk)" grip />
           <Row name="hvitløk" detail="ingen liker dette produktet" pot="12 g" grip />
           <Row name="ost, mozzarella, revet" pot="150 g" grip dragging />
           <Row name="atteatteatteatteatteatteatteatteatteatteatteatte" detail="lang notat som brytes" grip />
+          <Row name="rense sluk" grip isNew />
           <Row name="melk" checked />
         </ul>
       </Term>

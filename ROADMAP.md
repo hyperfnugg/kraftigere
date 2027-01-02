@@ -4,11 +4,9 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- [Priority for Tasks](plans/active/XX-task-priority.md): dragging, new ones on top and marked "Ny".
-
 ## Next
 
-Tasks, after Chores and Admin, in this order. See [the vision](docs/vision/tasks.md).
+Tasks, after Chores, Admin and their priority. See [the vision](docs/vision/tasks.md).
 
 - Personal Entries, then Reminders, with the top two on Home.
 
