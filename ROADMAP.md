@@ -30,7 +30,7 @@ Other:
 
 ### Duplicate Wares
 
-- Merging Wares on Home: renaming to a name already in use merges the two, with their Entries, counts and matches, instead of the Error Line from [renaming](plans/active/47-rename-wares.md); autocomplete over all Wares in the rename field.
+- Merging Wares on Home: renaming to a name already in use merges the two, with their Entries, counts and matches, instead of the Error Line from [renaming](plans/done/47-rename-wares.md); autocomplete over all Wares in the rename field.
 - Aliases: a Ware's other names, kept in `matches`, listed on the Ware and removable, used when typing on Home and given to the AI at Iverksett.
 - Autocomplete over all Wares when changing a line's Ware at Iverksett.
 - "Ny vare" on Iverksett lines that would create a Ware, with the AI's closest existing Ware one tap away.
