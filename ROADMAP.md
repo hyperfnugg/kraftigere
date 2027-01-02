@@ -4,8 +4,6 @@ Where Kraft is heading. It changes often. Ideas are one line each, cheap to add 
 
 ## Now
 
-- [Renaming Wares on Home](plans/active/47-rename-wares.md), a taken name refused for now.
-
 ## Next
 
 Tasks, after Chores and Admin, in this order. See [the vision](docs/vision/tasks.md).

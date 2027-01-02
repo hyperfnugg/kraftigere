@@ -29,8 +29,8 @@ A Ware's name can be changed from its opened Row on Home, for the rare typo or a
 - [ ] **Try it on the dev server**, iterating on feedback: how the Name shows it can be tapped, where the field sits next to Fjern and the Note, and the Error Line's wording. Skipped in AFK mode. *(user)* Left open when the plan moved to done: to try from the pull request, before merging.
 - [x] **Tests.** Unit tests for when a rename is a spelling change and when it moves (`tests/unit/`). A new `tests/e2e/rename.spec.ts`: a change of case, a move that keeps the Note, Store Order and Oda Product, a move onto a taken name refused with the Error Line, Esc keeping the old name, and the Row closing on a tap outside. Update `hjem.spec.ts` and `note.spec.ts` where they tap the Name to close a Row. Then `npx tsc -b`, `npm run lint`, `npm run test:unit`, `npm run test:rules` and the full e2e run.
 - [x] **Commit: renaming Wares on Home.** *(manual)* — user-visible behaviour, and moves of Firestore documents.
-- [ ] **Docs.** `CONTEXT.md`: a Ware can be renamed, and a taken name is refused. `ROADMAP.md`: this plan leaves Now.
-- [ ] **Commit: docs for renaming Wares.** *(auto)*
+- [x] **Docs.** `CONTEXT.md`: a Ware can be renamed, and a taken name is refused. `ROADMAP.md`: this plan leaves Now.
+- [x] **Commit: docs for renaming Wares.** *(auto)*
 - [ ] **Move plan to `plans/done/`.** `git mv plans/active/47-rename-wares.md plans/done/47-rename-wares.md`.
 - [ ] **Commit: complete rename-wares milestone.** *(auto)*
 - [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
