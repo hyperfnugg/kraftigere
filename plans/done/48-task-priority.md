@@ -29,7 +29,7 @@ The second step of [the Tasks vision](../../docs/vision/tasks.md): each category
 - [x] **Commit: docs for Task priority.** *(auto)*
 - [x] **Move plan to `plans/done/`.** `git mv plans/active/XX-task-priority.md plans/done/XX-task-priority.md`.
 - [x] **Commit: complete task-priority milestone.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+- [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
 
