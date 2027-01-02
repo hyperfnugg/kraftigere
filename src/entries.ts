@@ -12,12 +12,15 @@ import {
   getDoc,
   getDocFromCache,
   getDocFromServer,
+  getDocsFromServer,
   increment,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
@@ -307,6 +310,48 @@ export function moveEntry(entry: Entry, kind: Kind, wares: Ware[], dropWare = fa
     if (dropWare && entry.kind === 'groceries') batch.delete(doc(db, 'wares', entry.ware))
   }
   return batch.commit()
+}
+
+// Whether a new name gives the Ware another id. If not, it's only spelt differently.
+export const changesId = (ware: Ware, name: string) => wareId(name) !== ware.id
+
+// Another Ware has the name already. `existing` is how that one is spelt.
+export class NameTaken extends Error {
+  existing: string
+  constructor(existing: string) {
+    super(`Name taken: ${existing}`)
+    this.existing = existing
+  }
+}
+
+// Renames a Ware, and its Entries with it. A new spelling is saved offline like other changes. A
+// name with another id moves the Ware, its Entries and its matches there, which needs the network,
+// and throws NameTaken if a Ware has that id.
+export async function renameWare(ware: Ware, name: string, entries: Entry[]) {
+  const from = doc(db, 'wares', ware.id)
+  if (!changesId(ware, name)) {
+    const batch = writeBatch(db)
+    batch.update(from, { name })
+    for (const e of entries) if (isGroceries(e) && e.ware === ware.id) batch.update(doc(db, 'entries', e.id), { text: name })
+    return batch.commit()
+  }
+  const id = wareId(name)
+  const to = doc(db, 'wares', id)
+  // A transaction can't query, so what points to the Ware is found first and read again in it.
+  const [entryDocs, matchDocs] = await Promise.all(
+    ['entries', 'matches'].map(async (c) => (await getDocsFromServer(query(collection(db, c), where('ware', '==', ware.id)))).docs),
+  )
+  return runTransaction(db, async (tx) => {
+    const [old, taken, ...pointing] = await Promise.all([from, to, ...[...entryDocs, ...matchDocs].map((d) => d.ref)].map((ref) => tx.get(ref)))
+    if (taken.exists()) throw new NameTaken(taken.get('name'))
+    if (!old.exists()) throw new Error(`No Ware ${ware.id}`)
+    tx.set(to, { ...old.data(), name, renamedFrom: ware.id })
+    tx.set(doc(db, 'renames', ware.id), { to: id })
+    tx.delete(from)
+    for (const d of pointing) {
+      if (d.get('ware') === ware.id) tx.update(d.ref, d.ref.parent.id === 'entries' ? { ware: id, text: name } : { ware: id })
+    }
+  })
 }
 
 // Checking off records when, so Checked Entries can be removed after shopping.

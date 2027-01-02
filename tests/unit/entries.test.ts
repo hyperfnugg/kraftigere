@@ -5,6 +5,7 @@ import {
   type TaskKind,
   type TaskName,
   type Ware,
+  changesId,
   dropOrders,
   inStoreOrder,
   kindOf,
@@ -34,6 +35,21 @@ describe('typedName', () => {
     expect(typedName('Lettmelk 0,5%')).toBe('Lettmelk 0,5%')
     expect(typedName('Egg (store)')).toBe('Egg (store)')
     expect(typedName('crème  fraîche')).toBe('crème fraîche')
+  })
+})
+
+describe('changesId', () => {
+  const ware: Ware = { id: 'løk', name: 'løk', addCount: 1 }
+
+  test('a change of case or spacing is the same Ware', () => {
+    expect(changesId(ware, 'Løk')).toBe(false)
+    expect(changesId(ware, ' LØK ')).toBe(false)
+    expect(changesId({ id: 'løk, gul', name: 'løk, gul', addCount: 1 }, 'Løk,  gul')).toBe(false)
+  })
+
+  test('any other name moves it', () => {
+    expect(changesId(ware, 'løk, gul')).toBe(true)
+    expect(changesId(ware, 'lok')).toBe(true)
   })
 })
 

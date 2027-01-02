@@ -64,8 +64,9 @@ The checkbox at the start of a Row. Ticked when its Entry is Checked.
 _Look_: the browser's checkbox, sized up to 1.25rem.
 
 **Name**:
-What a Row is about, such as the Ware's name: the first text in the Row.
-_Look_: black, `text-lg`, on every screen.
+What a Row is about, such as the Ware's name: the first text in the Row. In an opened Row on Hjem, a Ware's Name is a Text Button that renames it, and a tap on it no longer closes the Row: it gives way to a field holding the name. Enter or a tap outside the Row saves, and Esc puts the old name back.
+_UI_: "Endre navn" (the button's label), "Navn" (the field's)
+_Look_: black, `text-lg`, on every screen; underlined while it renames.
 
 **Detail**:
 Everything secondary in a Row after its Name: the Source Mark, the Note, the amount. Parts are separated by " · ".
