@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MEMBERS, addEntry, chip, entry, listDocs, names, openTab, readDoc, reset, seed, signIn } from './helpers'
+import { MEMBERS, addEntry, chip, drag, entry, listDocs, names, openTab, readDoc, reset, seed, signIn } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -104,14 +104,14 @@ test('Handling filters by category, and shows everything grouped when none is ch
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(entry(page, 'melk')).toBeVisible()
   await filter(page, 'Admin').click()
-  await expect(page.getByRole('listitem')).toHaveText(['søke barnehage'])
+  await expect(page.getByRole('listitem')).toHaveText(['søke barnehageNy'])
   await expect(entry(page, 'søke barnehage')).toHaveClass(/bg-admin-pale/)
 
   // The chosen one again: everything, under a heading per category.
   await filter(page, 'Admin').click()
   await expect(filter(page, 'Admin')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('heading')).toHaveText(['Varer', 'Fiks', 'Admin'])
-  await expect(page.getByRole('listitem')).toHaveText(['melk', 'male gjerde', 'søke barnehage'])
+  await expect(page.getByRole('listitem')).toHaveText(['melk', 'male gjerdeNy', 'søke barnehageNy'])
 
   // Kept while another tab is open.
   await openTab(page, 'Hjem')
@@ -128,4 +128,68 @@ test('known text adds as before, with no buttons', async ({ page }) => {
   await addEntry(page, 'melk')
   await expect(entry(page, 'melk').getByRole('button', { name: /^(Varer|Fiks|Admin)$/ })).toHaveCount(0)
   await expect.poll(() => kinds('melk')).toEqual(['groceries'])
+})
+
+test('new Tasks go on top marked "Ny", until dragged or tapped, and the order holds after a reload', async ({ page }) => {
+  await signIn(page, MEMBERS[0])
+  for (const text of ['rense sluk', 'male gjerde', 'skifte dekk']) {
+    await addEntry(page, text)
+    await kindButton(page, text, 'Fiks').click()
+  }
+  await openTab(page, 'Handling')
+  await filter(page, 'Fiks').click()
+  const rows = page.getByRole('listitem')
+  await expect(rows).toHaveText(['skifte dekkNy', 'male gjerdeNy', 'rense slukNy'])
+
+  // Dragging clears the mark of the dragged one only.
+  await drag(page, 'rense sluk', 'skifte dekk')
+  await expect(rows).toHaveText(['rense sluk', 'skifte dekkNy', 'male gjerdeNy'])
+
+  // A tap beside the Box clears the mark, and only the next one checks off.
+  const box = entry(page, 'male gjerde').getByRole('checkbox')
+  await entry(page, 'male gjerde').getByText('male gjerde').click()
+  await expect(rows).toHaveText(['rense sluk', 'skifte dekkNy', 'male gjerde'])
+  await expect(box).not.toBeChecked()
+  await entry(page, 'male gjerde').getByText('male gjerde').click()
+  await expect(box).toBeChecked()
+
+  // The Box checks off one marked "Ny" at once.
+  await entry(page, 'skifte dekk').getByRole('checkbox').click()
+  await expect(entry(page, 'skifte dekk').getByRole('checkbox')).toBeChecked()
+  await expect(rows).toHaveText(['rense sluk', 'skifte dekk', 'male gjerde'])
+
+  // Saved, not only shown.
+  await expect
+    .poll(async () => (await listDocs('entries')).filter((e: { prioritized?: object }) => e.prioritized).length)
+    .toBe(3)
+  await page.reload()
+  await openTab(page, 'Handling')
+  await filter(page, 'Fiks').click()
+  await expect(rows).toHaveText(['rense sluk', 'skifte dekk', 'male gjerde'])
+})
+
+test('a Task moved to another category goes on top there, marked "Ny" again', async ({ page }) => {
+  await signIn(page, MEMBERS[0])
+  for (const [text, kind] of [
+    ['vaske bil', 'Fiks'],
+    ['betale strøm', 'Admin'],
+  ]) {
+    await addEntry(page, text)
+    await kindButton(page, text, kind).click()
+  }
+  await openTab(page, 'Handling')
+  await filter(page, 'Fiks').click()
+  await entry(page, 'vaske bil').getByText('vaske bil').click()
+  await expect(page.getByRole('listitem')).toHaveText(['vaske bil'])
+
+  // Added again while waiting, its Row is on Home to open and move.
+  await openTab(page, 'Hjem')
+  await addEntry(page, 'vaske bil')
+  await entry(page, 'vaske bil').getByText('vaske bil').click()
+  await kindButton(page, 'vaske bil', 'Admin').click()
+  await expect.poll(() => kinds('vaske bil')).toEqual(['admin'])
+
+  await openTab(page, 'Handling')
+  await filter(page, 'Admin').click()
+  await expect(page.getByRole('listitem')).toHaveText(['vaske bilNy', 'betale strømNy'])
 })

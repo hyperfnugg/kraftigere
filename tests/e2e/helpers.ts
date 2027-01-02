@@ -166,3 +166,14 @@ export async function openMiddag(page: Page, { recipes = false } = {}) {
   await page.getByRole('button', { name: 'Lag oppskrifter' }).click()
   await expect(page.getByRole('button', { name: 'Iverksett', exact: true })).toBeEnabled()
 }
+
+// Drags a row by its ↕ handle onto another row, in steps, as a finger would.
+export async function drag(page: Page, from: string, onto: string) {
+  const a = (await page.getByLabel(`Flytt ${from}`).boundingBox())!
+  const b = (await entry(page, onto).boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  const y = b.y + b.height / 2 + (b.y > a.y ? 4 : -4)
+  for (let s = 1; s <= 10; s++) await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + ((y - a.y - a.height / 2) * s) / 10)
+  await page.mouse.up()
+}

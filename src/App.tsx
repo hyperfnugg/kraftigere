@@ -1,14 +1,17 @@
 import {
+  Fragment,
   useEffect,
   useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactNode,
   type RefObject,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { flushSync } from 'react-dom'
 import { useCombobox } from 'downshift'
@@ -36,7 +39,7 @@ import {
   TopBar,
   KindButton,
 } from './ui'
-import { KINDS, KIND_NAMES, PALE } from './kinds'
+import { KINDS, KIND_NAMES, NEW_MARK, PALE } from './kinds'
 import { useCompletion } from './completion'
 import { type Layer, currentSpot, goBack, goTo, goToSpot, layerOf, openLayer, replaceLayer, replaceWith, useSpot } from './navigation'
 import { type Tab, recipePlace, thisWeeksMenu } from './places'
@@ -72,7 +75,10 @@ import {
   removeEntries,
   removeEntry,
   dropOrders,
-  inStoreOrder,
+  dropTask,
+  inOrder,
+  prioritize,
+  prioritizeAt,
   setNeverOda,
   setOrders,
   storeOrder,
@@ -80,6 +86,7 @@ import {
   setOdaProduct,
   setOdaProducts,
   suggest,
+  taskOrder,
   toggleEntry,
   typedName,
   useAccess,
@@ -91,6 +98,7 @@ import {
   type Groceries,
   isGroceries,
   type OdaProduct,
+  type Task,
   type Ware,
 } from './entries'
 
@@ -521,7 +529,7 @@ function Home({
   function move(entry: Entry, kind: Kind) {
     const was = addedOf(entry.id)
     setRename(null)
-    moveEntry(entry, kind, wares, !!was?.newWare).catch(console.error)
+    moveEntry(entry, kind, all, wares, !!was?.newWare).catch(console.error)
     if (!was) {
       setMoved((m) => new Set(m).add(entry.id))
       return
@@ -1305,8 +1313,7 @@ function Handling({
   onDishes: (entry: Groceries) => void
 }) {
   const groceries = entries.filter(isGroceries)
-  const tasks = (kind: Kind) => entries.filter((e) => e.kind === kind)
-  const shown = filter ? [filter] : KINDS.filter((k) => tasks(k).length > 0)
+  const shown = filter ? [filter] : KINDS.filter((k) => entries.some((e) => e.kind === k))
   return (
     <>
       <div className="flex gap-2">
@@ -1324,36 +1331,204 @@ function Handling({
       {shown.map((k) => (
         <section key={k} className="flex flex-col">
           {!filter && <h2 className="m-0 py-2 text-lg font-bold">{KIND_NAMES[k]}</h2>}
-          {k === 'groceries' ? <Store entries={groceries} onDishes={onDishes} /> : <Tasks entries={tasks(k)} />}
+          {k === 'groceries' ? <Store entries={groceries} onDishes={onDishes} /> : <Tasks entries={entries.filter((e): e is Task => e.kind === k)} />}
         </section>
       ))}
     </>
   )
 }
 
-// A category of Tasks, in the order they were added, tinted, one tap to check off.
-function Tasks({ entries }: { entries: Entry[] }) {
+// A category of Tasks by priority, tinted, one tap to check off. Those nobody has prioritized are
+// marked "Ny": a tap beside the Box only clears that, as does dragging.
+function Tasks({ entries }: { entries: Task[] }) {
+  // A drop's orders show at once and until Firestore has them, as in Store.
+  const [dropped, setDropped] = useState<Map<string, number> | null>(null)
+  const order = (t: Task) => dropped?.get(t.id) ?? taskOrder(t)
+  const sorted = inOrder(entries, order)
+  function drop(moved: Task, to: number) {
+    const writes = dropTask(
+      sorted.filter((t) => t !== moved),
+      moved,
+      to,
+      order,
+    )
+    setDropped(new Map(writes))
+    prioritizeAt(moved.id, writes)
+      .catch(console.error)
+      .finally(() => setDropped(null))
+  }
   return (
-    <ul className={listClass}>
-      {entries.map((entry) => (
-        <li
-          key={entry.id}
-          className={`-mx-2 flex min-h-11 items-center gap-3 border-b border-line px-2 py-2 text-lg ${PALE[entry.kind]} ${entry.checked ? 'opacity-40' : ''}`}
+    <DragList
+      entries={sorted}
+      onDrop={drop}
+      row={(task, drag) => {
+        const isNew = !task.prioritized && !task.checked
+        return (
+          <HandlingRow
+            key={task.id}
+            entry={task}
+            drag={drag}
+            onToggle={(on) => {
+              toggleEntry(task.id, on)
+              if (isNew) prioritize(task.id)
+            }}
+            onTap={isNew ? () => prioritize(task.id) : undefined}
+            mark={isNew && <span className={`shrink-0 text-base font-bold ${NEW_MARK[task.kind]}`}>Ny</span>}
+          >
+            <Note entry={task} />
+          </HandlingRow>
+        )
+      }}
+    />
+  )
+}
+
+// How a Row on Handling takes part in dragging: `grip` starts it, `slot` is its empty place in the
+// list, and `lifted` the copy of it that follows the pointer.
+type RowDrag = { grip: (e: ReactPointerEvent<HTMLElement>) => void; slot?: boolean; lifted?: CSSProperties }
+
+// A Row on Handling: one tap anywhere but the Grip checks it off, or does `onTap` if it's given and
+// the tap is beside the Box. Tinted if it's a Task.
+function HandlingRow({
+  entry,
+  drag,
+  onToggle,
+  onTap,
+  mark,
+  children,
+}: {
+  entry: Entry
+  drag?: RowDrag
+  onToggle: (on: boolean) => void
+  onTap?: () => void
+  mark?: ReactNode
+  children: ReactNode
+}) {
+  const lifted = drag?.lifted
+  const look = lifted
+    ? `fixed z-2 box-border outline-2 -outline-offset-2 outline-black ${PALE[entry.kind] || 'bg-white'}`
+    : drag?.slot
+      ? 'bg-subtle *:invisible'
+      : PALE[entry.kind]
+  return (
+    <li
+      data-entry={lifted ? undefined : entry.id}
+      aria-hidden={!!lifted || undefined}
+      inert={!!lifted}
+      style={lifted}
+      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${entry.kind === 'groceries' ? '' : `px-2 ${lifted ? '' : '-mx-2'}`} ${entry.checked ? 'opacity-40' : ''} ${look}`}
+    >
+      <label
+        onClick={(e) => {
+          if (!onTap || e.target instanceof HTMLInputElement) return
+          e.preventDefault()
+          onTap()
+        }}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
+      >
+        <input type="checkbox" checked={entry.checked} onChange={(e) => onToggle(e.target.checked)} className="size-6 shrink-0" />
+        <span className={`min-w-0 flex-1 wrap-anywhere ${entry.checked ? 'line-through' : ''}`}>
+          {entry.text}
+          {children}
+        </span>
+        {mark}
+      </label>
+      {drag && !entry.checked && (
+        <div
+          aria-label={`Flytt ${entry.text}`}
+          onPointerDown={drag.grip}
+          className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-2xl select-none"
         >
-          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              checked={entry.checked}
-              onChange={(e) => toggleEntry(entry.id, e.target.checked)}
-              className="size-6 shrink-0"
-            />
-            <span className={`min-w-0 wrap-anywhere ${entry.checked ? 'line-through' : ''}`}>
-              {entry.text}
-              <Note entry={entry} />
-            </span>
-          </label>
-        </li>
-      ))}
+          <Grip />
+        </div>
+      )}
+    </li>
+  )
+}
+
+// A list whose Rows are dragged by their Grips. `entries` come in order, and a drop says which one
+// landed where among the others.
+function DragList<E extends Entry>({
+  entries,
+  onDrop,
+  row,
+}: {
+  entries: E[]
+  onDrop: (moved: E, to: number) => void
+  row: (entry: E, drag: RowDrag) => ReactNode
+}) {
+  // While dragging, the dragged Entry, the index it would land at (its empty slot shows
+  // there live), and where the pointer is, which the lifted Row follows.
+  const [drag, setDrag] = useState<{
+    id: string
+    to: number
+    y: number
+    grab: number
+    left: number
+    width: number
+  } | null>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const dragged = drag && entries.find((e) => e.id === drag.id)
+  const shown = dragged ? entries.filter((e) => e !== dragged).toSpliced(drag.to, 0, dragged) : entries
+  const dropAt = (id: string, y: number) =>
+    entries.filter((e) => {
+      const r = e.id !== id && list.current?.querySelector(`[data-entry="${e.id}"]`)?.getBoundingClientRect()
+      return r && r.top + r.height / 2 < y
+    }).length
+  // Listens on window: reordering moves the dragged row in the DOM, which would lose pointer
+  // capture. The listeners reach the latest drop through a ref.
+  const drop = (id: string, to: number) => {
+    const moved = entries.find((e) => e.id === id)
+    if (moved) onDrop(moved, to)
+  }
+  const dropRef = useRef(drop)
+  useLayoutEffect(() => {
+    dropRef.current = drop
+  })
+  const dragId = drag?.id
+  useEffect(() => {
+    if (!dragId) return
+    let to = -1
+    const move = (e: PointerEvent) => {
+      to = dropAt(dragId, e.clientY)
+      setDrag((d) => d && { ...d, to, y: e.clientY })
+    }
+    const up = () => {
+      if (to >= 0) dropRef.current(dragId, to)
+      setDrag(null)
+    }
+    const cancel = () => setDrag(null)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+    }
+    // dropAt reads only refs and the rows, which the drag doesn't change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragId])
+
+  const gripOf = (entry: E, i: number) => (e: ReactPointerEvent<HTMLElement>) => {
+    e.preventDefault()
+    const r = e.currentTarget.closest('li')!.getBoundingClientRect()
+    setDrag({ id: entry.id, to: i, y: e.clientY, grab: e.clientY - r.top, left: r.left, width: r.width })
+  }
+
+  // The dragged Entry's Row stays in the list as its empty slot, and a lifted copy follows
+  // the pointer.
+  return (
+    <ul ref={list} className={listClass}>
+      {shown.map((e, i) => row(e, { grip: gripOf(e, i), slot: e === dragged }))}
+      {dragged && (
+        <Fragment key="lifted">
+          {row(dragged, {
+            grip: gripOf(dragged, drag.to),
+            lifted: { top: drag.y - drag.grab, left: drag.left, width: drag.width },
+          })}
+        </Fragment>
+      )}
     </ul>
   )
 }
@@ -1384,34 +1559,15 @@ function Store({ entries, onDishes }: { entries: Groceries[]; onDishes: (entry: 
   const wares = useWares()
   const [dropped, setDropped] = useState<Map<string, number> | null>(null)
   const order = (e: Groceries) => dropped?.get(e.ware) ?? storeOrder(e, wares)
-  const unchecked = inStoreOrder(entries.filter(inPlace), order)
-  const checked = inStoreOrder(
+  const unchecked = inOrder(entries.filter(inPlace), order)
+  const checked = inOrder(
     entries.filter((e) => !inPlace(e)),
     order,
   )
 
-  // While dragging, the dragged Entry, the index it would land at (its empty slot shows
-  // there live), and where the pointer is, which the lifted Row follows.
-  const [drag, setDrag] = useState<{
-    id: string
-    to: number
-    y: number
-    grab: number
-    left: number
-    width: number
-  } | null>(null)
-  const list = useRef<HTMLUListElement>(null)
-  const dragged = drag && unchecked.find((e) => e.id === drag.id)
-  const shown = dragged ? unchecked.filter((e) => e !== dragged).toSpliced(drag.to, 0, dragged) : unchecked
-  const dropAt = (id: string, y: number) =>
-    unchecked.filter((e) => {
-      const r = e.id !== id && list.current?.querySelector(`[data-entry="${e.id}"]`)?.getBoundingClientRect()
-      return r && r.top + r.height / 2 < y
-    }).length
   // An Entry not yet timed counts as added now.
-  function drop(id: string, to: number, now: number) {
-    const moved = unchecked.find((e) => e.id === id)
-    if (!moved) return
+  function drop(moved: Groceries, to: number) {
+    const now = Date.now()
     const others = unchecked.filter((e) => e !== moved)
     const writes = dropOrders(others, moved, to, wares, (e) => Math.min(order(e), now))
     setDropped(new Map(writes))
@@ -1419,89 +1575,15 @@ function Store({ entries, onDishes }: { entries: Groceries[]; onDishes: (entry: 
       .catch(console.error)
       .finally(() => setDropped(null))
   }
-  // Listens on window: reordering moves the dragged row in the DOM, which would lose pointer
-  // capture. The listeners reach the latest drop through a ref.
-  const dropRef = useRef(drop)
-  useLayoutEffect(() => {
-    dropRef.current = drop
-  })
-  const dragId = drag?.id
-  useEffect(() => {
-    if (!dragId) return
-    let to = -1
-    const move = (e: PointerEvent) => {
-      to = dropAt(dragId, e.clientY)
-      setDrag((d) => d && { ...d, to, y: e.clientY })
-    }
-    const up = () => {
-      if (to >= 0) dropRef.current(dragId, to, Date.now())
-      setDrag(null)
-    }
-    const cancel = () => setDrag(null)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', cancel)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', cancel)
-    }
-    // dropAt reads only refs and the rows, which the drag doesn't change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dragId])
-
-  // The dragged Entry's Row stays in the list as its empty slot, and a lifted copy follows
-  // the pointer.
-  const row = (entry: Groceries, i: number, lifted = false) => (
-    <li
-      key={lifted ? 'lifted' : entry.id}
-      data-entry={lifted ? undefined : entry.id}
-      aria-hidden={lifted || undefined}
-      inert={lifted}
-      style={lifted && drag ? { top: drag.y - drag.grab, left: drag.left, width: drag.width } : undefined}
-      className={`flex min-h-11 items-center gap-3 border-b border-line py-2 text-lg ${entry.checked ? 'opacity-40' : ''} ${lifted ? 'fixed z-2 box-border bg-white outline-2 -outline-offset-2 outline-black' : drag?.id === entry.id ? 'bg-subtle *:invisible' : ''}`}
-    >
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          checked={entry.checked}
-          onChange={(e) => toggle(entry.id, e.target.checked)}
-          className="size-6 shrink-0"
-        />
-        <span className={`min-w-0 wrap-anywhere ${entry.checked ? 'line-through' : ''}`}>
-          {entry.text}
-          <Details entry={entry} onDishes={onDishes} />
-        </span>
-      </label>
-      {!entry.checked && (
-        <div
-          aria-label={`Flytt ${entry.text}`}
-          onPointerDown={(e) => {
-            e.preventDefault()
-            const r = e.currentTarget.closest('li')!.getBoundingClientRect()
-            setDrag({
-              id: entry.id,
-              to: i,
-              y: e.clientY,
-              grab: e.clientY - r.top,
-              left: r.left,
-              width: r.width,
-            })
-          }}
-          className="-my-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-2xl select-none"
-        >
-          <Grip />
-        </div>
-      )}
-    </li>
+  const row = (entry: Groceries, drag?: RowDrag) => (
+    <HandlingRow key={entry.id} entry={entry} drag={drag} onToggle={(on) => toggle(entry.id, on)}>
+      <Details entry={entry} onDishes={onDishes} />
+    </HandlingRow>
   )
 
   return (
     <>
-      <ul ref={list} className={listClass}>
-        {shown.map((e, i) => row(e, i))}
-        {dragged && row(dragged, drag.to, true)}
-      </ul>
+      <DragList entries={unchecked} onDrop={drop} row={row} />
       {/* Folded away below the List, so checking off the first Entry doesn't push the List down. */}
       {checked.length > 0 && (
         <details className="group">
@@ -1509,7 +1591,7 @@ function Store({ entries, onDishes }: { entries: Groceries[]; onDishes: (entry: 
             <FoldMark /> Avkrysset ({checked.length})
           </summary>
           <div className="flex flex-col gap-3">
-            <ul className={listClass}>{checked.map((e, i) => row(e, i))}</ul>
+            <ul className={listClass}>{checked.map((e) => row(e))}</ul>
             <Button small onClick={() => removeEntries(checked)} className="self-end">
               Fjern avkryssede
             </Button>

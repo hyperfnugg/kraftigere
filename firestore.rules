@@ -37,11 +37,13 @@ service cloud.firestore {
              (isTaskKind(data.kind) && isNewTask(data));
     }
 
-    // A Task has text and maybe a Note, and no Ware or dishes.
+    // A Task has text and maybe a Note, and no Ware or dishes. Its order is its priority within its
+    // category, lowest on top; one added by an outdated app has none.
     function isNewTask(data) {
-      return data.keys().hasOnly(['kind', 'text', 'checked', 'createdAt', 'note']) &&
+      return data.keys().hasOnly(['kind', 'text', 'checked', 'createdAt', 'note', 'order']) &&
              data.keys().hasAll(['kind', 'text', 'checked', 'createdAt']) &&
              (!('note' in data) || isNote(data.note)) &&
+             data.get('order', 0) is number &&
              isTaskName(data.text) &&
              data.checked == false &&
              data.createdAt == request.time;
@@ -91,14 +93,25 @@ service cloud.firestore {
              (!changed.hasAny(['dishes']) || (after.kind == 'groceries' && isDishes(after.dishes)));
     }
 
-    // A move changes the kind and nothing else the Family sees. Leaving Groceries drops the
-    // Ware and dishes; coming back brings the Ware, created or counted in the same batch.
+    // Dragging a Task sets its order, and maybe that of those in its way. It, or a tap on its Row,
+    // marks it prioritized, which clears "Ny" for good.
+    function isPrioritizing(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return isTaskKind(after.kind) && changed.hasOnly(['order', 'prioritized']) &&
+             (!changed.hasAny(['order']) || after.get('order', null) is number) &&
+             (!changed.hasAny(['prioritized']) || after.get('prioritized', false) == true);
+    }
+
+    // A move changes the kind, and with it what belongs to the kind. Leaving Groceries drops the
+    // Ware and dishes; coming back brings the Ware, created or counted in the same batch, and drops
+    // the order. A Task nobody has prioritized in its new category isn't prioritized.
     function isMove(before, after) {
       let changed = after.diff(before).affectedKeys();
       return changed.hasAny(['kind']) &&
-             changed.hasOnly(['kind', 'ware', 'dishes']) &&
-             ((isTaskKind(after.kind) && !('ware' in after) && !('dishes' in after)) ||
-              (after.kind == 'groceries' && !('dishes' in after) && isWareName(after.ware) &&
+             changed.hasOnly(['kind', 'ware', 'dishes', 'order', 'prioritized']) &&
+             !('prioritized' in after) &&
+             ((isTaskKind(after.kind) && !('ware' in after) && !('dishes' in after) && after.get('order', 0) is number) ||
+              (after.kind == 'groceries' && !('dishes' in after) && !('order' in after) && isWareName(after.ware) &&
                getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.name == after.text &&
                getAfter(/databases/$(database)/documents/wares/$(after.ware)).data.lastAddedAt == request.time));
     }
@@ -243,6 +256,7 @@ service cloud.firestore {
       allow create: if isFamily() && isNewEntry(request.resource.data);
       allow update: if isFamily() && isKind(request.resource.data.kind) &&
                        (isEntryUpdate(resource.data, request.resource.data) ||
+                        isPrioritizing(resource.data, request.resource.data) ||
                         isMove(resource.data, request.resource.data) ||
                         isEntryRename(resource.data, request.resource.data));
     }

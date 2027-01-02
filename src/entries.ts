@@ -46,7 +46,13 @@ export type Groceries = EntryBase & { kind: 'groceries'; ware: string; dishes?: 
 
 // A Chore (Fiks) or Admin: text, and no Ware.
 export type TaskKind = 'chore' | 'admin'
-export type Task = EntryBase & { kind: TaskKind }
+export type Task = EntryBase & {
+  kind: TaskKind
+  // Its priority within its category, lowest on top. Missing on Tasks from before priority.
+  order?: number
+  // Missing until someone has dragged it or tapped its Row: until then it's "Ny".
+  prioritized?: true
+}
 
 export type Entry = Groceries | Task
 
@@ -135,8 +141,37 @@ export function storeOrder(entry: Groceries, wares: Ware[]) {
   return wares.find((w) => w.id === entry.ware)?.order ?? entry.createdAt?.toMillis() ?? Infinity
 }
 
-// Entries in Store Order, ties (one Iverksett's Entries before Store Order) broken by id.
-export function inStoreOrder<E extends Entry>(entries: E[], order: (e: E) => number) {
+// A Task's order. One from before priority goes by when it was added, newest on top.
+export const taskOrder = (task: Task) => task.order ?? -(task.createdAt?.toMillis() ?? 0)
+
+// The order that puts a Task on top of a category. By the time, so Tasks added offline on two
+// phones also come newest first, and always above what's been dragged to the top.
+export const topOrder = (entries: Entry[], kind: TaskKind, now = Date.now()) =>
+  Math.min(-now, ...entries.flatMap((e) => (e.kind === kind ? [taskOrder(e) - 1] : [])))
+
+// The orders a drop of a Task writes, as [Entry id, order] pairs. `others` is its category in
+// order without it, which lands at `to`.
+export function dropTask(others: Task[], moved: Task, to: number, order: (t: Task) => number) {
+  const placed = others.toSpliced(to, 0, moved)
+  return reorder(others.map(order), to).map(([i, o]): [string, number] => [placed[i].id, o])
+}
+
+// Saves a drop: the orders it wrote, and that the dropped Task is prioritized.
+export function prioritizeAt(id: string, orders: [string, number][]) {
+  const batch = writeBatch(db)
+  for (const [entryId, order] of orders) {
+    batch.update(doc(db, 'entries', entryId), entryId === id ? { order, prioritized: true } : { order })
+  }
+  return batch.commit()
+}
+
+// Clears a Task's "Ny", leaving it where it is.
+export function prioritize(id: string) {
+  return updateDoc(doc(db, 'entries', id), { prioritized: true })
+}
+
+// Entries in their order, ties (one Iverksett's Entries before Store Order) broken by id.
+export function inOrder<E extends Entry>(entries: E[], order: (e: E) => number) {
   return entries.toSorted((a, b) => order(a) - order(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
@@ -257,7 +292,7 @@ export type Added = { waiting: Entry } | { id: string; kind: Kind; fresh: boolea
 // once: an Entry for it that's waiting isn't added again, and is returned instead. A Checked
 // one is replaced. Groceries create their Ware or count the add, and a new Ware, or one from
 // before Store Order, gets the time as its Store Order, which is where its new Entry would sort
-// anyway. A Task stamps its Task name.
+// anyway. A Task goes on top of its category and stamps its Task name.
 export function addEntry(name: string, entries: Entry[], wares: Ware[], taskNames: TaskName[]): Added {
   const id = wareId(name)
   const kind = kindOf(name, wares, taskNames)
@@ -273,7 +308,7 @@ export function addEntry(name: string, entries: Entry[], wares: Ware[], taskName
     batch.set(entry, { kind, text: name, ware: id, checked: false, createdAt: serverTimestamp() })
     countAdd(batch, id, name, ware)
   } else {
-    batch.set(entry, { kind, text: name, checked: false, createdAt: serverTimestamp() })
+    batch.set(entry, { kind, text: name, checked: false, createdAt: serverTimestamp(), order: topOrder(entries, kind) })
     batch.set(doc(db, 'taskNames', id), { text: name, kind, at: serverTimestamp() })
   }
   batch.commit().catch(console.error)
@@ -294,19 +329,26 @@ function countAdd(batch: WriteBatch, id: string, name: string, ware?: Ware) {
   )
 }
 
-// Moves an Entry to another kind, keeping its id. A Task's Task name remembers where it went, so
+// Moves an Entry to another kind, keeping its id. A Task goes on top of its new category, "Ny"
+// there. Its Task name remembers where it went, so
 // the text goes there next time. Leaving Groceries drops the Ware and dishes, and with `dropWare`
 // deletes the Ware, which only the add that created it may. Back in Groceries, its Ware is
 // created or counted, so it's added there next time.
-export function moveEntry(entry: Entry, kind: Kind, wares: Ware[], dropWare = false) {
+export function moveEntry(entry: Entry, kind: Kind, entries: Entry[], wares: Ware[], dropWare = false) {
   const id = wareId(entry.text)
   const ref = doc(db, 'entries', entry.id)
   const batch = writeBatch(db)
   if (kind === 'groceries') {
-    batch.update(ref, { kind, ware: id })
+    batch.update(ref, { kind, ware: id, order: deleteField(), prioritized: deleteField() })
     countAdd(batch, id, entry.text, wares.find((w) => w.id === id))
   } else {
-    batch.update(ref, entry.kind === 'groceries' ? { kind, ware: deleteField(), dishes: deleteField() } : { kind })
+    const order = topOrder(entries, kind)
+    batch.update(
+      ref,
+      entry.kind === 'groceries'
+        ? { kind, order, ware: deleteField(), dishes: deleteField() }
+        : { kind, order, prioritized: deleteField() },
+    )
     batch.set(doc(db, 'taskNames', id), { text: entry.text, kind, at: serverTimestamp() })
     if (dropWare && entry.kind === 'groceries') batch.delete(doc(db, 'wares', entry.ware))
   }

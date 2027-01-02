@@ -2,16 +2,20 @@ import { Timestamp } from 'firebase/firestore'
 import { describe, expect, test } from 'vitest'
 import {
   type Groceries,
+  type Task,
   type TaskKind,
   type TaskName,
   type Ware,
   changesId,
   dropOrders,
-  inStoreOrder,
+  dropTask,
+  inOrder,
   kindOf,
   reorder,
   storeOrder,
   suggest,
+  taskOrder,
+  topOrder,
   typedName,
 } from '../../src/entries'
 
@@ -135,7 +139,7 @@ describe('storeOrder', () => {
 
   test('sorts by it, ties broken by id', () => {
     const entries = [entry('c', 1), entry('a', 1), entry('b', 0)]
-    expect(inStoreOrder(entries, (e) => e.createdAt!.toMillis()).map((e) => e.id)).toEqual(['b', 'a', 'c'])
+    expect(inOrder(entries, (e) => e.createdAt!.toMillis()).map((e) => e.id)).toEqual(['b', 'a', 'c'])
   })
 })
 
@@ -192,5 +196,38 @@ describe('dropOrders', () => {
 
   test('to the bottom of a List of one', () => {
     expect(dropOrders([entry('a')], entry('c'), 1, [ware('a', 5), ware('c', 100)], () => 5)).toEqual([['c', 1005]])
+  })
+})
+
+describe('the order of Tasks', () => {
+  const task = (id: string, createdAt: number, order?: number, kind: TaskKind = 'chore'): Task => ({
+    kind,
+    id,
+    text: id,
+    checked: false,
+    createdAt: Timestamp.fromMillis(createdAt),
+    ...(order !== undefined && { order }),
+  })
+  const ids = (tasks: Task[]) => inOrder(tasks, taskOrder).map((t) => t.id)
+
+  test('without an order, newest on top, among those with one', () => {
+    expect(ids([task('old', 1000), task('new', 3000), task('dragged', 500, -2000)])).toEqual(['new', 'dragged', 'old'])
+  })
+
+  test('a new one goes on top, also of one dragged above the time', () => {
+    expect(topOrder([], 'chore', 5000)).toBe(-5000)
+    expect(topOrder([task('a', 1000)], 'chore', 5000)).toBe(-5000)
+    expect(topOrder([task('a', 1000, -9000)], 'chore', 5000)).toBe(-9001)
+    // Another category's order doesn't count.
+    expect(topOrder([task('a', 1000, -9000, 'admin')], 'chore', 5000)).toBe(-5000)
+  })
+
+  test('a drop writes only the dropped one where there is room, and pushes on those in its way', () => {
+    const [a, b, c] = [task('a', 0, 10), task('b', 0, 11), task('c', 0, 50)]
+    expect(dropTask([b, c], a, 1, taskOrder)).toEqual([['a', 30.5]])
+    expect(dropTask([a, b], c, 1, taskOrder)).toEqual([
+      ['c', 11],
+      ['b', 12],
+    ])
   })
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MEMBERS, addEntry, entry, openTab, readDoc, reset, seed, signIn, writeDoc } from './helpers'
+import { MEMBERS, addEntry, drag, entry, openTab, readDoc, reset, seed, signIn, writeDoc } from './helpers'
 
 test.beforeEach(async () => {
   await reset()
@@ -10,17 +10,6 @@ const rows = (page: Page) => page.getByRole('listitem')
 const order = async (ware: string) => {
   const o = (await readDoc(`wares/${ware}`)).order
   return o && Number(o.integerValue ?? o.doubleValue)
-}
-
-// Drags a row by its ↕ handle onto another row, in steps, as a finger would.
-async function drag(page: Page, from: string, onto: string) {
-  const a = (await page.getByLabel(`Flytt ${from}`).boundingBox())!
-  const b = (await entry(page, onto).boundingBox())!
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
-  await page.mouse.down()
-  const y = b.y + b.height / 2 + (b.y > a.y ? 4 : -4)
-  for (let s = 1; s <= 10; s++) await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + ((y - a.y - a.height / 2) * s) / 10)
-  await page.mouse.up()
 }
 
 test('dragging a row moves its Ware, writing only it, and the order holds after a reload', async ({ page }) => {

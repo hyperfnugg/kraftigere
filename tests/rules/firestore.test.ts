@@ -208,6 +208,31 @@ describe('/entries that are Tasks', () => {
     await assertFails(updateDoc(t, { text: 'vaske sluk' }))
     await assertSucceeds(deleteDoc(t))
   })
+
+  test('a Task may be added with an order, but not prioritized', async () => {
+    await assertSucceeds(create(newTask({ order: -1.5 })))
+    await assertFails(create(newTask({ order: 'top' })))
+    await assertFails(create(newTask({ prioritized: true })))
+  })
+
+  test('a Task is given an order and marked prioritized, for good', async () => {
+    const t = doc(member(), 'entries/task-y')
+    await assertSucceeds(setDoc(t, newTask()))
+    await assertSucceeds(updateDoc(t, { order: 5 }))
+    await assertSucceeds(updateDoc(t, { prioritized: true }))
+    await assertSucceeds(updateDoc(t, { order: 6, prioritized: true }))
+    await assertFails(updateDoc(t, { order: 'top' }))
+    await assertFails(updateDoc(t, { order: deleteField() }))
+    await assertFails(updateDoc(t, { prioritized: false }))
+    await assertFails(updateDoc(t, { prioritized: deleteField() }))
+    await assertFails(updateDoc(t, { order: 7, text: 'vaske sluk' }))
+    await assertFails(updateDoc(doc(outsider(), 'entries/task-y'), { order: 7 }))
+  })
+
+  test('Groceries have no order of their own and are never prioritized', async () => {
+    await assertFails(updateDoc(doc(member(), 'entries/e1'), { order: 5 }))
+    await assertFails(updateDoc(doc(member(), 'entries/e1'), { prioritized: true }))
+  })
 })
 
 // A move changes an Entry's kind in one update, so it keeps its id. The Ware goes when it
@@ -233,6 +258,24 @@ describe('/entries moved between kinds', () => {
     await assertSucceeds(updateDoc(e1(), { dishes: [{ course: 'Taco' }] }))
     await assertSucceeds(updateDoc(e1(), toTask()))
     await assertSucceeds(updateDoc(e1(), { kind: 'admin' }))
+  })
+
+  test('a moved Entry gets an order in its new category, and is not prioritized there', async () => {
+    await assertSucceeds(updateDoc(e1(), { ...toTask(), order: -1 }))
+    await assertSucceeds(updateDoc(e1(), { prioritized: true }))
+    await assertFails(updateDoc(e1(), { kind: 'admin', order: -2 }))
+    await assertFails(updateDoc(e1(), { kind: 'admin', order: 'top', prioritized: deleteField() }))
+    await assertSucceeds(updateDoc(e1(), { kind: 'admin', order: -2, prioritized: deleteField() }))
+  })
+
+  test('a Task back in Groceries leaves its order behind', async () => {
+    const t1 = doc(member(), 'entries/t1')
+    await assertSucceeds(updateDoc(t1, { order: 5, prioritized: true }))
+    await assertFails(toGroceries(member()))
+    const batch = writeBatch(t1.firestore)
+    batch.update(t1, { kind: 'groceries', ware: 'rense sluk', order: deleteField(), prioritized: deleteField() })
+    batch.set(doc(t1.firestore, 'wares/rense sluk'), countedWare('rense sluk'), { merge: true })
+    await assertSucceeds(batch.commit())
   })
 
   test('a Task back in Groceries gets its Ware in the same batch', async () => {
