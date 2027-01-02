@@ -31,9 +31,9 @@ A Ware's name can be changed from its opened Row on Home, for the rare typo or a
 - [x] **Commit: renaming Wares on Home.** *(manual)* — user-visible behaviour, and moves of Firestore documents.
 - [x] **Docs.** `CONTEXT.md`: a Ware can be renamed, and a taken name is refused. `ROADMAP.md`: this plan leaves Now.
 - [x] **Commit: docs for renaming Wares.** *(auto)*
-- [ ] **Move plan to `plans/done/`.** `git mv plans/active/47-rename-wares.md plans/done/47-rename-wares.md`.
-- [ ] **Commit: complete rename-wares milestone.** *(auto)*
-- [ ] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
+- [x] **Move plan to `plans/done/`.** `git mv plans/active/47-rename-wares.md plans/done/47-rename-wares.md`.
+- [x] **Commit: complete rename-wares milestone.** *(auto)*
+- [x] **Number the plan** when it merges into `main`: `git mv` it to the next number across `plans/active/` and `plans/done/` there, and update links to it. Skip if already numbered.
 
 ## Done when
 
