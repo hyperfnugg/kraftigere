@@ -23,7 +23,7 @@ _UI_: "Dagligvarer"
 _Avoid_: Food list
 
 **Ware**:
-Anything the Family buys, named the way they say it, such as "melk", "løk, gul" or "vinterjakke". It need not be groceries and may be bought only once. A Ware has a name unique within the Family and lasts beyond any one Entry. It is the Family's own idea of the thing, not a shop's product, so several Wares may share one Oda Product.
+Anything the Family buys, named the way they say it, such as "melk", "løk, gul" or "vinterjakke". It need not be groceries and may be bought only once. A Ware has a name unique within the Family and lasts beyond any one Entry. It is the Family's own idea of the thing, not a shop's product, so several Wares may share one Oda Product. A Ware can be renamed, and its Entries and remembered matches follow; a name another Ware has is refused.
 _UI_: "Vare"
 _Avoid_: Product, grocery, item, article
 
