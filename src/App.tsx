@@ -60,8 +60,11 @@ import {
 } from './oda'
 import {
   addEntry,
+  changesId,
   isStaple,
   moveEntry,
+  NameTaken,
+  renameWare,
   useTaskNames,
   type Added,
   type Entry,
@@ -366,6 +369,10 @@ function MoveButtons({ entry, onMove, tabIndex }: { entry: Entry; onMove: (entry
   )
 }
 
+// Why a new name for a Ware wasn't saved.
+const takenError = (name: string) => `Det finnes allerede en vare som heter «${name}»`
+const RENAME_OFFLINE = 'Et nytt navn trenger nett. Prøv igjen når du er tilkoblet.'
+
 // "Quick, before I forget": adding Groceries and Tasks, and editing Groceries, alphabetically
 // below what was just added.
 // Entries are never checked off here. Removing takes two taps, to avoid misclicks.
@@ -387,6 +394,9 @@ function Home({
   // What's typed, without the completion shown after it.
   const [text, setText] = useState('')
   const [open, setOpen] = useState<{ entryId: string; note: string } | null>(null)
+  // The open Row's Ware being renamed: what the field holds, and why it wasn't saved.
+  const [rename, setRename] = useState<{ entryId: string; text: string; error?: string } | null>(null)
+  const online = useOnline()
   // What was just added, or opened by adding, newest first: New, on top of the List, Tasks too,
   // until Home is left and they sort into place. So a batch stays in view to sort into
   // categories. New text offers to move: `fresh`. A Ware its add created goes if it's moved:
@@ -510,6 +520,7 @@ function Home({
   // move, or in the List, so it doesn't jump or vanish from Home.
   function move(entry: Entry, kind: Kind) {
     const was = addedOf(entry.id)
+    setRename(null)
     moveEntry(entry, kind, wares, !!was?.newWare).catch(console.error)
     if (!was) {
       setMoved((m) => new Set(m).add(entry.id))
@@ -580,7 +591,58 @@ function Home({
     if (entry && (entry.note ?? '') !== open.note.trim()) setNote(entry.id, open.note)
   }
 
+  // Saves the new name and closes the Row, or shows why not and leaves the field as it is. A move
+  // refused by the server opens the Row again. Returns whether the Row closed.
+  function saveRename() {
+    const entry = entries.find((e) => e.id === rename?.entryId)
+    const ware = wares.find((w) => w.id === entry?.ware)
+    if (!rename || !entry || !ware) return false
+    const name = typedName(rename.text)
+    const moves = changesId(ware, name)
+    const taken = moves && wares.find((w) => w.id === wareId(name))
+    const error = !name
+      ? 'Skriv et navn'
+      : taken
+        ? takenError(taken.name)
+        : moves && !online
+          ? RENAME_OFFLINE
+          : undefined
+    if (error) {
+      setRename({ ...rename, error })
+      return false
+    }
+    saveNote()
+    setOpen(null)
+    setRename(null)
+    if (name !== ware.name) {
+      renameWare(ware, name, entries).catch((e: { code?: string }) => {
+        console.error(e)
+        const error =
+          e instanceof NameTaken
+            ? takenError(e.existing)
+            : e.code === 'unavailable'
+              ? RENAME_OFFLINE
+              : 'Kunne ikke endre navnet. Prøv igjen.'
+        setOpen({ entryId: entry.id, note: open?.note ?? '' })
+        setRename({ ...rename, error })
+      })
+    }
+    return true
+  }
+
+  // A tap outside the Row saves a new name. Before the tap's own action, which may leave Home. If
+  // it can't be saved, the Row stays open.
+  useEffect(() => {
+    if (!rename) return
+    function onClick(e: MouseEvent) {
+      if (!openRef.current || !e.composedPath().includes(openRef.current)) saveRename()
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  })
+
   function toggleOpen(entry: Entry) {
+    if (rename) return
     if (open?.entryId === entry.id) setOpen(null)
     else setOpen({ entryId: entry.id, note: entry.note ?? '' })
   }
@@ -597,11 +659,13 @@ function Home({
     }
     // The path is taken as the click happened: the button tapped may be gone by now.
     function onClick(e: MouseEvent) {
-      if (!openRef.current || !e.composedPath().includes(openRef.current)) close()
+      if (!rename && (!openRef.current || !e.composedPath().includes(openRef.current))) close()
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape' || !open) return
-      close()
+      // The first Esc only puts the old name back.
+      if (rename) flushSync(() => setRename(null))
+      else close()
       focusRow(open.entryId)
     }
     document.addEventListener('click', onClick)
@@ -691,6 +755,10 @@ function Home({
         {listed.map((entry, i) => {
           const isOpen = open?.entryId === entry.id
           const tabIndex = entry.id === currentId ? 0 : -1
+          const ware = isGroceries(entry) ? wares.find((w) => w.id === entry.ware) : undefined
+          // In an opened Row with a Ware, the Name renames it.
+          const renames = isOpen && !!ware
+          const renaming = renames && rename?.entryId === entry.id ? rename : null
           return (
             <li
               key={entry.id}
@@ -699,27 +767,52 @@ function Home({
               className={`flex min-h-11 flex-col justify-center gap-2 py-2 text-lg ${i === newRows.length - 1 ? 'border-b-2 border-black' : 'border-b border-line'} ${entry.kind === 'groceries' ? '' : `-mx-2 px-2 ${PALE[entry.kind]}`}`}
             >
               <div className="flex items-center gap-3">
-                <span
-                  onClick={() => toggleOpen(entry)}
-                  onKeyDown={(e) => onRowKeyDown(e, i)}
-                  className={`min-w-0 flex-1 cursor-pointer wrap-anywhere ${entry.checked ? 'line-through opacity-40' : ''}`}
-                >
-                  <button
-                    ref={(el) => {
-                      if (el) rows.current.set(entry.id, el)
-                      else rows.current.delete(entry.id)
+                {renaming ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      // Rendered at once, so the Row's button is there to focus.
+                      if (flushSync(saveRename)) focusRow(entry.id)
                     }}
-                    type="button"
-                    tabIndex={tabIndex}
-                    aria-expanded={isOpen}
-                    onFocus={() => setCurrent(entry.id)}
-                    className="cursor-[inherit] text-left [text-decoration:inherit]"
+                    className="flex min-w-0 flex-1"
                   >
-                    {entry.text}
-                    <Note entry={entry} />
-                  </button>
-                  {isGroceries(entry) && <DishesLink entry={entry} onDishes={onDishes} tabIndex={tabIndex} />}
-                </span>
+                    <input
+                      autoFocus
+                      value={renaming.text}
+                      onChange={(e) => setRename({ entryId: entry.id, text: e.target.value })}
+                      onFocus={(e) => e.target.select()}
+                      maxLength={100}
+                      enterKeyHint="done"
+                      aria-label="Navn"
+                      className="min-w-0 flex-1 p-1 text-lg"
+                    />
+                  </form>
+                ) : (
+                  <span
+                    onClick={renames ? undefined : () => toggleOpen(entry)}
+                    onKeyDown={(e) => onRowKeyDown(e, i)}
+                    className={`min-w-0 flex-1 wrap-anywhere ${renames ? '' : 'cursor-pointer'} ${entry.checked ? 'line-through opacity-40' : ''}`}
+                  >
+                    <button
+                      ref={(el) => {
+                        if (el) rows.current.set(entry.id, el)
+                        else rows.current.delete(entry.id)
+                      }}
+                      type="button"
+                      tabIndex={tabIndex}
+                      aria-expanded={isOpen}
+                      aria-label={renames ? 'Endre navn' : undefined}
+                      onClick={renames ? () => setRename({ entryId: entry.id, text: ware.name }) : undefined}
+                      onFocus={() => setCurrent(entry.id)}
+                      className={`text-left ${renames ? 'underline' : 'cursor-[inherit] [text-decoration:inherit]'}`}
+                    >
+                      {entry.text}
+                      {!renames && <Note entry={entry} />}
+                    </button>
+                    {renames && <Note entry={entry} />}
+                    {isGroceries(entry) && <DishesLink entry={entry} onDishes={onDishes} tabIndex={tabIndex} />}
+                  </span>
+                )}
                 {!isOpen && addedOf(entry.id)?.fresh && <MoveButtons entry={entry} onMove={move} tabIndex={tabIndex} />}
                 {isOpen && (
                   <Button
@@ -728,6 +821,7 @@ function Home({
                     onClick={() => {
                       removeEntry(entry.id)
                       setOpen(null)
+                      setRename(null)
                       const next = listed[i + 1] ?? listed[i - 1]
                       if (next) focusRow(next.id)
                     }}
@@ -736,10 +830,15 @@ function Home({
                   </Button>
                 )}
               </div>
+              {renaming?.error && <ErrorLine>{renaming.error}</ErrorLine>}
               {isOpen && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
+                    if (renaming) {
+                      if (flushSync(saveRename)) focusRow(entry.id)
+                      return
+                    }
                     saveNote()
                     setOpen(null)
                     focusRow(entry.id)
@@ -747,7 +846,7 @@ function Home({
                   className="flex gap-2"
                 >
                   <input
-                    autoFocus
+                    autoFocus={!renaming}
                     value={open.note}
                     onChange={(e) => setOpen({ ...open, note: e.target.value })}
                     onBlur={saveNote}
@@ -761,7 +860,7 @@ function Home({
                   <MoveButtons entry={entry} onMove={move} />
                 </form>
               )}
-              {isOpen && isGroceries(entry) && <OdaProductLine ware={wares.find((w) => w.id === entry.ware)} />}
+              {isOpen && isGroceries(entry) && <OdaProductLine ware={ware} />}
             </li>
           )
         })}

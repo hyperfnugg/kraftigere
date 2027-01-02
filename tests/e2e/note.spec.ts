@@ -22,8 +22,8 @@ test('tapping an Entry on Home sets, changes and removes its Note', async ({ pag
   await note.blur()
   await expect(entry(page, 'eggs')).toContainText('eggs · the big pack')
 
-  // Tapping again closes it, and once more opens it.
-  await entry(page, 'eggs').getByText('eggs').click()
+  // A tap outside closes it, and one on it opens it again.
+  await page.getByPlaceholder('Hva trenger vi?').click()
   await expect(note).toHaveCount(0)
   await entry(page, 'eggs').getByText('eggs').click()
   await note.fill('')
