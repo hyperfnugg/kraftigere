@@ -22,10 +22,10 @@
 
 ## Stack
 
-- **Frontend:** React + TypeScript, built with Vite, hosted as a static SPA on Firebase Hosting at `https://kraftigere.web.app/` (see `docs/adr/0002-firebase-hosting.md`). No router (single screen), no state manager (Firestore is the state).
-- **Styling:** inline styles where possible. No CSS framework, no animations, no transitions, no icon library — nothing that isn't load-bearing.
+- **Frontend:** React + TypeScript, built with Vite, hosted as a static SPA on Firebase Hosting at `https://kraftigere.web.app/` (see `docs/adr/0002-firebase-hosting.md`). No router library: `src/places.ts` maps URLs to tabs and `src/navigation.ts` handles the history. No state manager (Firestore is the state).
+- **Styling:** Tailwind v4, with its theme in `src/index.css` and shared components in `src/ui.tsx` (see `docs/adr/0007-tailwind-styling.md`). Inline styles only for values computed at runtime. No animations, no transitions, no icon library. How it looks is in [`DESIGN.md`](DESIGN.md).
 - **Auth:** Firebase Auth with Google provider (Google SSO).
-- **State:** Firestore, access gated by security rules on the signed-in user.
+- **State:** Firestore, access gated by security rules on the Family's allowlist (see [Sharing](#sharing)).
 - **Functions:** Cloud Functions (2nd gen, `europe-west1`) in `functions/` hold the Oda Link and talk to Oda's MCP server (ADR 0005), and call Gemini. Callables require App Check and an allowlisted sign-in. CI deploys them with Hosting and the rules from `main`; a new function is deployed by hand once first (ADR 0002). A budget-triggered kill switch removes billing (ADR 0005).
 - **LLM:** Gemini on Vertex AI, called only by the `generate` callable, so only Family Members can use it. The prompts are built in the browser (`src/ai.ts`).
 
