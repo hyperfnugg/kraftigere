@@ -126,6 +126,19 @@ test('a tap outside with a taken name shows why, and another drops the name', as
   expect(await wareNames()).toEqual(['løk', 'ost', 'purre'])
 })
 
+test('a Ware not yet on the server is saved before it is renamed', async ({ page, context }) => {
+  await signIn(page, MEMBERS[0])
+  await context.setOffline(true)
+  await addEntry(page, 'løk')
+  await startRename(page, 'løk')
+  await field(page).fill('purre')
+  await context.setOffline(false)
+  await expect(page.getByText('Frakoblet')).toHaveCount(0)
+  await field(page).press('Enter')
+  await expect(names(page)).toHaveText(['purre'])
+  await expect.poll(wareNames).toEqual(['purre'])
+})
+
 test('a tap on another tab saves the new name', async ({ page }) => {
   await signIn(page, MEMBERS[0])
   await addEntry(page, 'løk')

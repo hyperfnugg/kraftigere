@@ -20,6 +20,7 @@ import {
   runTransaction,
   serverTimestamp,
   updateDoc,
+  waitForPendingWrites,
   where,
   writeBatch,
 } from 'firebase/firestore'
@@ -337,6 +338,9 @@ export async function renameWare(ware: Ware, name: string, entries: Entry[]) {
   }
   const id = wareId(name)
   const to = doc(db, 'wares', id)
+  // What this phone just wrote, such as the Ware itself, has to reach the server first. The wait
+  // never ends without the network, but the read then fails.
+  await Promise.all([waitForPendingWrites(db), getDocFromServer(from)])
   // A transaction can't query, so what points to the Ware is found first and read again in it.
   const [entryDocs, matchDocs] = await Promise.all(
     ['entries', 'matches'].map(async (c) => (await getDocsFromServer(query(collection(db, c), where('ware', '==', ware.id)))).docs),
